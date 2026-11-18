@@ -1,4 +1,4 @@
-import { Richness, PotType, TareType } from '../data/constants';
+import { Richness, PotType, SaltLevel, TareType } from '../data/constants';
 import { RegionId } from '../data/regions';
 import { Lang } from '../i18n/strings';
 import { Assist } from '../engine/timeline';
@@ -18,7 +18,7 @@ export interface PlanState {
   richness: Richness;
   bowls: number;
   bowlMl: number;
-  pot: { type: PotType; diameter: number; depth: number };
+  pot: { type: PotType; diameter: number; depth: number; makerLineMl: number | null };
   kombuGPerL: number | null;
   thickCut: boolean;
 }
@@ -91,11 +91,36 @@ export interface Book {
   overrides: Record<string, number>;
 }
 
+/** What the user saw when they picked the level. Shown unchanged while the bowl is locked. */
+export interface BowlSnapshot {
+  tareType: TareType;
+  tarePct: number;
+  bowlG: number;
+  castMl: number;
+  castG: number;
+  topOk: boolean;
+  topMl: number;
+  topG: number;
+  capped: boolean;
+  checkTarePage: boolean;
+  soupLow: number;
+  soupHigh: number;
+}
+
+/** The current bowl. Persisted. Once `level` is set, only the new-bowl action clears it (fixed rule 3). */
+export interface BowlState {
+  tareId: string | null;
+  tareType: TareType;
+  tarePct: number;
+  bowlG: number;
+  level: SaltLevel | null;
+  snapshot: BowlSnapshot | null;
+}
+
 export interface AppState {
   settings: Settings;
   plan: PlanState;
   cook: CookState;
   book: Book;
-  /** Bowl screen: selected tare page id (or null for manual). */
-  bowlTareId: string | null;
+  bowl: BowlState;
 }

@@ -28,6 +28,24 @@ export function planBatch(soup: SoupKey, richness: Richness, bowls: number, bowl
   return planBatchL(soup, richness, (bowls * bowlMl) / 1000, { overrides: ov });
 }
 
+/** Key for a dashi override. Kombu differs solo (20 g/L) and in a combo (10 g/L), so it has two keys. */
+export const dashiOverrideKey = (soup: SoupKey, isCombo: boolean) =>
+  soup === 'kombu' ? `dashi:kombu:${isCombo ? 'combo' : 'solo'}` : `dashi:${soup}`;
+
+/** An override counts only when it is a finite number above zero. */
+const validOverride = (ov: Overrides, key: string): number | undefined => {
+  const v = ov[key];
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+};
+
+/** The initial value that an override for this soup would replace (kg/L for bones, g/L for dashi). Null for shellfish. */
+export function initialOverrideValue(soup: SoupKey, richness: Richness, isCombo: boolean): number | null {
+  if (soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') return boneKgPerL(soup, richness);
+  if (soup === 'shellfish') return null;
+  if (soup === 'kombu') return isCombo ? DASHI_G_PER_L.kombuCombo : DASHI_G_PER_L.kombuSolo;
+  return DASHI_G_PER_L[soup];
+}
+
 export interface PlanOpts {
   isCombo?: boolean;
   overrides?: Overrides;
@@ -41,7 +59,7 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
     case 'chicken_chintan':
     case 'chicken_paitan':
     case 'pork': {
-      const perL = ov[`bone:${soup}:${richness}`] ?? boneKgPerL(soup, richness);
+      const perL = validOverride(ov, `bone:${soup}:${richness}`) ?? boneKgPerL(soup, richness);
       const kg = perL * finishedL;
       return { finishedL, ingredient: { kind: 'bones', kg }, waterL: startWaterL(kg), soupSalinity: soupSalinityRange({ kind: 'zero' }) };
     }
@@ -57,8 +75,12 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
     case 'kombu':
     case 'katsuobushi':
     case 'niboshi': {
-      const base = soup === 'kombu' ? (opts.kombuGPerL ?? (opts.isCombo ? DASHI_G_PER_L.kombuCombo : DASHI_G_PER_L.kombuSolo)) : DASHI_G_PER_L[soup];
-      const gPerL = ov[`dashi:${soup}`] ?? base;
+      const isCombo = !!opts.isCombo;
+      const own = validOverride(ov, dashiOverrideKey(soup, isCombo));
+      const initial = soup === 'kombu' ? (isCombo ? DASHI_G_PER_L.kombuCombo : DASHI_G_PER_L.kombuSolo) : DASHI_G_PER_L[soup];
+      // A kombu amount the user typed wins over an approved override.
+      const userKombu = soup === 'kombu' && opts.kombuGPerL !== undefined && Number.isFinite(opts.kombuGPerL) ? opts.kombuGPerL : undefined;
+      const gPerL = userKombu ?? own ?? initial;
       const salinity =
         soup === 'katsuobushi' ? soupSalinityRange({ kind: 'katsuobushi' })
         : soup === 'niboshi' ? soupSalinityRange({ kind: 'niboshi', gPerL })

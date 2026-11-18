@@ -1,0 +1,9 @@
+{
+  "name": "Ramen Witch",
+  "short_name": "Ramen Witch",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#14122b",
+  "theme_color": "#14122b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

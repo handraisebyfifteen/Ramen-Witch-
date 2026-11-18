@@ -1,0 +1,174 @@
+import { useEffect, useRef, useState } from 'react';
+import { planCombo } from '../engine/combo';
+import { localDate } from '../engine/date';
+import { SoupKey, planBatchL } from '../engine/plan';
+import { evaluateSession, proposeOverride } from '../engine/session';
+import { buildTimeline, extractionProgress, visibleSteps } from '../engine/timeline';
+import { Strings } from '../i18n/strings';
+import { update, uid } from '../store/store';
+import { AppState, Session } from '../store/types';
+import { Cauldron, fmtClock, useNow } from './shared';
+
+export function CookView({ t, state }: { t: Strings; state: AppState }) {
+  const { plan, cook, settings, book } = state;
+  const now = useNow(500);
+  const buzzed = useRef<string>('');
+  const finishedL = (plan.bowls * Math.min(400, Math.max(300, plan.bowlMl))) / 1000;
+  const combo = planCombo(plan.parts, plan.richness, finishedL, { overrides: book.overrides, kombuGPerL: plan.kombuGPerL ?? undefined });
+
+  const soup = cook.soup;
+  const steps = soup ? buildTimeline(soup, { thickCutKatsuobushi: plan.thickCut }) : [];
+  const step = steps[cook.index];
+  const elapsedSec = cook.timerStartedAt === null ? 0 : (now - cook.timerStartedAt) / 1000;
+  const timerSec = (step?.timerMin ?? 0) * 60;
+  const leftSec = timerSec - elapsedSec;
+  const timerRunning = cook.timerStartedAt !== null;
+  const timerOver = timerRunning && leftSec <= 0;
+  const progress = soup ? extractionProgress(steps, cook.index, elapsedSec / 60) : 0;
+
+  useEffect(() => {
+    if (timerOver && step && buzzed.current !== `${soup}${cook.index}`) {
+      buzzed.current = `${soup}${cook.index}`;
+      try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
+    }
+  }, [timerOver, step, soup, cook.index]);
+
+  const setCook = (patch: Partial<AppState['cook']>) => update((s) => ({ ...s, cook: { ...s.cook, ...patch } }));
+
+  if (!soup) {
+    return (
+      <section>
+        <h3>{t.pickSoup}</h3>
+        {combo.parts.map((p) => (
+          <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null })}>{t.soups[p.soup]}</button>
+        ))}
+      </section>
+    );
+  }
+
+  const part = combo.parts.find((p) => p.soup === soup);
+  const partPlan = part?.plan ?? planBatchL(soup, plan.richness, finishedL, { overrides: book.overrides });
+  const plannedL = part?.finishedL ?? finishedL;
+  const shown = visibleSteps(steps, settings.assist);
+
+  return (
+    <section>
+      <h3>{t.soups[soup]}</h3>
+      <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
+      <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
+
+      {step ? (
+        <div className="card">
+          <p className="small">{t.stepOf(cook.index + 1, steps.length)}</p>
+          {settings.assist === 'minimal' ? (
+            <>
+              <p className="big">{step.params?.tempC ? `${step.params.tempC}°C ` : ''}{step.timerMin ? `${step.timerMin} ${t.minutes}` : ''}</p>
+              {step.final && <p>{t.leaderLine}</p>}
+            </>
+          ) : (
+            <>
+              <p>{t.steps[step.key].text(step.params ?? {})}</p>
+              {settings.assist === 'full' && <p className="small"><b>{t.witches[step.witch]}:</b> {t.steps[step.key].line}</p>}
+            </>
+          )}
+          {step.ghost && (
+            <p className="ghost"><span className="deco">👻 </span>{step.ghost === 'topup' ? t.ghostTopup : step.ghost === 'stop' ? t.ghostStop : t.ghostHeat}</p>
+          )}
+          {step.timerMin ? (
+            <>
+              <p className="big">{t.timerLeft}: {fmtClock(timerRunning ? leftSec : timerSec)}</p>
+              {!timerRunning && <button onClick={() => setCook({ timerStartedAt: Date.now() })}>{t.startTimer}</button>}
+              {timerOver && <p>{t.timerDone}</p>}
+            </>
+          ) : null}
+          <button disabled={!!step.timerMin && !timerOver} onClick={() => setCook({ index: cook.index + 1, timerStartedAt: null })}>
+            {step.timerMin ? t.done : t.next}
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="card">{t.cookDone} {t.safety}</p>
+          <RecordForm t={t} state={state} soup={soup} plannedL={plannedL} partPlan={partPlan} />
+        </>
+      )}
+
+      {step && settings.assist !== 'minimal' && (
+        <ol className="small">
+          {shown.map((s) => (
+            <li key={s.id} className={steps.indexOf(s) < cook.index ? 'doneStep' : steps.indexOf(s) === cook.index ? 'nowStep' : ''}>
+              {t.steps[s.key].text(s.params ?? {})}
+            </li>
+          ))}
+        </ol>
+      )}
+      <button onClick={() => setCook({ soup: null, index: 0, timerStartedAt: null })}>{t.resetCook}</button>
+    </section>
+  );
+}
+
+function RecordForm({ t, state, soup, plannedL, partPlan }: {
+  t: Strings; state: AppState; soup: SoupKey; plannedL: number; partPlan: ReturnType<typeof planBatchL>;
+}) {
+  const { plan } = state;
+  const ing = partPlan.ingredient;
+  const planned = ing.kind === 'dashi' ? ing.g : ing.kg;
+  const [actualMl, setActualMl] = useState(Math.round(plannedL * 1000));
+  const [waterMl, setWaterMl] = useState(Math.round(partPlan.waterL * 1000));
+  const [brix, setBrix] = useState('');
+  const [waterType, setWaterType] = useState<Session['waterType']>('tap');
+  const [hardness, setHardness] = useState('');
+  const [potName, setPotName] = useState('');
+  const [used, setUsed] = useState(Math.round(planned * 100) / 100);
+  const [savedId, setSavedId] = useState<string | null>(null);
+
+  const result = evaluateSession({ soup, plannedL, actualL: actualMl / 1000, ingredientAmount: used, brix: brix ? +brix : undefined });
+  const proposal = proposeOverride(soup, plan.richness, result, plan.parts.length > 1);
+  const hasActual = result.actualKgPerL !== null || result.actualGPerL !== null;
+  const approved = proposal ? state.book.overrides[proposal.key] === proposal.value : false;
+
+  const save = () => {
+    const id = uid();
+    const rec: Session = {
+      id, date: localDate(), soup, richness: plan.richness, potName,
+      plannedL, actualL: actualMl / 1000, waterL: waterMl / 1000, brix: brix ? +brix : null,
+      waterType, hardness: hardness ? +hardness : null, tasteLevel: null, toppedUp: null,
+    };
+    update((s) => ({ ...s, book: { ...s.book, sessions: [rec, ...s.book.sessions] } }));
+    setSavedId(id);
+  };
+
+  return (
+    <div>
+      <h3>{t.record}</h3>
+      <label>{t.actualVolume}<input type="number" value={actualMl} onChange={(e) => setActualMl(+e.target.value)} /></label>
+      <label>{t.actualWater}<input type="number" value={waterMl} onChange={(e) => setWaterMl(+e.target.value)} /></label>
+      <label>{t.ingredientUsed} ({ing.kind === 'dashi' ? 'g' : 'kg'})<input type="number" step="any" value={used} onChange={(e) => setUsed(+e.target.value)} /></label>
+      <label>{t.brix}<input type="number" step="any" value={brix} onChange={(e) => setBrix(e.target.value)} /></label>
+      <label>{t.waterType}
+        <select value={waterType} onChange={(e) => setWaterType(e.target.value as Session['waterType'])}>
+          {(['tap', 'soft', 'hard', 'filtered'] as const).map((w) => <option key={w} value={w}>{t.waterTypes[w]}</option>)}
+        </select>
+      </label>
+      <label>{t.hardness}<input type="number" step="any" value={hardness} onChange={(e) => setHardness(e.target.value)} /></label>
+      <label>{t.potName}<input value={potName} onChange={(e) => setPotName(e.target.value)} /></label>
+
+      <div className="card">
+        <h3>{t.extracted}</h3>
+        <p>{t.ratioText(Math.round(result.volumeRatio * 100))}</p>
+        {result.actualKgPerL !== null && <p className="small">{t.actualPerL(`${result.actualKgPerL.toFixed(3)} kg`)}</p>}
+        {result.actualGPerL !== null && <p className="small">{t.actualPerL(`${result.actualGPerL.toFixed(1)} g`)}</p>}
+        {result.brixKgPerL !== null && <p className="small">{t.brixCompare(result.brixKgPerL.toFixed(2))}</p>}
+        {hasActual && !proposal && <p className="small">{t.proposalRejected}</p>}
+        {proposal && (
+          <>
+            <p className="small">{t.proposal(String(proposal.value))}</p>
+            {approved ? <p className="small">{t.approved}</p> : (
+              <button onClick={() => update((s) => ({ ...s, book: { ...s.book, overrides: { ...s.book.overrides, [proposal.key]: proposal.value } } }))}>{t.approve}</button>
+            )}
+          </>
+        )}
+      </div>
+      <button disabled={savedId !== null} onClick={save}>{savedId ? t.saved : t.save}</button>
+    </div>
+  );
+}

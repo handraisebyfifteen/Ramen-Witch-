@@ -22,11 +22,18 @@ export function heatingMinutes(shape: Shape, thicknessCm: number): HeatingTime {
   return { ok: true, minutes: last[shape] as number };
 }
 
-/** Region lines for the shape, never below 60°C. */
+/**
+ * Region lines for the shape, never below 60°C.
+ * Rolled meat (owner decision 2026-11-18): use the region's `rolledLines` when it has them (Australia, 75°C).
+ * Otherwise use only the highest-temperature line of the region's own table. No value is invented.
+ */
 export function regionLines(regionId: string | undefined, shape: Shape): HeatLine[] {
   const rule = regionRule(regionId);
-  const lines = shape === 'roll' && rule.rolledLines ? rule.rolledLines : rule.lines;
-  return lines.filter((l) => l.tempC >= MIN_TARGET_C);
+  const all = rule.lines.filter((l) => l.tempC >= MIN_TARGET_C);
+  if (shape === 'block') return all;
+  if (rule.rolledLines) return rule.rolledLines.filter((l) => l.tempC >= MIN_TARGET_C);
+  const highest = all.reduce((a, b) => (b.tempC > a.tempC ? b : a));
+  return [highest];
 }
 
 /** Lowest-temperature line, used for the water bath. */

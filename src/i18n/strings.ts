@@ -28,7 +28,12 @@ const en = {
   checkTare: 'Levels 1 and 2 mean the tare is much weaker than its page says. Check the tare page.',
   oneChance: 'One taste, one top-up. No more casts after this.',
   estimate: 'Estimated finished salinity', glowOk: 'Gold: in range (0.8%-1.2%).', glowOut: 'Green: out of range. Taste and judge.',
-  reset: 'Start over',
+  newBowl: 'New bowl (start again from the first cast)',
+  bowlLocked: 'This bowl is locked: one taste, one top-up.',
+  notCalculated: 'Not calculated. Check the tare salinity and the bowl size.',
+  makerLine: 'Maker\'s maximum line (ml)',
+  makerLineHint: 'Enter the line marked on your cooker. Without it, 66% of the capacity is used as a guess.',
+  needVolume: 'Pot space needed (water + ingredients)',
   levels: { 1: 'No salt', 2: 'Mineral', 3: 'Salty but thin', 4: 'Light', 5: 'Right' } as Record<number, string>,
   bandHint: { 1: 'under 0.1%', 2: '0.1-0.2%', 3: '0.2-0.5%', 4: '0.5-0.8%', 5: '0.8-1.2%' } as Record<number, string>,
 };
@@ -61,10 +66,16 @@ const ja: typeof en = {
   checkTare: 'レベル1・2は、タレがページの数字よりかなり薄いということです。タレのページを確認してください。',
   oneChance: '味見は一度、追加も一度。これ以上は振りません。',
   estimate: '仕上がり塩分の目安', glowOk: '金色: 範囲内 (0.8%〜1.2%)。', glowOut: '緑: 範囲外。味を見て判断してください。',
-  reset: 'やり直す',
+  newBowl: '新しい丼(最初の一振りからやり直す)',
+  bowlLocked: 'この丼は確定済みです。味見は一度、追加も一度。',
+  notCalculated: '計算できません。タレの塩分と丼の量を確認してください。',
+  makerLine: 'メーカーの最大線 (ml)',
+  makerLineHint: '調理器に表示されている線の量を入力してください。未入力の間は、容量の66%を目安にします。',
+  needVolume: '必要な鍋の容量(水+材料)',
   levels: { 1: '無塩', 2: 'ミネラル感', 3: '塩は感じるけど薄い', 4: '薄味', 5: '適した' },
   bandHint: { 1: '0.1%未満', 2: '0.1〜0.2%', 3: '0.2〜0.5%', 4: '0.5〜0.8%', 5: '0.8〜1.2%' },
 };
 
-export const STRINGS: Record<Lang, typeof en> = { en, ja };
-export type Strings = typeof en;
+import { en2, ja2 } from './strings2';
+export const STRINGS: Record<Lang, typeof en & typeof en2> = { en: { ...en, ...en2 }, ja: { ...ja, ...ja2 } };
+export type Strings = typeof en & typeof en2;

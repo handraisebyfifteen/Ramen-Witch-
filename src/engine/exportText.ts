@@ -1,9 +1,9 @@
-// Plain-text export of Recipe Book pages. Never prints personal or location information
-// (no region name, no user name).
-import { SALT_SCALE } from '../data/constants';
-import { pointsPerWave, tareSalinity } from './salinity';
+// Plain-text export of Recipe Book pages, in the app language. Never prints personal or location
+// information (no region name, no user name).
+import { SaltLevel, TARE_DENSITY } from '../data/constants';
+import { Strings } from '../i18n/strings';
 import { ChashuPage, Session, SoupPage, TarePage, Tools } from '../store/types';
-import { TARE_DENSITY } from '../data/constants';
+import { pointsPerWave, tareSalinity } from './salinity';
 
 const r = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
@@ -15,50 +15,51 @@ export function pageWaveRise(p: TarePage, soupPct = 0, bowlG = 350): number {
   return pointsPerWave(5 * TARE_DENSITY[p.type], bowlG, tarePageSalinity(p), soupPct);
 }
 
-export function exportTare(p: TarePage): string {
+export function exportTare(p: TarePage, t: Strings): string {
   return [
-    `# ${p.name} (${p.type})`,
-    ...p.ingredients.map((i) => `- ${i.name}: ${r(i.grams)} g, salt ${r(i.saltPct)}%`),
-    p.finalG ? `Final weight: ${r(p.finalG)} g` : '',
-    `Salinity (wand power): ${r(tarePageSalinity(p), 2)}%`,
-    `One wave raises a 350 g bowl by about ${r(pageWaveRise(p), 2)} points`,
+    `# ${p.name} (${t[p.type]})`,
+    ...p.ingredients.map((i) => `- ${i.name}: ${r(i.grams)} g, ${t.ex.salt} ${r(i.saltPct)}%`),
+    p.finalG ? `${t.ex.finalWeight}: ${r(p.finalG)} g` : '',
+    `${t.ex.power}: ${r(tarePageSalinity(p), 2)}%`,
+    t.ex.wave(r(pageWaveRise(p), 2)),
   ].filter(Boolean).join('\n');
 }
 
-export function exportSoup(p: SoupPage): string {
-  return [`# ${p.name}`, `${p.soup} / ${p.richness}`, `Per liter of finished soup: ${r(p.perL, 3)}`, p.note].filter(Boolean).join('\n');
+export function exportSoup(p: SoupPage, t: Strings): string {
+  return [`# ${p.name}`, `${t.soups[p.soup]} / ${t[p.richness]}`, `${t.ex.perLiter}: ${r(p.perL, 3)}`, p.note].filter(Boolean).join('\n');
 }
 
-export function exportSession(s: Session): string {
+export function exportSession(s: Session, t: Strings): string {
   return [
-    `# ${s.date} ${s.soup} (${s.richness})`,
-    `Pot: ${s.potName}`,
-    `Finished: planned ${r(s.plannedL, 2)} L, actual ${r(s.actualL, 2)} L`,
-    `Water used: ${r(s.waterL, 2)} L`,
-    s.brix !== null ? `Brix: ${r(s.brix)}` : '',
-    `Water: ${s.waterType}${s.hardness !== null ? ` (hardness ${s.hardness})` : ''}`,
-    s.tasteLevel !== null ? `Taste level: ${s.tasteLevel} (${SALT_SCALE[s.tasteLevel as 1].en})` : '',
-    s.toppedUp !== null ? `Top-up cast: ${s.toppedUp ? 'yes' : 'no'}` : '',
+    `# ${s.date} ${t.soups[s.soup]} (${t[s.richness]})`,
+    s.potName ? `${t.ex.pot}: ${s.potName}` : '',
+    `${t.ex.finished}: ${t.ex.planned} ${r(s.plannedL, 2)} L, ${t.ex.actual} ${r(s.actualL, 2)} L`,
+    `${t.ex.water}: ${r(s.waterL, 2)} L`,
+    s.brix !== null ? `${t.ex.brix}: ${r(s.brix)}` : '',
+    `${t.ex.waterType}: ${t.waterTypes[s.waterType]}${s.hardness !== null ? ` (${t.ex.hardness} ${s.hardness})` : ''}`,
+    s.tasteLevel !== null ? `${t.ex.taste}: ${s.tasteLevel} (${t.levels[s.tasteLevel as SaltLevel]})` : '',
+    s.toppedUp !== null ? `${t.ex.topped}: ${s.toppedUp ? t.yes : t.no}` : '',
   ].filter(Boolean).join('\n');
 }
 
-export function exportTools(t: Tools): string {
+export function exportTools(tools: Tools, t: Strings): string {
   return [
-    '# Tools',
-    ...t.spoons.map((s) => `- Wand ${s.name}: ${r(s.ml)} ml`),
-    t.staffMl ? `- Staff (ladle): ${r(t.staffMl)} ml` : '',
-    ...t.pots.map((p) => `- Pot ${p.name}: ${p.type}, ${p.diameter} x ${p.depth} cm`),
+    `# ${t.ex.tools}`,
+    ...tools.spoons.map((s) => `- ${t.ex.wand} ${s.name}: ${r(s.ml)} ml`),
+    tools.staffMl ? `- ${t.ex.staff}: ${r(tools.staffMl)} ml` : '',
+    ...tools.pots.map((p) => `- ${t.ex.pot} ${p.name}: ${t[p.type]}, ${p.diameter} x ${p.depth} cm`),
   ].filter(Boolean).join('\n');
 }
 
-export function exportChashu(c: ChashuPage): string {
+/** Every chashu export ends with the local-rules line. */
+export function exportChashu(c: ChashuPage, t: Strings): string {
   return [
     `# ${c.name}`,
-    `Method: ${c.method}, ${c.shape}, ${r(c.thicknessCm)} cm`,
-    c.targetC !== null ? `Core target: ${r(c.targetC)}°C` : '',
-    c.bathC !== null ? `Bath: ${r(c.bathC)}°C` : '',
-    c.totalMin !== null ? `Total time: ${Math.round(c.totalMin)} min` : '',
+    `${t.ex.method}: ${t[c.method]}, ${t[c.shape]}, ${r(c.thicknessCm)} cm`,
+    c.targetC !== null ? `${t.ex.core}: ${r(c.targetC)}°C` : '',
+    c.bathC !== null ? `${t.ex.bath}: ${r(c.bathC)}°C` : '',
+    c.totalMin !== null ? `${t.ex.total}: ${Math.round(c.totalMin)} ${t.minutes}` : '',
     c.note,
-    'Heating rules change by place. Follow your local rules first.',
+    t.ex.localRules,
   ].filter(Boolean).join('\n');
 }

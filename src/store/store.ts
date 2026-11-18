@@ -18,17 +18,18 @@ export function defaultState(): AppState {
       richness: 'standard',
       bowls: 10,
       bowlMl: 350,
-      pot: { type: 'stock', diameter: 30, depth: 30 },
+      pot: { type: 'stock', diameter: 30, depth: 30, makerLineMl: null },
       kombuGPerL: null,
       thickCut: false,
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
     book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], overrides: {} },
-    bowlTareId: null,
+    bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null },
   };
 }
 
-function merge<T>(base: T, saved: unknown): T {
+/** Fill defaults under saved data. Exported for tests. */
+export function merge<T>(base: T, saved: unknown): T {
   if (saved === null || typeof saved !== 'object' || Array.isArray(base) || typeof base !== 'object' || base === null) {
     return (saved === undefined || saved === null ? base : (saved as T));
   }
@@ -61,6 +62,7 @@ export function update(fn: (s: AppState) => AppState): void {
 export function useAppState(): AppState {
   return useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+    () => state,
     () => state,
   );
 }

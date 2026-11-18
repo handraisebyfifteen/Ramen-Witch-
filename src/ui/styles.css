@@ -23,3 +23,28 @@ button:disabled { opacity: .6; }
 /* Green is reserved for the out-of-range salinity warning. */
 .bowl.poison { box-shadow: 0 0 24px var(--poison); }
 .bowl.poison .circle { border-color: var(--poison); }
+nav { overflow-x: auto; }
+nav button { flex: 0 0 auto; width: auto; padding: 8px 12px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row > * { flex: 1 1 auto; width: auto; }
+label.check { display: flex; align-items: center; gap: 8px; }
+label.check input { width: auto; margin: 0; }
+textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--purple); background: #1f1b45; color: var(--ghost); font: inherit; }
+details.card summary { cursor: pointer; font-weight: bold; }
+.item { border-top: 1px solid #5a4a96; padding: 8px 0; }
+pre.small { white-space: pre-wrap; margin: 4px 0; font-family: inherit; }
+.cauldron { margin: 8px auto; text-align: center; }
+.ghost { font-weight: bold; }
+.doneStep { opacity: .45; text-decoration: line-through; }
+.nowStep { color: var(--gold); font-weight: bold; }
+ul, ol { padding-left: 20px; }
+
+/* Plain theme: no costume decorations, light colors. The gold and green salinity glow stays (it carries meaning). */
+html[data-theme='plain'] body { background: #fafafa; color: #1d1d1d; }
+html[data-theme='plain'] h1 { color: #1d1d1d; }
+html[data-theme='plain'] .card { background: #ececf2; }
+html[data-theme='plain'] input, html[data-theme='plain'] select, html[data-theme='plain'] button, html[data-theme='plain'] textarea { background: #fff; color: #1d1d1d; border-color: #888; }
+html[data-theme='plain'] button.on { background: #ddd; border-color: #1d1d1d; }
+html[data-theme='plain'] .big { color: #7a5200; }
+html[data-theme='plain'] .deco { display: none; }
+html[data-theme='plain'] .bowl { border-color: #1d1d1d; }

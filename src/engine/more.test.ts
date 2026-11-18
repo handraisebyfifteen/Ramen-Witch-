@@ -4,8 +4,9 @@ import { comboName, comboSynergy, planCombo } from './combo';
 import { buildTimeline, extractionProgress, totalTimerMin, visibleSteps } from './timeline';
 import { SOUP_KEYS } from './plan';
 import { evaluateSession, proposeOverride } from './session';
-import { lineMet, regionLines } from './chashu';
-import { regionRule, REGIONS } from '../data/regions';
+import { planBatchL } from './plan';
+import { lineMet, regionLines, waterBathPlan } from './chashu';
+import { guessRegion, regionRule, REGIONS } from '../data/regions';
 import { tareSalinity } from './salinity';
 import { planBatch } from './plan';
 
@@ -106,5 +107,93 @@ describe('region lookup', () => {
   it('does not return Object.prototype members', () => {
     for (const id of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) expect(regionRule(id)).toBe(REGIONS.OTHER);
     expect(regionLines('constructor', 'block')).toEqual(REGIONS.OTHER.lines);
+  });
+});
+
+describe('overrides are validated', () => {
+  it('ignores non-finite, zero and negative overrides', () => {
+    for (const bad of [0, -1, NaN, Infinity]) {
+      const p = planBatchL('chicken_chintan', 'standard', 1, { overrides: { 'bone:chicken_chintan:standard': bad } });
+      expect(p.ingredient).toEqual({ kind: 'bones', kg: expect.closeTo(0.71, 9) });
+      const d = planBatchL('niboshi', 'standard', 1, { overrides: { 'dashi:niboshi': bad } });
+      expect(d.ingredient).toEqual({ kind: 'dashi', g: 50 });
+    }
+  });
+  it('does not propose a value outside 0.5x-2x of the initial value (the 10 ml example)', () => {
+    const r = evaluateSession({ soup: 'chicken_chintan', plannedL: 3.5, actualL: 0.01, ingredientAmount: 2.5 });
+    expect(r.actualKgPerL).toBeCloseTo(250);
+    expect(proposeOverride('chicken_chintan', 'standard', r)).toBeNull();
+    const ok = evaluateSession({ soup: 'chicken_chintan', plannedL: 3.5, actualL: 3, ingredientAmount: 2.5 });
+    expect(proposeOverride('chicken_chintan', 'standard', ok)).toEqual({ key: 'bone:chicken_chintan:standard', value: 0.833 });
+    const low = evaluateSession({ soup: 'niboshi', plannedL: 1, actualL: 1, ingredientAmount: 20 });
+    expect(proposeOverride('niboshi', 'standard', low)).toBeNull(); // 20 g/L < 0.5 x 50
+    const edge = evaluateSession({ soup: 'niboshi', plannedL: 1, actualL: 1, ingredientAmount: 25 });
+    expect(proposeOverride('niboshi', 'standard', edge)).toEqual({ key: 'dashi:niboshi', value: 25 });
+  });
+  it('kombu has separate solo and combo keys', () => {
+    const solo = evaluateSession({ soup: 'kombu', plannedL: 1, actualL: 1, ingredientAmount: 15 });
+    expect(proposeOverride('kombu', 'standard', solo, false)?.key).toBe('dashi:kombu:solo');
+    expect(proposeOverride('kombu', 'standard', solo, true)?.key).toBe('dashi:kombu:combo');
+    const ov = { 'dashi:kombu:solo': 18, 'dashi:kombu:combo': 12 };
+    expect(planBatchL('kombu', 'standard', 1, { overrides: ov }).ingredient).toEqual({ kind: 'dashi', g: 18 });
+    expect(planBatchL('kombu', 'standard', 1, { isCombo: true, overrides: ov }).ingredient).toEqual({ kind: 'dashi', g: 12 });
+  });
+  it('a kombu amount typed by the user wins over an override', () => {
+    const p = planBatchL('kombu', 'standard', 1, { kombuGPerL: 7, overrides: { 'dashi:kombu:solo': 18 } });
+    expect(p.ingredient).toEqual({ kind: 'dashi', g: 7 });
+  });
+});
+
+describe('guessRegion', () => {
+  it('a bare en or an unknown locale is OTHER, never US', () => {
+    for (const l of ['en', 'EN', 'fr', 'es-ES', 'en-IN', '', 'zh']) expect(guessRegion(l)).toBe('OTHER');
+  });
+  it('maps clear country locales', () => {
+    expect(guessRegion('en-US')).toBe('US');
+    expect(guessRegion('ja')).toBe('JP');
+    expect(guessRegion('de-DE')).toBe('DE');
+    expect(guessRegion('de-CH')).toBe('OTHER');
+    expect(guessRegion('ja-JP')).toBe('JP');
+    expect(guessRegion('en-GB')).toBe('UK');
+    expect(guessRegion('en-AU')).toBe('AU');
+    expect(guessRegion('de-AT')).toBe('DE');
+  });
+});
+
+describe('rolled chashu uses the highest-temperature line (owner decision 2026-11-18)', () => {
+  it('for every region, roll gives exactly one line with the highest temperature (or the rolled lines)', () => {
+    for (const rule of Object.values(REGIONS)) {
+      const roll = regionLines(rule.id, 'roll');
+      if (rule.rolledLines) {
+        expect(roll).toEqual(rule.rolledLines);
+      } else {
+        expect(roll).toHaveLength(1);
+        expect(roll[0].tempC).toBe(Math.max(...rule.lines.map((l) => l.tempC)));
+        expect(rule.lines).toContainEqual(roll[0]); // taken from the region's own table
+      }
+    }
+  });
+  it('JP, UK, AU examples', () => {
+    expect(regionLines('JP', 'roll')).toEqual([{ tempC: 75, holdSec: 60 }]);
+    expect(regionLines('UK', 'roll')).toEqual([{ tempC: 80, holdSec: 6 }]);
+    expect(regionLines('AU', 'roll')[0].tempC).toBe(75);
+  });
+  it('JP roll water bath: 75°C target, 76°C bath, 1 min hold', () => {
+    const r = waterBathPlan('JP', 'roll', 3);
+    expect(r.ok && r.plan).toMatchObject({ targetC: 75, bathC: 76, holdMinutes: 1, heatingMinutes: 50, totalMinutes: 51 });
+  });
+  it('yakibuta on a JP roll: only the 75°C line counts', () => {
+    expect(lineMet(regionLines('JP', 'roll'), 63, 99999)).toBeNull();
+    expect(lineMet(regionLines('JP', 'roll'), 75, 60)).not.toBeNull();
+  });
+  it('block results do not change', () => {
+    expect(regionLines('JP', 'block')).toEqual(REGIONS.JP.lines);
+    expect(regionLines('UK', 'block')).toEqual(REGIONS.UK.lines);
+    expect(regionLines('AU', 'block')[0].tempC).toBe(70);
+    expect(regionLines('ZZ', 'block')).toEqual(REGIONS.OTHER.lines);
+    expect(waterBathPlan('JP', 'block', 3)).toMatchObject({ ok: true, plan: { targetC: 63, bathC: 64, totalMinutes: 120 } });
+  });
+  it('single-line regions are unchanged for rolls', () => {
+    for (const id of ['US', 'CA', 'DE', 'KR', 'OTHER'] as const) expect(regionLines(id, 'roll')).toEqual(REGIONS[id].lines);
   });
 });

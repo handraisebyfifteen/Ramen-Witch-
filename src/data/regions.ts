@@ -10,30 +10,46 @@ export interface RegionRule {
   id: RegionId;
   authority: string;
   lines: HeatLine[];
-  /** Stricter lines for rolled roasts, where the region gives them. */
+  /** Stricter lines for rolled roasts, where the region's source gives them. */
   rolledLines?: HeatLine[];
+  /**
+   * True when no rolled/stuffed/non-intact rule was found in the source. The rolled shape then uses the highest
+   * line of `lines` (owner decision 2026-11-18) and the app shows a notice. Do not invent values.
+   */
+  rolledNeedsOwnerReview?: boolean;
   source: string;
   checked: string;
 }
 
 const CHECKED = '2026-11-18';
+
+// Rolled chashu (checked 2026-11-18). Rolling puts the outer surface inside the meat.
+// Only Australia gives a rolled-roast line (75°C). For the other regions, the readable sources were searched for
+// "rolled": no rule was found, and none is invented.
+// Owner decision 2026-11-18: rolled meat in a region without `rolledLines` uses only the highest-temperature line
+// of that region's own table (see `regionLines` in engine/chashu.ts). The rolled notice stays visible for those
+// regions, flagged with `rolledNeedsOwnerReview`.
 const m = (n: number) => n * 60;
 
 export const REGIONS: Record<RegionId, RegionRule> = {
   JP: {
+    rolledNeedsOwnerReview: true,
     id: 'JP', authority: 'Ministry of Health, Labour and Welfare', checked: CHECKED,
     source: 'https://www.mhlw.go.jp/content/11130500/000365043.pdf',
     lines: [[63, m(30)], [65, m(15)], [66, m(11)], [67, m(8)], [68, m(5)], [69, m(4)], [70, m(3)], [75, 60]].map(([tempC, holdSec]) => ({ tempC, holdSec })),
   },
   US: {
+    rolledNeedsOwnerReview: true,
     id: 'US', authority: 'USDA', checked: CHECKED, source: 'https://webarchive.library.unt.edu/web/20130216174109/http:/www.fsis.usda.gov/News_&_Events/NR_052411_01/index.asp',
     lines: [{ tempC: 62.8, holdSec: m(3) }],
   },
   CA: {
+    rolledNeedsOwnerReview: true,
     id: 'CA', authority: 'Health Canada', checked: CHECKED, source: 'https://www.canada.ca/en/health-canada/services/general-food-safety-tips/safe-internal-cooking-temperatures.html',
     lines: [{ tempC: 71, holdSec: 0 }],
   },
   UK: {
+    rolledNeedsOwnerReview: true,
     id: 'UK', authority: 'Food Standards Agency', checked: CHECKED, source: 'https://food.gov.uk/safety-hygiene/cooking-your-food',
     lines: [[60, m(45)], [65, m(10)], [70, m(2)], [75, 30], [80, 6]].map(([tempC, holdSec]) => ({ tempC, holdSec })),
   },
@@ -43,22 +59,27 @@ export const REGIONS: Record<RegionId, RegionRule> = {
     rolledLines: [{ tempC: 75, holdSec: m(3) }],
   },
   NZ: {
+    rolledNeedsOwnerReview: true,
     id: 'NZ', authority: 'Ministry for Primary Industries', checked: CHECKED, source: 'https://www.mpi.govt.nz/food-safety-home/preparing-and-storing-food-safely-at-home/how-to-handle-raw-meat-safely',
     lines: [[65, m(15)], [70, m(3)], [75, 30]].map(([tempC, holdSec]) => ({ tempC, holdSec })),
   },
   DE: {
+    rolledNeedsOwnerReview: true,
     id: 'DE', authority: 'BfR, AGES (Germany, Austria)', checked: CHECKED, source: 'https://bfr.bund.de/en/kitchen_hygiene-194171.html',
     lines: [{ tempC: 70, holdSec: m(2) }],
   },
   KR: {
+    rolledNeedsOwnerReview: true,
     id: 'KR', authority: 'Ministry of Food and Drug Safety', checked: CHECKED, source: 'https://www.mfds.go.kr/webzine/202303/sub04.html',
     lines: [{ tempC: 75, holdSec: 60 }],
   },
   HK: {
+    rolledNeedsOwnerReview: true,
     id: 'HK', authority: 'Centre for Food Safety', checked: CHECKED, source: 'https://www.cfs.gov.hk/english/trade_zone/safe_kitchen/files/cooking_and_reheating.pdf',
     lines: [[75, 30], [70, m(2)], [65, m(10)], [60, m(45)]].map(([tempC, holdSec]) => ({ tempC, holdSec })),
   },
   OTHER: {
+    rolledNeedsOwnerReview: true,
     id: 'OTHER', authority: 'WHO', checked: CHECKED, source: 'https://www.who.int/europe/news-room/fact-sheets/item/public-health-advice-on-food-safety-during-summer',
     lines: [{ tempC: 70, holdSec: m(2) }],
   },
@@ -83,18 +104,20 @@ export const HEATING_TIME_TABLE: { cm: number; block: number | null; roll: numbe
   { cm: 7, block: null, roll: 210 },
 ];
 
-/** First guess of the region from the browser language. The user confirms it when the chashu guide first opens. */
+/**
+ * First guess of the region from the browser language. A locale without a country (a bare "en") gives OTHER,
+ * not a lenient region. Only a clear country part maps to a region.
+ * The user confirms it when the chashu guide first opens. */
 export function guessRegion(locale: string): RegionId {
   const l = locale.toLowerCase();
   if (l.startsWith('ja')) return 'JP';
   if (l.startsWith('ko')) return 'KR';
   if (l === 'zh-hk' || l === 'zh-hant-hk') return 'HK';
-  if (l.startsWith('de')) return 'DE';
+  if (l === 'de-de' || l === 'de-at') return 'DE';
   if (l.endsWith('-us')) return 'US';
   if (l.endsWith('-gb')) return 'UK';
   if (l.endsWith('-ca')) return 'CA';
   if (l.endsWith('-au')) return 'AU';
   if (l.endsWith('-nz')) return 'NZ';
-  if (l === 'en') return 'US';
   return 'OTHER';
 }

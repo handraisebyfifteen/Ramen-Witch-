@@ -1,42 +1,47 @@
 import { useEffect, useState } from 'react';
-import { Lang, STRINGS } from '../i18n/strings';
+import { STRINGS } from '../i18n/strings';
+import { useAppState } from '../store/store';
+import { BookView } from './BookView';
 import { BowlView } from './BowlView';
+import { ChashuView } from './ChashuView';
+import { CookView } from './CookView';
+import { GuestsView } from './GuestsView';
 import { PlanView } from './PlanView';
-import { UnitSystem } from './format';
+import { SettingsView } from './SettingsView';
 
-function load<T extends string>(key: string, fallback: T, ok: readonly T[]): T {
-  const v = localStorage.getItem(key) as T | null;
-  return v && ok.includes(v) ? v : fallback;
-}
+type Tab = 'plan' | 'cook' | 'bowl' | 'chashu' | 'book' | 'guests' | 'settings';
 
 export function App() {
-  const [lang, setLang] = useState<Lang>(() =>
-    load<Lang>('lang', navigator.language.startsWith('ja') ? 'ja' : 'en', ['ja', 'en']));
-  const [units, setUnits] = useState<UnitSystem>(() => load<UnitSystem>('units', 'metric', ['metric', 'us']));
-  const [tab, setTab] = useState<'plan' | 'bowl'>('plan');
+  const state = useAppState();
+  const [tab, setTab] = useState<Tab>('plan');
+  const { lang, theme } = state.settings;
   const t = STRINGS[lang];
 
-  useEffect(() => { localStorage.setItem('lang', lang); document.documentElement.lang = lang; }, [lang]);
-  useEffect(() => { localStorage.setItem('units', units); }, [units]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.theme = theme;
+  }, [lang, theme]);
+
+  const tabs: [Tab, string][] = [
+    ['plan', t.tabPlan], ['cook', t.tabCook], ['bowl', t.tabBowl], ['chashu', t.tabChashu],
+    ['book', t.tabBook], ['guests', t.tabGuests], ['settings', t.tabSettings],
+  ];
 
   return (
     <main>
-      <header>
-        <h1>{t.title}</h1>
-        <div className="settings">
-          <select aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-            <option value="ja">日本語</option><option value="en">English</option>
-          </select>
-          <select aria-label={t.units} value={units} onChange={(e) => setUnits(e.target.value as UnitSystem)}>
-            <option value="metric">{t.metric}</option><option value="us">{t.us}</option>
-          </select>
-        </div>
-      </header>
+      <header><h1>{t.title}</h1></header>
       <nav>
-        <button className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>{t.tabPlan}</button>
-        <button className={tab === 'bowl' ? 'on' : ''} onClick={() => setTab('bowl')}>{t.tabBowl}</button>
+        {tabs.map(([k, label]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>
+        ))}
       </nav>
-      {tab === 'plan' ? <PlanView t={t} units={units} /> : <BowlView t={t} units={units} />}
+      {tab === 'plan' && <PlanView t={t} state={state} go={setTab} />}
+      {tab === 'cook' && <CookView t={t} state={state} />}
+      {tab === 'bowl' && <BowlView t={t} state={state} />}
+      {tab === 'chashu' && <ChashuView t={t} state={state} />}
+      {tab === 'book' && <BookView t={t} state={state} />}
+      {tab === 'guests' && <GuestsView t={t} />}
+      {tab === 'settings' && <SettingsView t={t} state={state} />}
     </main>
   );
 }
