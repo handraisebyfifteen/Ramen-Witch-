@@ -1,0 +1,24 @@
+# Ramen Witch: product rules
+
+Browser-only ramen soup simulator and cooking guide. No server. Data lives in the browser. Works on phones. Japanese and English.
+
+The full brief is the owner's original document (not stored in this repo). If this file and the brief disagree, the brief wins.
+
+## Fixed rules (never overridden)
+1. Tare is never added to the pot. It goes into the bowl first, then the soup. Any recipe step that adds tare to the pot is rejected.
+2. Finished salinity range is 0.8%-1.2%. Fixed.
+3. One taste, one top-up. Never suggest a second top-up.
+4. Leftover soup is cooled quickly and stored without tare. Reheat fully before serving.
+5. Pressure cooker: never above the maker's maximum line; never opened under pressure.
+6. No health or nutrition claims anywhere.
+7. No brand or product names. Name tools generically.
+8. Store values in g, ml, and °C. Salinity is always computed in g. Convert units only at display time.
+9. Exports never include personal or location information. Do not print the region name.
+10. Pork is never heated below the region's rule, and never below 60°C in any region. Unknown region falls back to "Other".
+
+## Conventions
+- Green is used only for the out-of-range salinity warning.
+- Witches talk; every exchange carries one real cooking instruction.
+- Tare amounts are shown in waves first (1 wave = 5 ml), with ml and g small. Round to half waves; the first cast rounds down.
+- Initial values in the brief are marked for owner review. Keep them as named constants in data files, not inline in logic.
+- Placeholder art and dialogue are allowed until the owner supplies them. Mark placeholders clearly.

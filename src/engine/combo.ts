@@ -1,0 +1,53 @@
+import { Richness } from '../data/constants';
+import { kombuWarning } from './batch';
+import { Overrides, Plan, planBatchL, SoupKey } from './plan';
+import { combineSoupRanges, Range } from './salinity';
+
+export interface ComboPart {
+  soup: SoupKey;
+  /** Relative share of the finished volume. Equal by default. */
+  share: number;
+}
+
+export type ComboName = 'solo' | 'double' | 'coven';
+export type Synergy = 'strong' | 'light' | null;
+
+export const comboName = (witchCount: number): ComboName => (witchCount <= 1 ? 'solo' : witchCount === 2 ? 'double' : 'coven');
+
+/** Kombu + any other witch = strong (glutamate synergy). Other combos = light. Solo = none. */
+export function comboSynergy(parts: ComboPart[]): Synergy {
+  if (parts.length < 2) return null;
+  return parts.some((p) => p.soup === 'kombu') ? 'strong' : 'light';
+}
+
+export interface ComboPlan {
+  name: ComboName;
+  synergy: Synergy;
+  finishedL: number;
+  parts: { soup: SoupKey; finishedL: number; plan: Plan; kombuTooStrong: boolean }[];
+  soupSalinity: Range;
+}
+
+export function planCombo(
+  parts: ComboPart[],
+  richness: Richness,
+  finishedL: number,
+  opts: { overrides?: Overrides; kombuGPerL?: number } = {},
+): ComboPlan {
+  const total = parts.reduce((s, p) => s + p.share, 0) || 1;
+  const isCombo = parts.length > 1;
+  const out = parts.map((p) => {
+    const l = (finishedL * p.share) / total;
+    const plan = planBatchL(p.soup, richness, l, { isCombo, ...opts });
+    const kombuTooStrong =
+      p.soup === 'kombu' && plan.ingredient.kind === 'dashi' && kombuWarning(plan.ingredient.g / l, isCombo);
+    return { soup: p.soup, finishedL: l, plan, kombuTooStrong };
+  });
+  return {
+    name: comboName(parts.length),
+    synergy: comboSynergy(parts),
+    finishedL,
+    parts: out,
+    soupSalinity: combineSoupRanges(out.map((o) => ({ volume: o.finishedL, range: o.plan.soupSalinity }))),
+  };
+}

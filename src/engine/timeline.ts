@@ -1,0 +1,135 @@
+import { METHOD } from '../data/methods';
+import { SoupKey } from './plan';
+
+export type StepKey =
+  | 'bonesSetup' | 'heat85' | 'heatBoil' | 'holdChintan' | 'boilTopup' | 'stopTopping' | 'boilReduce'
+  | 'blanch' | 'discardBlanch'
+  | 'kfHeat' | 'kfSteep' | 'kfStrain'
+  | 'kbSoak' | 'kbRemove'
+  | 'shCold' | 'shOpen' | 'shHold' | 'shPull'
+  | 'nbPrep' | 'nbSoak' | 'nbSimmer' | 'nbStrain'
+  | 'strain';
+
+export type Witch6 = 'katsuobushi' | 'chicken' | 'pork' | 'kombu' | 'shellfish' | 'niboshi';
+
+export interface Step {
+  id: string;
+  key: StepKey;
+  witch: Witch6;
+  /** Show at Standard assist level and above; Minimal also shows these. */
+  important: boolean;
+  /** Timer length in minutes; steps without one are confirmed by hand. */
+  timerMin?: number;
+  /** Reminder icon for the ghost. */
+  ghost?: 'topup' | 'stop' | 'heat';
+  params?: { n?: number; of?: number; tempC?: number; min?: number };
+  final?: boolean;
+}
+
+export interface TimelineOpts {
+  thickCutKatsuobushi?: boolean;
+}
+
+function segments(
+  prefix: string, key: StepKey, witch: Witch6, count: number, ghost?: Step['ghost'], offset = 0, total = count,
+): Step[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${prefix}${i + 1 + offset}`, key, witch, important: i === 0, timerMin: 60, ghost,
+    params: { n: i + 1 + offset, of: total },
+  }));
+}
+
+/** Sequential step list. Each step is confirmed by hand; timer steps count down. */
+export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
+  const M = METHOD;
+  let steps: Step[];
+  switch (soup) {
+    case 'chicken_chintan':
+      steps = [
+        { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
+        { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC } },
+        ...segments('hold', 'holdChintan', 'chicken', M.chintan.minutes / 60, 'topup'),
+        { id: 'strain', key: 'strain', witch: 'chicken', important: true },
+      ];
+      break;
+    case 'chicken_paitan': {
+      const hours = M.paitan.minutes / 60;
+      const half = hours / 2;
+      steps = [
+        { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
+        { id: 'heat', key: 'heatBoil', witch: 'chicken', important: true, ghost: 'heat' },
+        ...segments('top', 'boilTopup', 'chicken', half, 'topup', 0, hours),
+        { id: 'stop', key: 'stopTopping', witch: 'chicken', important: true, ghost: 'stop' },
+        ...segments('red', 'boilReduce', 'chicken', half, undefined, half, hours),
+        { id: 'strain', key: 'strain', witch: 'chicken', important: true },
+      ];
+      break;
+    }
+    case 'pork': {
+      const hours = (M.pork.minutes) / 60;
+      const half = hours / 2;
+      steps = [
+        { id: 'setup', key: 'bonesSetup', witch: 'pork', important: true },
+        { id: 'blanch', key: 'blanch', witch: 'pork', important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
+        { id: 'discard', key: 'discardBlanch', witch: 'pork', important: true },
+        { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
+        ...segments('top', 'boilTopup', 'pork', half, 'topup', 0, hours),
+        { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
+        ...segments('red', 'boilReduce', 'pork', half, undefined, half, hours),
+        { id: 'strain', key: 'strain', witch: 'pork', important: true },
+      ];
+      break;
+    }
+    case 'katsuobushi': {
+      const min = opts.thickCutKatsuobushi ? M.katsuobushi.thickMin : M.katsuobushi.thinMin;
+      steps = [
+        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat', params: { tempC: M.katsuobushi.tempC } },
+        { id: 'steep', key: 'kfSteep', witch: 'katsuobushi', important: true, timerMin: min, params: { min } },
+        { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
+      ];
+      break;
+    }
+    case 'kombu':
+      steps = [
+        { id: 'soak', key: 'kbSoak', witch: 'kombu', important: true, timerMin: M.kombu.minutes, ghost: 'heat', params: { tempC: M.kombu.tempC, min: M.kombu.minutes } },
+        { id: 'remove', key: 'kbRemove', witch: 'kombu', important: true },
+      ];
+      break;
+    case 'shellfish':
+      steps = [
+        { id: 'cold', key: 'shCold', witch: 'shellfish', important: true },
+        { id: 'open', key: 'shOpen', witch: 'shellfish', important: true },
+        { id: 'hold', key: 'shHold', witch: 'shellfish', important: true, timerMin: M.shellfish.afterOpenMin, ghost: 'heat', params: { min: M.shellfish.afterOpenMin } },
+        { id: 'pull', key: 'shPull', witch: 'shellfish', important: true },
+      ];
+      break;
+    case 'niboshi':
+      steps = [
+        { id: 'prep', key: 'nbPrep', witch: 'niboshi', important: true },
+        { id: 'soak', key: 'nbSoak', witch: 'niboshi', important: true, timerMin: M.niboshi.soakMin, params: { min: M.niboshi.soakMin } },
+        { id: 'simmer', key: 'nbSimmer', witch: 'niboshi', important: true, timerMin: M.niboshi.simmerMin, params: { min: M.niboshi.simmerMin } },
+        { id: 'strain', key: 'nbStrain', witch: 'niboshi', important: true },
+      ];
+      break;
+  }
+  steps[steps.length - 1].final = true;
+  return steps;
+}
+
+export const totalTimerMin = (steps: Step[]) => steps.reduce((s, x) => s + (x.timerMin ?? 0), 0);
+
+/** Extraction progress 0..1 from completed steps and elapsed minutes in the current one. */
+export function extractionProgress(steps: Step[], currentIndex: number, elapsedInCurrentMin: number): number {
+  const total = totalTimerMin(steps);
+  if (total === 0) return currentIndex >= steps.length ? 1 : currentIndex / steps.length;
+  let done = 0;
+  for (let i = 0; i < Math.min(currentIndex, steps.length); i++) done += steps[i].timerMin ?? 0;
+  const cur = steps[currentIndex]?.timerMin ?? 0;
+  return Math.min(1, (done + Math.min(cur, Math.max(0, elapsedInCurrentMin))) / total);
+}
+
+export type Assist = 'full' | 'standard' | 'minimal';
+
+/** Which steps to show per assist level. Full: all. Standard and Minimal: key steps. */
+export const visibleSteps = (steps: Step[], assist: Assist): Step[] =>
+  assist === 'full' ? steps : steps.filter((s) => s.important || s.final);

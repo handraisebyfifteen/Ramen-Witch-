@@ -1,0 +1,25 @@
+:root { --navy: #14122b; --purple: #3b2a6b; --gold: #f2c14e; --ghost: #f4f1ff; --poison: #5fd35f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--navy); color: var(--ghost); font-family: system-ui, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: 12px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+h1 { font-size: 1.3rem; margin: 0; color: var(--gold); }
+.settings { display: flex; gap: 6px; }
+nav { display: flex; gap: 6px; margin: 12px 0; }
+nav button { flex: 1; }
+label { display: block; margin: 10px 0; font-size: .9rem; }
+input, select, button { width: 100%; padding: 10px; font-size: 1rem; border-radius: 8px; border: 1px solid var(--purple); background: #1f1b45; color: var(--ghost); margin-top: 4px; }
+.settings select { width: auto; margin: 0; padding: 6px; }
+button.on { background: var(--purple); border-color: var(--gold); }
+button:disabled { opacity: .6; }
+.card { background: var(--purple); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.big { font-size: 1.3rem; color: var(--gold); margin: 4px 0; }
+.small { font-size: .8rem; opacity: .85; }
+.levels { display: grid; gap: 6px; }
+.levels button { text-align: left; }
+.bowl { height: 90px; margin: 12px 0; border-radius: 0 0 90px 90px; border: 2px solid var(--ghost); display: flex; align-items: flex-end; justify-content: center; transition: box-shadow .3s; }
+.bowl .circle { width: 60px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); margin-bottom: 8px; }
+.bowl.gold { box-shadow: 0 0 24px var(--gold); }
+/* Green is reserved for the out-of-range salinity warning. */
+.bowl.poison { box-shadow: 0 0 24px var(--poison); }
+.bowl.poison .circle { border-color: var(--poison); }

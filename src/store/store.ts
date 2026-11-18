@@ -1,0 +1,69 @@
+import { useSyncExternalStore } from 'react';
+import { guessRegion } from '../data/regions';
+import { AppState } from './types';
+
+const KEY = 'ramen-witch:v1';
+
+export function defaultState(): AppState {
+  return {
+    settings: {
+      lang: typeof navigator !== 'undefined' && navigator.language.startsWith('ja') ? 'ja' : 'en',
+      units: 'metric',
+      region: null,
+      assist: 'standard',
+      theme: 'costume',
+    },
+    plan: {
+      parts: [{ soup: 'chicken_chintan', share: 1 }],
+      richness: 'standard',
+      bowls: 10,
+      bowlMl: 350,
+      pot: { type: 'stock', diameter: 30, depth: 30 },
+      kombuGPerL: null,
+      thickCut: false,
+    },
+    cook: { soup: null, index: 0, timerStartedAt: null },
+    book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], overrides: {} },
+    bowlTareId: null,
+  };
+}
+
+function merge<T>(base: T, saved: unknown): T {
+  if (saved === null || typeof saved !== 'object' || Array.isArray(base) || typeof base !== 'object' || base === null) {
+    return (saved === undefined || saved === null ? base : (saved as T));
+  }
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const k of Object.keys(saved as object)) {
+    out[k] = k in out ? merge(out[k], (saved as Record<string, unknown>)[k]) : (saved as Record<string, unknown>)[k];
+  }
+  return out as T;
+}
+
+function load(): AppState {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? merge(base, JSON.parse(raw)) : base;
+  } catch {
+    return base;
+  }
+}
+
+let state: AppState = load();
+const listeners = new Set<() => void>();
+
+export function update(fn: (s: AppState) => AppState): void {
+  state = fn(state);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  listeners.forEach((l) => l());
+}
+
+export function useAppState(): AppState {
+  return useSyncExternalStore(
+    (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+    () => state,
+  );
+}
+
+export const regionGuess = () => guessRegion(typeof navigator !== 'undefined' ? navigator.language : 'en');
+export const uid = () => Math.random().toString(36).slice(2, 10);

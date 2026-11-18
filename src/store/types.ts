@@ -1,0 +1,101 @@
+import { Richness, PotType, TareType } from '../data/constants';
+import { RegionId } from '../data/regions';
+import { Lang } from '../i18n/strings';
+import { Assist } from '../engine/timeline';
+import { SoupKey } from '../engine/plan';
+import { UnitSystem } from '../ui/format';
+
+export interface Settings {
+  lang: Lang;
+  units: UnitSystem;
+  region: RegionId | null; // null until confirmed
+  assist: Assist;
+  theme: 'costume' | 'plain';
+}
+
+export interface PlanState {
+  parts: { soup: SoupKey; share: number }[];
+  richness: Richness;
+  bowls: number;
+  bowlMl: number;
+  pot: { type: PotType; diameter: number; depth: number };
+  kombuGPerL: number | null;
+  thickCut: boolean;
+}
+
+export interface CookState {
+  soup: SoupKey | null;
+  index: number;
+  /** Epoch ms when the current step's timer started. */
+  timerStartedAt: number | null;
+}
+
+export interface TarePage {
+  id: string;
+  name: string;
+  type: TareType;
+  ingredients: { name: string; grams: number; saltPct: number }[];
+  finalG: number | null;
+}
+
+export interface SoupPage {
+  id: string;
+  name: string;
+  soup: SoupKey;
+  richness: Richness;
+  /** kg per liter (bones, shellfish) or g per liter (dashi). */
+  perL: number;
+  note: string;
+}
+
+export interface Session {
+  id: string;
+  date: string;
+  soup: SoupKey;
+  richness: Richness;
+  potName: string;
+  plannedL: number;
+  actualL: number;
+  waterL: number;
+  brix: number | null;
+  waterType: 'tap' | 'soft' | 'hard' | 'filtered';
+  hardness: number | null;
+  tasteLevel: number | null;
+  toppedUp: boolean | null;
+}
+
+export interface Tools {
+  spoons: { id: string; name: string; ml: number }[];
+  staffMl: number | null;
+  pots: { id: string; name: string; type: PotType; diameter: number; depth: number }[];
+}
+
+export interface ChashuPage {
+  id: string;
+  name: string;
+  method: 'nibuta' | 'lowtemp' | 'yakibuta';
+  shape: 'block' | 'roll';
+  thicknessCm: number;
+  targetC: number | null;
+  bathC: number | null;
+  totalMin: number | null;
+  note: string;
+}
+
+export interface Book {
+  tares: TarePage[];
+  soups: SoupPage[];
+  sessions: Session[];
+  tools: Tools;
+  chashu: ChashuPage[];
+  overrides: Record<string, number>;
+}
+
+export interface AppState {
+  settings: Settings;
+  plan: PlanState;
+  cook: CookState;
+  book: Book;
+  /** Bowl screen: selected tare page id (or null for manual). */
+  bowlTareId: string | null;
+}
