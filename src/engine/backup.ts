@@ -3,7 +3,8 @@
 // Import is all-or-nothing: the file is checked field by field, and a bad file changes nothing.
 import { POT_MAX_FILL } from '../data/constants';
 import { AppState, Book, ChashuPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
-import { SOUP_KEYS } from './plan';
+import { MIN_TARGET_C } from './chashu';
+import { overrideInRange, SOUP_KEYS } from './plan';
 
 export const BACKUP_APP = 'ramen-witch';
 export const BACKUP_VERSION = 1;
@@ -48,7 +49,6 @@ function uniqueIds<T extends { id: string }>(items: T[]): T[] {
 const RICHNESS = ['light', 'standard', 'rich'] as const;
 const TARE_TYPES = ['shoyu', 'shio', 'miso'] as const;
 const POT_TYPES = Object.keys(POT_MAX_FILL) as (keyof typeof POT_MAX_FILL)[];
-const OVERRIDE_KEY = /^(bone:(chicken_chintan|chicken_paitan|pork):(light|standard|rich)|dashi:(katsuobushi|niboshi)|dashi:kombu:(solo|combo))$/;
 
 function tare(v: unknown): TarePage {
   const o = obj(v);
@@ -96,10 +96,16 @@ function tools(v: unknown): Tools {
 
 function chashu(v: unknown): ChashuPage {
   const o = obj(v);
+  const targetC = numOrNull(o.targetC, 0, 150);
+  const bathC = numOrNull(o.bathC, 0, 150);
+  // Brief 8.4: never below 60°C. Brief 8.3: bath = target + 1°C. Target and bath come as a pair.
+  if (targetC !== null && targetC < MIN_TARGET_C) bad();
+  if ((targetC === null) !== (bathC === null)) bad();
+  if (targetC !== null && bathC !== null && Math.abs(bathC - (targetC + 1)) > 1e-9) bad();
   return {
     id: str(o.id, 64), name: str(o.name), method: oneOf(o.method, ['nibuta', 'lowtemp', 'yakibuta'] as const),
     shape: oneOf(o.shape, ['block', 'roll'] as const), thicknessCm: num(o.thicknessCm, 0, 100),
-    targetC: numOrNull(o.targetC, 0, 150), bathC: numOrNull(o.bathC, 0, 150), totalMin: numOrNull(o.totalMin, 0, 1e5), note: str(o.note, 2000),
+    targetC, bathC, totalMin: numOrNull(o.totalMin, 0, 1e5), note: str(o.note, 2000),
   };
 }
 
@@ -107,8 +113,10 @@ function overrides(v: unknown): Record<string, number> {
   const o = obj(v);
   const out: Record<string, number> = {};
   for (const k of Object.keys(o)) {
-    if (!OVERRIDE_KEY.test(k)) bad();
-    out[k] = num(o[k], 0.000001, 1e4);
+    // Same check the plan uses: known key, finite, within 0.5x-2x of the initial value.
+    const v = o[k];
+    if (!overrideInRange(k, v)) bad();
+    out[k] = v as number;
   }
   return out;
 }

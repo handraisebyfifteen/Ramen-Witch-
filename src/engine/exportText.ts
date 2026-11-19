@@ -3,6 +3,7 @@
 import { SaltLevel, TARE_DENSITY } from '../data/constants';
 import { Strings } from '../i18n/strings';
 import { ChashuPage, Session, SoupPage, TarePage, Tools } from '../store/types';
+import { MIN_TARGET_C } from './chashu';
 import { pointsPerWave, tareSalinity } from './salinity';
 
 const r = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
@@ -56,8 +57,9 @@ export function exportChashu(c: ChashuPage, t: Strings): string {
   return [
     `# ${c.name}`,
     `${t.ex.method}: ${t[c.method]}, ${t[c.shape]}, ${r(c.thicknessCm)} cm`,
-    c.targetC !== null ? `${t.ex.core}: ${r(c.targetC)}°C` : '',
-    c.bathC !== null ? `${t.ex.bath}: ${r(c.bathC)}°C` : '',
+    // Guard for pages already in storage: never print a core or bath temperature below the minimum.
+    c.targetC !== null && c.targetC >= MIN_TARGET_C ? `${t.ex.core}: ${r(c.targetC)}°C` : '',
+    c.bathC !== null && c.bathC >= MIN_TARGET_C ? `${t.ex.bath}: ${r(c.bathC)}°C` : '',
     c.totalMin !== null ? `${t.ex.total}: ${Math.round(c.totalMin)} ${t.minutes}` : '',
     c.note,
     t.ex.localRules,

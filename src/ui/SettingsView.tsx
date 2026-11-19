@@ -52,7 +52,10 @@ function BackupCard({ t, state }: { t: Strings; state: AppState }) {
     const file = new File([createBackup(state)], 'ramen-witch-backup.json', { type: 'application/json' });
     try {
       if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } // phone share sheet
-    } catch { return; } // the user closed the share sheet
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return; // the user closed the share sheet
+      // Any other failure: fall through to the download so the user still gets the file.
+    }
     const url = URL.createObjectURL(file);
     const a = document.createElement('a');
     a.href = url;

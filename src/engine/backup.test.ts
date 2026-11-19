@@ -100,3 +100,63 @@ describe('backup', () => {
     fc.assert(fc.property(fc.string(), (t) => parseBackup(t).ok === false));
   });
 });
+
+import { planBatch } from './plan';
+describe('imported overrides use the same 0.5x-2x range as the plan', () => {
+  const withOverrides = (o: Record<string, number>) => {
+    const s = filled();
+    s.book.overrides = o;
+    return createBackup(s);
+  };
+  it('rejects bone:pork:rich at 3x and dashi:niboshi at 0.4x', () => {
+    expect(parseBackup(withOverrides({ 'bone:pork:rich': 3.0 }))).toEqual({ ok: false, reason: 'invalid' });
+    expect(parseBackup(withOverrides({ 'dashi:niboshi': 20 }))).toEqual({ ok: false, reason: 'invalid' });
+    expect(parseBackup(withOverrides({ 'dashi:niboshi': 9000 }))).toEqual({ ok: false, reason: 'invalid' });
+  });
+  it('accepts values at the edges (0.5x and 2x)', () => {
+    expect(parseBackup(withOverrides({ 'bone:pork:rich': 0.5, 'dashi:niboshi': 100 })).ok).toBe(true);
+  });
+  it('a plan built from a state that already holds an out-of-range override uses the initial value', () => {
+    const p = planBatch('pork', 'rich', 1, 1000, { 'bone:pork:rich': 5000 });
+    expect(p.ingredient).toEqual({ kind: 'bones', kg: 1 });
+    const n = planBatch('niboshi', 'standard', 1, 1000, { 'dashi:niboshi': 9000 });
+    expect(n.ingredient).toEqual({ kind: 'dashi', g: 50 });
+    expect(n.soupSalinity.high).toBeCloseTo(0.2);
+    const ok = planBatch('niboshi', 'standard', 1, 1000, { 'dashi:niboshi': 80 });
+    expect(ok.ingredient).toEqual({ kind: 'dashi', g: 80 });
+  });
+});
+
+import { exportChashu } from './exportText';
+import { STRINGS } from '../i18n/strings';
+import { MIN_TARGET_C } from './chashu';
+describe('chashu pages in a backup (brief 8.3 and 8.4)', () => {
+  const withChashu = (patch: Record<string, unknown>) => {
+    const s = filled();
+    s.book.chashu = [{ ...s.book.chashu[0], ...patch } as never];
+    return createBackup(s);
+  };
+  it('rejects a core target below the minimum', () => {
+    expect(parseBackup(withChashu({ targetC: 45, bathC: 46 }))).toEqual({ ok: false, reason: 'invalid' });
+    expect(parseBackup(withChashu({ targetC: MIN_TARGET_C - 0.1, bathC: MIN_TARGET_C + 0.9 })).ok).toBe(false);
+    expect(parseBackup(withChashu({ targetC: MIN_TARGET_C, bathC: MIN_TARGET_C + 1 })).ok).toBe(true);
+  });
+  it('rejects a page that has only one of target and bath', () => {
+    expect(parseBackup(withChashu({ targetC: 75, bathC: null })).ok).toBe(false);
+    expect(parseBackup(withChashu({ targetC: null, bathC: 76 })).ok).toBe(false);
+    expect(parseBackup(withChashu({ targetC: null, bathC: null })).ok).toBe(true);
+  });
+  it('rejects a bath that is not target + 1', () => {
+    expect(parseBackup(withChashu({ targetC: 75, bathC: 80 })).ok).toBe(false);
+    expect(parseBackup(withChashu({ targetC: 62.8, bathC: 63.8 })).ok).toBe(true);
+  });
+  it('exportChashu prints no temperature below the minimum for a page already in storage', () => {
+    const page = { id: '1', name: 'x', method: 'lowtemp', shape: 'block', thicknessCm: 3, targetC: 45, bathC: 46, totalMin: 100, note: '' } as const;
+    for (const t of [STRINGS.en, STRINGS.ja]) {
+      const text = exportChashu(page, t);
+      expect(text).not.toContain('45');
+      expect(text).not.toContain('46');
+      expect(text.endsWith(t.ex.localRules)).toBe(true);
+    }
+  });
+});

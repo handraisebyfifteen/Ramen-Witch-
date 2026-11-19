@@ -33,3 +33,11 @@ Items 1 (upper-bound cap) and 6 (rolled rules) are owner decisions and were not 
 - [x] Pressure cooker note (maximum line, never open under pressure) now also shows in the cooking guide, ja and en, at every assist level
 - [x] Health/nutrition word check on all app strings, enforced by a test (fixed rule 6)
 - [x] Brief 15 owner-review items 1-6 tagged `OWNER REVIEW (brief 15, item N)`, enforced by a test
+
+## Round 4 (review notes 2026-11-19 08:26)
+
+- [x] 14. Service worker: network first for pages and index.html, cache first only for hashed `/assets/`; the build writes a build id into the cache name (`vite.config.ts`, `scripts/swBuildId.ts`); tests in `scripts/sw.test.ts`. How a deploy reaches an installed app: the next visit fetches the new `index.html` from the network, and the new `sw.js` file (different build id) installs, activates, and deletes the old cache.
+- [x] 15. Removed `node` from `tsconfig` types and `@types/node`; `guards.test.tsx` reads sources with `?raw` imports.
+- [x] 16. One shared range check (`overrideInRange` in `plan.ts`) used by the plan, by proposals and by `parseBackup`. Tests for 3x, 0.4x and a stored out-of-range value.
+- [x] 17. `parseBackup` rejects chashu pages with a target below `MIN_TARGET_C` (exported from `chashu.ts`), a lone target or bath, or a bath that is not target + 1. `exportChashu` omits temperatures below the minimum.
+- [x] 18. A failed share falls back to the download; only `AbortError` stays silent.

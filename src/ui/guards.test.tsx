@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { STRINGS } from '../i18n/strings';
@@ -6,6 +5,10 @@ import { defaultState } from '../store/store';
 import { buildTimeline } from '../engine/timeline';
 import { CookView } from './CookView';
 import { PlanView } from './PlanView';
+import constantsSrc from '../data/constants.ts?raw';
+import methodsSrc from '../data/methods.ts?raw';
+import regionsSrc from '../data/regions.ts?raw';
+import salinitySrc from '../engine/salinity.ts?raw';
 
 describe('pressure cooker safety note (fixed rule 5)', () => {
   for (const lang of ['en', 'ja'] as const) {
@@ -62,14 +65,13 @@ describe('no health or nutrition claims (fixed rule 6)', () => {
 });
 
 describe('owner review marks (brief 15)', () => {
-  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-  const marks: [number, string][] = [
-    [1, 'src/data/constants.ts'], [2, 'src/data/constants.ts'], [3, 'src/data/constants.ts'],
-    [4, 'src/engine/salinity.ts'], [5, 'src/data/methods.ts'], [6, 'src/data/regions.ts'],
+  const marks: [number, string, string][] = [
+    [1, 'src/data/constants.ts', constantsSrc], [2, 'src/data/constants.ts', constantsSrc], [3, 'src/data/constants.ts', constantsSrc],
+    [4, 'src/engine/salinity.ts', salinitySrc], [5, 'src/data/methods.ts', methodsSrc], [6, 'src/data/regions.ts', regionsSrc],
   ];
-  for (const [n, file] of marks) {
+  for (const [n, file, src] of marks) {
     it(`item ${n} is tagged in ${file}`, () => {
-      expect(read(file)).toContain(`OWNER REVIEW (brief 15, item ${n})`);
+      expect(src).toContain(`OWNER REVIEW (brief 15, item ${n})`);
     });
   }
 });

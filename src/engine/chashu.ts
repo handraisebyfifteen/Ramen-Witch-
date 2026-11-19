@@ -3,7 +3,8 @@ import { HEATING_TIME_TABLE, HeatLine, regionRule } from '../data/regions';
 export type Shape = 'block' | 'roll';
 export type HeatingTime = { ok: true; minutes: number } | { ok: false; reason: 'not-calculated' };
 
-const MIN_TARGET_C = 60;
+/** Brief 8.4: never a target below 60°C in any region. */
+export const MIN_TARGET_C = 60;
 
 /** Heating time in minutes from thickness (linear interpolation). Outside the table: not calculated. */
 export function heatingMinutes(shape: Shape, thicknessCm: number): HeatingTime {

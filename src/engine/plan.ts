@@ -32,11 +32,34 @@ export function planBatch(soup: SoupKey, richness: Richness, bowls: number, bowl
 export const dashiOverrideKey = (soup: SoupKey, isCombo: boolean) =>
   soup === 'kombu' ? `dashi:kombu:${isCombo ? 'combo' : 'solo'}` : `dashi:${soup}`;
 
-/** An override counts only when it is a finite number above zero. */
-const validOverride = (ov: Overrides, key: string): number | undefined => {
-  const v = ov[key];
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
-};
+/** An override or a proposal must stay within these factors of the initial value (not in brief, owner review). */
+export const PROPOSAL_MIN_FACTOR = 0.5;
+export const PROPOSAL_MAX_FACTOR = 2;
+
+/** The initial value that the override with this key replaces, or null for an unknown key. */
+export function initialValueForKey(key: string): number | null {
+  const bone = /^bone:(chicken_chintan|chicken_paitan|pork):(light|standard|rich)$/.exec(key);
+  if (bone) return boneKgPerL(bone[1] as BoneSoup, bone[2] as Richness);
+  if (key === 'dashi:kombu:solo') return DASHI_G_PER_L.kombuSolo;
+  if (key === 'dashi:kombu:combo') return DASHI_G_PER_L.kombuCombo;
+  if (key === 'dashi:katsuobushi') return DASHI_G_PER_L.katsuobushi;
+  if (key === 'dashi:niboshi') return DASHI_G_PER_L.niboshi;
+  return null;
+}
+
+/**
+ * The one check for every source of an override (an approval, a backup file, a value already in storage):
+ * a known key, a finite number, within 0.5x-2x of the initial value.
+ */
+export function overrideInRange(key: string, value: unknown): value is number {
+  const initial = initialValueForKey(key);
+  return (
+    initial !== null && typeof value === 'number' && Number.isFinite(value) && value > 0 &&
+    value >= initial * PROPOSAL_MIN_FACTOR && value <= initial * PROPOSAL_MAX_FACTOR
+  );
+}
+
+const validOverride = (ov: Overrides, key: string): number | undefined => (overrideInRange(key, ov[key]) ? ov[key] : undefined);
 
 /** The initial value that an override for this soup would replace (kg/L for bones, g/L for dashi). Null for shellfish. */
 export function initialOverrideValue(soup: SoupKey, richness: Richness, isCombo: boolean): number | null {
