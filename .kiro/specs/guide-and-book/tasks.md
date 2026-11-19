@@ -10,3 +10,4 @@
 - [x] 8. PWA files, Pages workflow, render smoke tests
 - [ ] 9. Owner: real witch dialogue, art, egg time, thick-piece threshold, rolled rules (see review-fixes item 6)
 - [ ] 10. Owner: push to GitHub, enable Pages, confirm the public URL
+- [x] 11. Backup file: export and import with validation (engine/backup.ts, Settings card)

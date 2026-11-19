@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { REGIONS } from '../data/regions';
+import { applyBackup, createBackup, parseBackup } from '../engine/backup';
 import { Lang, Strings } from '../i18n/strings';
 import { update } from '../store/store';
 import { AppState, Settings } from '../store/types';
@@ -37,7 +39,47 @@ export function SettingsView({ t, state }: { t: Strings; state: AppState }) {
           <option value="costume">{t.themeCostume}</option><option value="plain">{t.themePlain}</option>
         </select>
       </label>
+      <BackupCard t={t} state={state} />
       <div className="card"><h3>{t.coreTip}</h3><p>{t.tip}</p><p className="small">{t.safety}</p></div>
     </section>
+  );
+}
+
+function BackupCard({ t, state }: { t: Strings; state: AppState }) {
+  const [msg, setMsg] = useState('');
+
+  const save = async () => {
+    const file = new File([createBackup(state)], 'ramen-witch-backup.json', { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } // phone share sheet
+    } catch { return; } // the user closed the share sheet
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    const text = f.size > 2_000_000 ? 'x'.repeat(2_000_001) : await f.text();
+    const r = parseBackup(text);
+    if (!r.ok) { setMsg(t.backupErrors[r.reason]); return; }
+    if (!window.confirm(t.backupConfirm)) return;
+    update((s) => applyBackup(s, r.data));
+    setMsg(t.backupDone);
+  };
+
+  return (
+    <div className="card">
+      <h3>{t.backupTitle}</h3>
+      <p className="small">{t.backupNote}</p>
+      <button onClick={save}>{t.backupExport}</button>
+      <label>{t.backupImport}
+        <input type="file" accept="application/json,.json" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+      {msg && <p role="status">{msg}</p>}
+    </div>
   );
 }

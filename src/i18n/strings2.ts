@@ -143,6 +143,17 @@ const en2 = {
   },
   eggBoil: 'Boil time for the egg (placeholder, owner review)', packageMin: 'Package boil time (min)',
   // Settings
+  backupTitle: 'Backup', backupNote: 'Your data lives only in this browser. Save a backup file to a place you choose (Drive, iCloud, Files, mail). Nothing is sent anywhere. The region is not included.',
+  backupExport: 'Save a backup file', backupImport: 'Load a backup file',
+  backupConfirm: 'Loading replaces the Recipe Book, the plan and the settings on this device. The region and the bowl in progress stay. Continue?',
+  backupDone: 'Backup loaded.',
+  backupErrors: {
+    'too-large': 'The file is too large. Nothing was changed.',
+    'not-json': 'The file cannot be read. Nothing was changed.',
+    'not-a-backup': 'This is not a Ramen Witch backup. Nothing was changed.',
+    'wrong-version': 'This backup comes from another version of the app. Nothing was changed.',
+    invalid: 'The file is damaged or has unexpected values. Nothing was changed.',
+  } as Record<string, string>,
   settingsTitle: 'Settings', coreTip: 'Core tip',
   safety: 'Leftover soup is cooled quickly and stored without tare. Reheat fully before serving.',
 };
@@ -225,6 +236,17 @@ const ja2: typeof en2 = {
     noodles: { name: '麺のおばけ', tip: '市販の乾麺を、袋の表示どおりにゆでます。袋がないときの代用は、重曹を入れてゆでたスパゲッティです。' },
   },
   eggBoil: '卵のゆで時間(仮の値、オーナー確認)', packageMin: '袋のゆで時間 (分)',
+  backupTitle: 'バックアップ', backupNote: 'データはこのブラウザの中だけにあります。バックアップファイルを、好きな場所(Drive、iCloud、ファイル、メール)に保存してください。どこにも送信しません。地域は含まれません。',
+  backupExport: 'バックアップファイルを保存', backupImport: 'バックアップファイルを読み込む',
+  backupConfirm: '読み込むと、この端末のレシピブック、計画、設定が置き換わります。地域と、進行中の丼はそのままです。続けますか?',
+  backupDone: 'バックアップを読み込みました。',
+  backupErrors: {
+    'too-large': 'ファイルが大きすぎます。何も変更していません。',
+    'not-json': 'ファイルを読み取れません。何も変更していません。',
+    'not-a-backup': 'ラーメンの魔女のバックアップではありません。何も変更していません。',
+    'wrong-version': '別のバージョンのアプリのバックアップです。何も変更していません。',
+    invalid: 'ファイルが壊れているか、想定外の値が入っています。何も変更していません。',
+  },
   settingsTitle: '設定', coreTip: '基本の心得',
   safety: '余ったスープは早く冷まし、タレを入れずに保存します。出す前にしっかり温め直します。',
 };

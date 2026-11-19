@@ -29,3 +29,7 @@ Items 1 (upper-bound cap) and 6 (rolled rules) are owner decisions and were not 
 
 - [x] Owner decision: top-up cap stays at the soup's upper bound. calc-engine R3.5 reworded.
 - [x] 13. Rolled chashu uses the region's highest-temperature line (`rolledLines` first, else the highest line of the region's table). Water bath and yakibuta use it. `rolledReview` strings (ja, en), regions.ts comment, calc-engine R5.4 and guide-and-book R3.9 updated. Tests added.
+
+- [x] Pressure cooker note (maximum line, never open under pressure) now also shows in the cooking guide, ja and en, at every assist level
+- [x] Health/nutrition word check on all app strings, enforced by a test (fixed rule 6)
+- [x] Brief 15 owner-review items 1-6 tagged `OWNER REVIEW (brief 15, item N)`, enforced by a test

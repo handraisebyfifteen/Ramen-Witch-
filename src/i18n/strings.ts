@@ -12,7 +12,7 @@ const en = {
   bones: 'Bones', shellOn: 'Shell-on clams', dashiMat: 'Ingredient',
   coverNote: 'Add water until the ingredients are just covered. The real amount is usually more than this.',
   fits: 'Fits the pot.', twoBatches: 'Too big for this pot. Make two batches.', largerPot: 'Too big for this pot. Use a larger pot.',
-  pressureNote: 'Never fill above the maker\'s maximum line. Never open under pressure.',
+  pressureNote: 'Pressure cooker: never fill above the maker\'s maximum line. Never open the lid while it is under pressure.',
   tip: 'Good soup means pulling everything out of the ingredients until they are spent. Water plays a small part too: soft water suits kombu and bonito.',
   soups: {
     chicken_chintan: 'Chicken, chintan (clear)', chicken_paitan: 'Chicken, paitan (creamy)', pork: 'Pork bones',
@@ -50,7 +50,7 @@ const ja: typeof en = {
   bones: '骨', shellOn: '殻付きの貝', dashiMat: '材料',
   coverNote: '材料がちょうど浸かるまで水を足します。実際の量はこれより多くなるのがふつうです。',
   fits: '鍋に入ります。', twoBatches: 'この鍋には多すぎます。2回に分けてください。', largerPot: 'この鍋には多すぎます。もっと大きい鍋を使ってください。',
-  pressureNote: 'メーカーの最大線を超えて入れないでください。圧力がかかっている間は開けないでください。',
+  pressureNote: '圧力鍋: メーカーの最大線を超えて入れないでください。圧力がかかったまま蓋を開けないでください。',
   tip: '良いスープとは、材料を出がらしになるまで出し切ること。水も少し関わります。軟水は昆布とかつおに向きます。',
   soups: {
     chicken_chintan: '鶏、清湯', chicken_paitan: '鶏、白湯', pork: '豚骨',

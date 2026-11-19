@@ -6,11 +6,14 @@ export const HALF_WAVE_ML = 2.5;
 
 export type TareType = 'shoyu' | 'shio' | 'miso';
 
-/** g/ml. Owner review. */
+/** g/ml. OWNER REVIEW (brief 15, item 2): tare densities. */
 export const TARE_DENSITY: Record<TareType, number> = { shoyu: 1.15, shio: 1.1, miso: 1.2 };
 export const SOUP_DENSITY = 1.0;
 
-/** Fixed rule: finished salinity range (%). */
+/**
+ * Fixed rule: finished salinity range (%).
+ * OWNER REVIEW (brief 15, item 1): the upper limit 1.2% was kept when the lower edge moved to 0.8%.
+ */
 export const SALINITY_MIN = 0.8;
 export const SALINITY_MAX = 1.2;
 export const FIRST_CAST_TARGET = 1.0;
@@ -38,7 +41,7 @@ export const DASHI_YIELD: Partial<Record<Witch, number>> = {
 
 export type Richness = 'light' | 'standard' | 'rich';
 
-/** kg of bones per 1 L of finished soup. Paitan standard is a midpoint (owner review). */
+/** kg of bones per 1 L of finished soup. OWNER REVIEW (brief 15, item 3): chicken paitan standard (0.8 kg/L) is a midpoint, not a measured value. */
 export const BONE_KG_PER_L = {
   chicken_chintan: { light: 0.71, standard: 0.71, rich: 0.71 },
   chicken_paitan: { light: 0.55, standard: 0.8, rich: 1.0 },

@@ -1,4 +1,4 @@
-// Method and time table (brief 7.4). Initial values; owner review.
+// Method and time table (brief 7.4). OWNER REVIEW (brief 15, item 5): initial values.
 export const METHOD = {
   katsuobushi: { tempC: 85, thinMin: 2, thickMin: 12 }, // thin 1-2 min; thick-cut 10-15 min
   chintan: { tempC: 85, minutes: 240 },

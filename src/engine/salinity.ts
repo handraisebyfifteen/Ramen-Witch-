@@ -43,6 +43,10 @@ export type SoupSalinityInput =
   | { kind: 'niboshi'; gPerL: number }
   | { kind: 'shellfish'; shellKgPerL: number };
 
+/**
+ * Soup salinity (brief 7.2).
+ * OWNER REVIEW (brief 15, item 4): niboshi 0.04% per 10 g/L (0.2% at 50 g/L) and katsuobushi 0.1% are initial values.
+ */
 export function soupSalinityRange(input: SoupSalinityInput): Range {
   switch (input.kind) {
     case 'zero':

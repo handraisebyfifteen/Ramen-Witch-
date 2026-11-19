@@ -48,3 +48,12 @@ Each requirement quotes the brief (section number in brackets). Values not in th
 5. [8.3] "Bath temperature = target + 1°C. Total time = time from the table in 8.1 + hold time." "the app picks the lowest-temperature line of the region."
 6. [8.4] "The app never shows a target below the selected region's rule, and never below 60°C in any region." "Hold time counts only after the core has reached the target temperature."
 7. [8.3] Yakibuta: "The chashu is done when any one line is met."
+
+## Owner review items (brief 15)
+[15] "Initial values for the owner to review". Each is tagged in the code with `OWNER REVIEW (brief 15, item N)`, and a test checks the tags.
+1. Upper limit 1.2%: `SALINITY_MAX` in `src/data/constants.ts`.
+2. Tare densities (shoyu 1.15, shio 1.10, miso 1.20): `TARE_DENSITY` in `src/data/constants.ts`.
+3. Chicken paitan "standard" (0.8 kg/L): `BONE_KG_PER_L` in `src/data/constants.ts`.
+4. Soup salinity for niboshi and katsuobushi: `soupSalinityRange` in `src/engine/salinity.ts`.
+5. Method and time table (7.4): `src/data/methods.ts`.
+6. List of regions (8.2): `REGIONS` in `src/data/regions.ts`.

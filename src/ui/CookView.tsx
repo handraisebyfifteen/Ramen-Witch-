@@ -54,6 +54,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   return (
     <section>
       <h3>{t.soups[soup]}</h3>
+      {plan.pot.type === 'pressure' && <p className="card" role="note">{t.pressureNote}</p>}
       <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
       <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
 

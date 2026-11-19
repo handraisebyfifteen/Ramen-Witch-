@@ -51,3 +51,10 @@ Quotes are from the brief (section in brackets). "Not in brief, owner review" ma
 
 ## R7 Delivery
 [1] "The hackathon needs a public URL." A GitHub Pages workflow is included (`.github/workflows/pages.yml`). It deploys only after the owner pushes to `main` and enables Pages.
+
+## R8 Backup file
+Not in the brief. Owner decision 2026-11-18: back up by a file the user saves where they choose, with no cloud login.
+1. [1] "No server. Data is stored in the browser only." The app only writes and reads a JSON file. Nothing is uploaded. On phones the share sheet is used when available; otherwise the file downloads.
+2. [11.9] "Shared exports never include personal or location information. The region name is not printed on exports." The backup never contains the region, and import never changes it.
+3. Import is all-or-nothing. The file is checked field by field (types, ranges, enums, unique ids, override keys, size limit); unknown fields are dropped; a bad file changes nothing and the app says why. The user confirms before anything is replaced.
+4. [11.3] Import never touches the bowl in progress, so it cannot undo the one-taste lock. The running cook is also left alone.
