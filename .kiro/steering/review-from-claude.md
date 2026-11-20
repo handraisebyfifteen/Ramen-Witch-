@@ -8,23 +8,28 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-18 17:58. `tsc` passes, and 75 tests pass. Merged into `main` and pushed on 2026-11-18. Every push to `main` deploys to GitHub Pages. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-20. `tsc` passes, and 108 tests pass. A build writes a build id into `sw.js`. Items 0-18 were merged into `main` and pushed on 2026-11-20. Every push to `main` deploys to GitHub Pages. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
 ## Fixed and checked
-Items 0-13 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
+Items 0-18 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
 - the top-up cap stays at the soup's upper bound;
 - rolled chashu uses the highest-temperature line of the region's own table.
 
+These were also reviewed:
+- the pressure-cooker note in the cooking guide;
+- the health-word test;
+- the brief 15 tags;
+- the backup file (guide-and-book R8);
+- the README.
+
 ## Open
 
-### 14. The service worker keeps users on an old version forever
-`public/sw.js` answers every same-origin GET from the cache first, including `./` and `index.html`. The cache name `ramen-witch-v1` never changes. After someone's first visit, their device always serves the old `index.html`, and the old hashed JS files it points to are also cached. So a new deploy never reaches them, and that includes safety fixes such as the bowl lock and the rolled-chashu lines.
+### 19. Small: the service worker build step breaks with an absolute `outDir`
+In `vite.config.ts`, `configResolved` uses `join(c.root, c.build.outDir)`. When `outDir` is absolute, `join` glues the two paths together. For example, `vite build --outDir /tmp/x` looks for `<root>/tmp/x/sw.js`. `closeBundle` then fails with ENOENT, and `dist/sw.js` keeps `__BUILD_ID__`. The build does fail loudly, and CI uses the default `dist`, so nothing ships wrong today.
 
 Fix:
-- For navigation requests and `index.html`, go to the network first and fall back to the cache when offline.
-- Keep cache-first only for hashed build assets.
-- Change the cache name on every build: inject the build hash, or generate the service worker at build time. Don't rely on someone bumping it by hand.
-- Add a test, or a short note in the spec, for how a deploy reaches an already-installed app.
+- Use `path.resolve(c.root, c.build.outDir)`.
+- Add a step to `.github/workflows/pages.yml` after `npm run build` that fails when `dist/sw.js` still contains `__BUILD_ID__`, for example `! grep -q __BUILD_ID__ dist/sw.js`. This is the last check before the file reaches users.
 
 ## Standing rules
 These come from this review and apply to all new work:
