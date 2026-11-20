@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:dist": "node scripts/checkDist.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

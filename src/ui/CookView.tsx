@@ -7,6 +7,7 @@ import { buildTimeline, extractionProgress, visibleSteps } from '../engine/timel
 import { Strings } from '../i18n/strings';
 import { update, uid } from '../store/store';
 import { AppState, Session } from '../store/types';
+import { LEADER, Say, WitchImage } from './art';
 import { Cauldron, fmtClock, useNow } from './shared';
 
 export function CookView({ t, state }: { t: Strings; state: AppState }) {
@@ -16,6 +17,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const finishedL = (plan.bowls * Math.min(400, Math.max(300, plan.bowlMl))) / 1000;
   const combo = planCombo(plan.parts, plan.richness, finishedL, { overrides: book.overrides, kombuGPerL: plan.kombuGPerL ?? undefined });
 
+  const costume = settings.theme === 'costume';
   const soup = cook.soup;
   const steps = soup ? buildTimeline(soup, { thickCutKatsuobushi: plan.thickCut }) : [];
   const step = steps[cook.index];
@@ -64,12 +66,14 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
           {settings.assist === 'minimal' ? (
             <>
               <p className="big">{step.params?.tempC ? `${step.params.tempC}°C ` : ''}{step.timerMin ? `${step.timerMin} ${t.minutes}` : ''}</p>
-              {step.final && <p>{t.leaderLine}</p>}
+              {step.final && <Say witch={LEADER} t={t} costume={costume}>{t.leaderLine}</Say>}
             </>
           ) : (
             <>
               <p>{t.steps[step.key].text(step.params ?? {})}</p>
-              {settings.assist === 'full' && <p className="small"><b>{t.witches[step.witch]}:</b> {t.steps[step.key].line}</p>}
+              {settings.assist === 'full'
+                ? <Say witch={step.witch} t={t} costume={costume}>{t.steps[step.key].line}</Say>
+                : <WitchImage witch={step.witch} t={t} costume={costume} mode="figure" size={72} />}
             </>
           )}
           {step.ghost && (

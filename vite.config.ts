@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { buildIdFrom, injectBuildId } from './scripts/swBuildId.ts';
@@ -11,10 +11,11 @@ function serviceWorkerBuildId(): Plugin {
   return {
     name: 'sw-build-id',
     apply: 'build',
-    configResolved(c) { outDir = join(c.root, c.build.outDir); },
+    // outDir may be absolute, so resolve (not join)
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
     generateBundle(_o, bundle) { id = buildIdFrom(Object.keys(bundle)); },
     closeBundle() {
-      const file = join(outDir, 'sw.js');
+      const file = resolve(outDir, 'sw.js');
       writeFileSync(file, injectBuildId(readFileSync(file, 'utf8'), id));
     },
   };

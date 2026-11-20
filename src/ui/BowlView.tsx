@@ -8,6 +8,7 @@ import { Strings } from '../i18n/strings';
 import { newBowl, pickLevel, setBowlInputs } from '../store/bowl';
 import { update } from '../store/store';
 import { AppState, BowlSnapshot } from '../store/types';
+import { LEADER, Say } from './art';
 import { fmtVolumeMl, fmtWaves } from './format';
 
 const DEFAULT_TARE_PCT: Record<TareType, number> = { shoyu: 16, shio: 18, miso: 12 };
@@ -17,6 +18,7 @@ export const BOWL_MAX_G = 450;
 export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const { plan, book, settings, bowl: b } = state;
   const units = settings.units;
+  const costume = settings.theme === 'costume';
   const [saved, setSaved] = useState(false);
   const set = (patch: Parameters<typeof setBowlInputs>[1]) => update((s) => setBowlInputs(s, patch));
 
@@ -109,7 +111,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
             <h3>{t.firstCast}</h3>
             <p className="big">{t.wavesOf(fmtWaves(castMl), t[tareType])}</p>
             <p className="small">{fmtVolumeMl(castMl, units)} / {castG.toFixed(1)} g{staffText(castMl)}</p>
-            <p className="small">{t.order}</p>
+            <Say witch={LEADER} t={t} costume={costume}>{t.order}</Say>
           </div>
 
           <h3>{t.tasteOnce}</h3>
@@ -134,7 +136,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
                   ) : <p>{t.noTopUp}</p>}
                   {snap.capped && <p>{t.capped}</p>}
                   {snap.checkTarePage && <p>{t.checkTare}</p>}
-                  <p className="small">{t.oneChance}</p>
+                  <Say witch={LEADER} t={t} costume={costume}>{t.oneChance}</Say>
                   <p className="small">
                     {t.estimate}: {mid.toFixed(2)}% ({SALINITY_MIN}-{SALINITY_MAX}%). {inRange ? t.glowOk : t.glowOut}
                   </p>

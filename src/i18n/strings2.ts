@@ -79,7 +79,7 @@ const en2 = {
   kombuAmount: 'Kombu (g per finished liter)', kombuWarn: 'Too much kombu makes the soup slimy and seaweedy. Use less.',
   thickCut: 'Thick-cut flakes', gPerL: 'g/L',
   perPart: 'Per witch', useThisPot: 'Pot', savedPots: 'Saved pots', manualPot: 'Enter a pot',
-  goCook: 'Cook this',
+  goCook: 'Cook this', groupAlt: 'The six ingredient witches in a night kitchen', pickWitches: 'Pick your witches', chickenStyle: 'Chicken soup style',
   // Cook
   cookTitle: 'Cook', pickSoup: 'Soup to cook', start: 'Start', startTimer: 'Start timer', done: 'Done', next: 'Next step',
   timerLeft: 'Time left', timerDone: 'Time is up.', progress: 'Extraction', stepOf: (a: number, b: number) => `Step ${a} of ${b}`,
@@ -177,7 +177,7 @@ const ja2: typeof en2 = {
   kombuAmount: '昆布(仕上がり1Lあたり g)', kombuWarn: '昆布が多いと、ぬめりと海藻くささが出ます。減らしてください。',
   thickCut: '厚削り', gPerL: 'g/L',
   perPart: '魔女ごと', useThisPot: '鍋', savedPots: '保存した鍋', manualPot: '鍋を入力',
-  goCook: 'この計画で調理',
+  goCook: 'この計画で調理', groupAlt: '夜の台所に集まった6人の食材の魔女', pickWitches: '魔女を選ぶ', chickenStyle: '鶏のスープの種類',
   cookTitle: '調理', pickSoup: '作るスープ', start: '始める', startTimer: 'タイマー開始', done: '完了', next: '次の手順へ',
   timerLeft: '残り時間', timerDone: '時間です。', progress: '抽出の進み', stepOf: (a, b) => `${b}手順中の${a}`,
   ghostTopup: 'おばけ: 水位を見て、水を足してください。', ghostStop: 'おばけ: 水を足すのはここまで。', ghostHeat: 'おばけ: 火加減を見てください。',

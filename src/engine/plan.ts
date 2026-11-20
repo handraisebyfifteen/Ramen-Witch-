@@ -18,7 +18,7 @@ export interface Plan {
   soupSalinity: Range;
 }
 
-const witchOf = (s: SoupKey): Witch => (s === 'chicken_chintan' || s === 'chicken_paitan' ? 'chicken' : (s as Witch));
+export const witchOfSoup = (s: SoupKey): Witch => (s === 'chicken_chintan' || s === 'chicken_paitan' ? 'chicken' : (s as Witch));
 
 /** Owner-approved replacements for initial values. Keys: `bone:<soup>:<richness>` (kg/L), `dashi:<soup>` (g/L). */
 export type Overrides = Record<string, number>;
@@ -111,7 +111,7 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
       return {
         finishedL,
         ingredient: { kind: 'dashi', g: gPerL * finishedL },
-        waterL: finishedL / (DASHI_YIELD[witchOf(soup)] as number),
+        waterL: finishedL / (DASHI_YIELD[witchOfSoup(soup)] as number),
         soupSalinity: salinity,
       };
     }

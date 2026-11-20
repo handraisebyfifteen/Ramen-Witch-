@@ -58,3 +58,15 @@ Not in the brief. Owner decision 2026-11-18: back up by a file the user saves wh
 2. [11.9] "Shared exports never include personal or location information. The region name is not printed on exports." The backup never contains the region, and import never changes it.
 3. Import is all-or-nothing. The file is checked field by field (types, ranges, enums, unique ids, override keys, size limit); unknown fields are dropped; a bad file changes nothing and the app says why. The user confirms before anything is replaced.
 4. [11.3] Import never touches the bowl in progress, so it cannot undo the one-taste lock. The running cook is also left alone.
+
+## R9 Witch art (owner request 2026-11-20)
+1. [4] "Each witch is one extraction method, one personality, and one job in the app. All designs are original characters." The owner's final art in `art/witches/web/` is used: six witches and one group image. Roles follow the roster sheet: katsuobushi leader, chicken mood maker, pork runs wild, kombu laid-back, shellfish sensible, niboshi contrary.
+2. Plan: six character cards (upper body, `object-fit: cover`, `object-position: top`); the selected witches are highlighted; a combo shows the selected witches side by side; the group image is the header. Chicken keeps its chintan or paitan choice.
+3. Cook: the witch whose soup is being cooked is shown with her line in a speech bubble (Full assist). Standard shows her picture only. Minimal shows only the leader with `leaderLine` on the last step. The ghost and the cauldron stay.
+4. Bowl: only the leader (katsuobushi) speaks. [12] "Green is reserved for the salinity warning." This applies to UI colours (buttons, glows, borders, text), not to character art, so the kombu witch's green robe stays. She never appears on the bowl screen, and no UI element takes her green.
+5. [12] "The costume is removable: a setting switches to a plain theme". In the plain theme no character image and no group image is rendered on any screen; the lines show as text with the witch's name.
+6. [4] "All lines are original." The lines stay placeholders (`data-placeholder="true"`). The owner writes the dialogue.
+7. Technical: only `art/witches/web/` is imported (hashed names under `/assets/`, cached cache-first by the service worker). Every image has width, height and alt text (ja and en). The images stay under 600 KB in `dist/`. `scripts/checkDist.mjs` (run in CI after the build) fails when a copy of a file from `original/` or `cutout/` is in `dist/`, when `sw.js` keeps `__BUILD_ID__`, or when the images pass 600 KB.
+
+## R10 Bowl instruction: warm the bowl
+Not in the brief. Owner request 2026-11-20 (owner review): "Warm the bowl first, then pour out the water." It comes before the brief's order [6] "Tare goes into the bowl first." and [11.1] "Tare is never added to the pot." Pouring the water out matters: water left in the bowl would dilute the broth and shift the salinity.

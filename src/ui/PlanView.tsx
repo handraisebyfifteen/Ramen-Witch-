@@ -1,12 +1,15 @@
 import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
 import { comboName, planCombo } from '../engine/combo';
 import { fitsPot, maxFillMl, potCapacityMl } from '../engine/pot';
-import { hasRichness, requiredPotVolumeL, SOUP_KEYS, SoupKey } from '../engine/plan';
+import { hasRichness, requiredPotVolumeL, SoupKey, witchOfSoup } from '../engine/plan';
+import { Witch6 } from '../engine/timeline';
+import { GroupImage, WitchImage } from './art';
 import { Strings } from '../i18n/strings';
 import { update } from '../store/store';
 import { AppState, PlanState } from '../store/types';
 import { fmtVolumeL, fmtWeightG } from './format';
 
+const WITCHES: Witch6[] = ['katsuobushi', 'chicken', 'pork', 'kombu', 'shellfish', 'niboshi'];
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function setPlan(patch: Partial<PlanState>) {
@@ -28,28 +31,54 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
   const showRichness = plan.parts.some((p) => hasRichness(p.soup) || p.soup === 'shellfish');
   const onlyShellfishRich = !plan.parts.some((p) => hasRichness(p.soup));
   const cap = potCapacityMl(plan.pot.diameter, plan.pot.depth);
-  const free = SOUP_KEYS.filter((k) => !plan.parts.some((p) => p.soup === k));
+  const costume = settings.theme === 'costume';
+  const toggleWitch = (w: Witch6) => {
+    const has = plan.parts.some((p) => witchOfSoup(p.soup) === w);
+    if (has) {
+      if (plan.parts.length > 1) setPlan({ parts: plan.parts.filter((p) => witchOfSoup(p.soup) !== w) });
+    } else {
+      setPlan({ parts: [...plan.parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }] });
+    }
+  };
 
   const setPart = (i: number, patch: Partial<{ soup: SoupKey; share: number }>) =>
     setPlan({ parts: plan.parts.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
 
   return (
     <section>
-      {plan.parts.map((p, i) => (
-        <div key={i} className="row">
-          <select value={p.soup} onChange={(e) => setPart(i, { soup: e.target.value as SoupKey })}>
-            {SOUP_KEYS.filter((k) => k === p.soup || free.includes(k)).map((k) => <option key={k} value={k}>{t.soups[k]}</option>)}
+      <GroupImage t={t} costume={costume} />
+      <h3>{t.pickWitches}</h3>
+      <div className="witch-cards">
+        {WITCHES.map((w) => {
+          const on = plan.parts.some((p) => witchOfSoup(p.soup) === w);
+          return (
+            <button key={w} type="button" aria-pressed={on} className={`witch-card ${on ? 'on' : ''}`} onClick={() => toggleWitch(w)}>
+              <WitchImage witch={w} t={t} costume={costume} mode="portrait" size={88} />
+              <span>{t.witches[w]}</span>
+            </button>
+          );
+        })}
+      </div>
+      {plan.parts.some((p) => witchOfSoup(p.soup) === 'chicken') && (
+        <label>{t.chickenStyle}
+          <select value={plan.parts.find((p) => witchOfSoup(p.soup) === 'chicken')?.soup} onChange={(e) => {
+            const i = plan.parts.findIndex((p) => witchOfSoup(p.soup) === 'chicken');
+            setPart(i, { soup: e.target.value as SoupKey });
+          }}>
+            <option value="chicken_chintan">{t.soups.chicken_chintan}</option>
+            <option value="chicken_paitan">{t.soups.chicken_paitan}</option>
           </select>
-          {plan.parts.length > 1 && (
-            <>
-              <input aria-label={t.share} type="number" min={1} value={p.share} onChange={(e) => setPart(i, { share: Math.max(1, +e.target.value) })} />
-              <button onClick={() => setPlan({ parts: plan.parts.filter((_, j) => j !== i) })}>{t.remove}</button>
-            </>
-          )}
-        </div>
+        </label>
+      )}
+      {plan.parts.length > 1 && plan.parts.map((p, i) => (
+        <label key={p.soup}>{t.soups[p.soup]}: {t.share}
+          <input type="number" min={1} value={p.share} onChange={(e) => setPart(i, { share: Math.max(1, +e.target.value) })} />
+        </label>
       ))}
-      {free.length > 0 && (
-        <button onClick={() => setPlan({ parts: [...plan.parts, { soup: free[0], share: 1 }] })}>+ {t.addWitch}</button>
+      {plan.parts.length > 1 && costume && (
+        <div className="combo-strip" aria-label={t.comboNames[comboName(plan.parts.length)]}>
+          {plan.parts.map((p) => <WitchImage key={p.soup} witch={witchOfSoup(p.soup)} t={t} costume mode="figure" size={72} lazy decorative />)}
+        </div>
       )}
 
       {showRichness && (

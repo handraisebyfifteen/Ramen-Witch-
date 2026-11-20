@@ -41,3 +41,8 @@ Items 1 (upper-bound cap) and 6 (rolled rules) are owner decisions and were not 
 - [x] 16. One shared range check (`overrideInRange` in `plan.ts`) used by the plan, by proposals and by `parseBackup`. Tests for 3x, 0.4x and a stored out-of-range value.
 - [x] 17. `parseBackup` rejects chashu pages with a target below `MIN_TARGET_C` (exported from `chashu.ts`), a lone target or bath, or a bath that is not target + 1. `exportChashu` omits temperatures below the minimum.
 - [x] 18. A failed share falls back to the download; only `AbortError` stays silent.
+
+## Round 5 (review notes 2026-11-20)
+
+- [x] 19. `vite.config.ts` uses `resolve(c.root, c.build.outDir)`; `npm run check:dist` runs after the build in CI and fails if `dist/sw.js` keeps `__BUILD_ID__`. Checked with `vite build --outDir /tmp/...`.
+- [x] 20. Witch art in the app (guide-and-book R9). Tests: alt text in ja and en, no images in the plain theme on any screen, no kombu on the bowl screen, build check for `original/` and `cutout/`.

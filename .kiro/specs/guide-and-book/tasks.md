@@ -11,3 +11,5 @@
 - [ ] 9. Owner: real witch dialogue, art, egg time, thick-piece threshold, rolled rules (see review-fixes item 6)
 - [ ] 10. Owner: push to GitHub, enable Pages, confirm the public URL
 - [x] 11. Backup file: export and import with validation (engine/backup.ts, Settings card)
+- [x] 12. Witch art on Plan, Cook and Bowl; plain theme without images; `scripts/checkDist.mjs`
+- [x] 13. Bowl instruction: warm the bowl first (owner request)

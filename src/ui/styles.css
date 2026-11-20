@@ -48,3 +48,17 @@ html[data-theme='plain'] button.on { background: #ddd; border-color: #1d1d1d; }
 html[data-theme='plain'] .big { color: #7a5200; }
 html[data-theme='plain'] .deco { display: none; }
 html[data-theme='plain'] .bowl { border-color: #1d1d1d; }
+
+/* Witch art */
+.group-img { width: 100%; height: auto; border-radius: 12px; margin: 8px 0; }
+.witch-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.witch-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; font-size: .75rem; }
+.witch-card img.portrait { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; }
+.witch-card.on { border: 2px solid var(--gold); background: var(--purple); }
+.combo-strip { display: flex; gap: 4px; align-items: flex-end; justify-content: center; margin: 8px 0; }
+.combo-strip img { height: 72px; width: auto; }
+.say { display: flex; gap: 8px; align-items: flex-end; margin: 8px 0; }
+.say img { flex: none; height: 96px; width: auto; }
+.bubble { position: relative; background: var(--ghost); color: var(--navy); padding: 8px 10px; border-radius: 12px; font-size: .85rem; }
+.bubble::before { content: ''; position: absolute; left: -8px; bottom: 14px; border: 6px solid transparent; border-right-color: var(--ghost); border-left: 0; }
+html[data-theme='plain'] .witch-card { font-size: .85rem; }
