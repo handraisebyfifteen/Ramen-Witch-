@@ -23,3 +23,8 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 - MSG and umami do not make soup taste "too salty". Only salt above the range does that.
 - Salt and umami (MSG) simply sit in a similar position in taste, so they are easy to confuse, like a pain felt in one place whose cause is elsewhere. That is all the owner states.
 - No conclusion is drawn from this about which way the taste check goes wrong. No hint is added to the taste check unless the owner asks for one.
+
+## What umami does (owner, 2026-11-21): input for the magic circle design
+- Umami gives richness and depth. The brain accepts the flavor easily.
+- Salt alone is not enough. A finished bowl is salt, sweetness, umami and the other elements together. This matches brief 6.1 ("Salt alone is not enough: a good tare needs several elements that complete each other").
+- Not for the app text: the owner also said umami helps people who limit salt. That is a health framing, and brief 11 rule 7 forbids it. The app keeps the fixed 0.8%-1.2% range and talks about taste only.
