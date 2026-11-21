@@ -8,12 +8,12 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-21 (second update). Items 0-20 are merged into `main` and pushed. Item 21 is open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-21 (fourth update). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-20 are merged into `main` and pushed. Item 21 (commit 3bf93ed) is checked. Items 22-24 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
-The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.6, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins.
+The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.6, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
 
 ## Fixed and checked
-Items 0-20 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
+Items 0-21 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
 - the top-up cap stays at the soup's upper bound;
 - rolled chashu uses the highest-temperature line of the region's own table.
 
@@ -31,18 +31,31 @@ Item 20, the witch art:
 - the bowl screen shows only 鰹節;
 - `art/witches/original/` and `art/witches/cutout/` stay out of `dist/`.
 
+Item 21, more ingredients make a richer soup (spec `more-ingredients`):
+- typed amounts live in `plan.amountsG`, not in overrides, with no cap;
+- broth salinity follows the typed amount, and Plan, Cook, and Bowl share one plan (`planFromState`);
+- the core tip, the body note, the "too thin" suggestion, "salt is not richness" after level 5, and rule 3a.
+- Owner review: the +20% step and the katsuobushi model (proportional above 40 g/L).
+
 ## Open
 
-### 21. More ingredients make a richer soup (brief 1, 7.4, 10, 11 rule 4, 13, 16)
-This is the core message of the app, and it is missing. The specs quote an older brief. Fix it before anything else.
+### 22. The bowl screen stops when the broth itself is salty (was 21.9)
+Typed amounts have no cap. The broth's upper bound reaches 1.0% at about 1.14 kg/L of shellfish, 250 g/L of niboshi, or 400 g/L of katsuobushi with the new model. At that point `firstCast` returns `NOT_CALCULATED` (`cast.ts`), and `BowlView` shows only "not calculated". There is no taste check and no top-up.
+- When the broth's upper bound is 1.0% or more, the first cast is zero waves, and the user goes on to the taste check.
+- The top-up and its cap work as usual. When the broth's upper bound is 1.2% or more, the cap allows no top-up at all.
+- The plan screen shows a plain note when a typed amount puts the broth's upper bound at 1.0% or more. It is not green, and it is a note, not a cap.
+- The wording is a placeholder for the owner.
+- Tests (brief 16: "A saltier soup never gets a larger first cast."): one property test over typed amounts of shellfish, niboshi, and katsuobushi, from small to very large. Use the values the bowl screen shows: a larger amount never gives a larger first cast or a larger top-up, and the result is always a number, never "not calculated". The test at `richness.test.ts` ("more niboshi ... smaller first cast") checks only one example and throws when the amount is large.
 
-1. **Core tip.** Use the full text from brief 13 in both languages: "Good soup means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup. Water plays a small part too: soft water suits kombu and bonito." Update planner-ui R7 to quote it.
-2. **Amounts the user can raise.** On the plan screen, the user can enter the amount of bones, shellfish, niboshi, and katsuobushi directly, starting from the richness level's value. Brief 7.4: "The amounts below are starting points. The user can always add more, and the app never caps the amount of bones, niboshi, katsuobushi, or shellfish." Above "rich", keep calculating and show the expected finished volume for the larger amount. Only the pot limits it (7.5). Kombu keeps its warning (20 g/L combo, 30 g/L solo).
-3. **The 0.5x-2x range.** `overrideInRange` stays for approved proposals and backup files. It must not cap an amount the user types on the plan screen. A typed amount is still validated: finite and > 0.
-4. **Body note.** Session records get a body note: too thin / just right / too heavy (brief 10). When it is "too thin", the next suggestion for that soup is more ingredients per liter, never more tare.
-5. **Salt is not richness.** After the taste check, when the level is "Right" (5), a witch says that thin soup is fixed with more ingredients next time, not more tare (brief 7.3). This is a placeholder line until the owner writes it.
-6. **Fixed rule.** Add brief 11 rule 4 to `steering/product.md`: "Thin soup is fixed with more ingredients, never with more salt beyond the range." Also replace the line "The full brief is the owner's original document (not stored in this repo)" with the path above.
-7. **Tests (brief 16).** "More ingredients for the same finished volume always means a richer level or higher expected Brix, never lower" (property-based). "No upper cap is applied to bones, niboshi, katsuobushi, or shellfish; only kombu triggers a warning." Test the values the user sees.
+### 23. The kombu amount accepts 0 and negative numbers (was 21.10)
+`userKombu` (`plan.ts`) checks only for a finite number. The kombu input on the plan screen stores whatever is typed, so -5 gives a negative kombu weight. `backup.ts` accepts `kombuGPerL` from 0 to 1000. Use `validTypedAmount` for kombu too: finite and > 0, with no cap and only the warning. In backups, reject 0 and negative numbers.
+
+### 24. The amount input snaps back while the user types
+`AmountInput` (`PlanView.tsx`) is a controlled number input. Its `onChange` ignores any value that isn't > 0, so React puts the old value back.
+- Clearing the field brings the old value back.
+- Select all and type `0.8` (kg): the first keystroke is `0`, which is ignored, so the field snaps back to the old value. A user can't type a shellfish amount under 1 kg this way. Shellfish for 4 bowls is about 0.7 kg.
+
+Fix: keep the text the user is typing in local state while the field has focus. Save it to the store only when it is a valid amount, and show the store's value again on blur. Put the parsing in a pure function (text and unit in, grams or null out) and test it. Then check in the browser: select all, type 0.8 in kg, and 800 g is saved.
 
 ### Not yet: do not start these
 The brief has sections that are decided as rules but not as design. Do not build them until the owner says so:

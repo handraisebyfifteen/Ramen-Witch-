@@ -21,6 +21,5 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 
 ## Umami and the taste check (owner, 2026-11-21)
 - MSG and umami do not make soup taste "too salty". Only salt above the range does that.
-- Umami sits on both sides of salt and is easy to mistake for salt, like a pain felt in one place whose cause is elsewhere.
-- So the risk at the taste check is a misattribution: a soup that lacks umami feels as if it lacks salt, and the cook adds tare. This is the same lesson as brief 7.3 "Salt is not richness".
-- Not decided: whether the app adds a hint before the taste check, and its wording. It must stay neutral on MSG and dashi packs (brief 11 rule 12) and must not suggest more tare.
+- Salt and umami (MSG) simply sit in a similar position in taste, so they are easy to confuse, like a pain felt in one place whose cause is elsewhere. That is all the owner states.
+- No conclusion is drawn from this about which way the taste check goes wrong. No hint is added to the taste check unless the owner asks for one.
