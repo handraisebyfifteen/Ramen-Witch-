@@ -1,0 +1,14 @@
+# Brief v2.6: decisions so far (2026-11-21)
+
+Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower** bound. Owner decision, confirmed again 2026-11-21: the cap uses the broth at its **upper** bound ("MAX"). Reason: shellfish broth can really reach 0.44%, and salt cannot be taken out of a bowl. A cap that holds at the upper bound also holds at the lower bound. calc-engine R3.5 already says this; the v2.6 wording is treated as outdated.
+
+## Terms (brief section 1)
+- English: Broth (dashi) / Tare / Soup / Oil.
+- Japanese: だし / タレ / スープ / 油. The pot holds the だし. The bowl holds the スープ (だし + タレ). 0.8%-1.2% is judged on the スープ only.
+- The screens define the three words once, and use them exactly.
+
+## Open
+- Magic circle (6.1): design not decided. Nothing is built until the owner decides, including a text-only screen.
+- Oil: not decided. Not built.
+- Katsuobushi broth salinity: proportional to the amount (0.1% at 40 g/L) is the starting model. Waiting for the owner's usual g/L for a rich katsuobushi broth.
+- Tare amount: the app computes it from the bowl size, the broth salinity range and the tare's power. 30-60 ml stays a small guide, never a pass-or-fail. This needs the labeled salt % of each tare ingredient; the default tare pages stay empty until the owner gives them.
