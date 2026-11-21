@@ -26,5 +26,6 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 
 ## What umami does (owner, 2026-11-21): input for the magic circle design
 - Umami gives richness and depth. The brain accepts the flavor easily.
+- Umami alone tastes unpleasant. It works only together with salt. This matches brief 6.1: "Without a core, no circle can be drawn."
 - Salt alone is not enough. A finished bowl is salt, sweetness, umami and the other elements together. This matches brief 6.1 ("Salt alone is not enough: a good tare needs several elements that complete each other").
 - Not for the app text: the owner also said umami helps people who limit salt. That is a health framing, and brief 11 rule 7 forbids it. The app keeps the fixed 0.8%-1.2% range and talks about taste only.
