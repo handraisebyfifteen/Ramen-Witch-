@@ -5,7 +5,7 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 ## Terms (brief section 1)
 - English: Broth (dashi) / Tare / Soup / Oil.
 - Japanese: だし / タレ / スープ / 油. The pot holds the だし. The bowl holds the スープ (だし + タレ). 0.8%-1.2% is judged on the スープ only.
-- The screens define the three words once, and use them exactly.
+- The screens will define the three words once, and use them exactly. On hold: the review notes (2026-11-21) say not to rename existing code or strings yet. The owner also finds the Japanese words ambiguous. Nothing is renamed until the owner says so.
 
 ## Open
 - Magic circle (6.1): design not decided. Nothing is built until the owner decides, including a text-only screen.
