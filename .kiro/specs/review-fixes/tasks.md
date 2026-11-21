@@ -46,3 +46,8 @@ Items 1 (upper-bound cap) and 6 (rolled rules) are owner decisions and were not 
 
 - [x] 19. `vite.config.ts` uses `resolve(c.root, c.build.outDir)`; `npm run check:dist` runs after the build in CI and fails if `dist/sw.js` keeps `__BUILD_ID__`. Checked with `vite build --outDir /tmp/...`.
 - [x] 20. Witch art in the app (guide-and-book R9). Tests: alt text in ja and en, no images in the plain theme on any screen, no kombu on the bowl screen, build check for `original/` and `cutout/`.
+
+## Round 6 (review notes 2026-11-21)
+
+- [x] 21. More ingredients make a richer soup (spec `.kiro/specs/more-ingredients/`). Core tip, typed amounts with no cap, 0.5x-2x kept for approvals and backups only, body note and "too thin" suggestion, "salt is not richness" after level 5, steering rule 3a and the brief path, brief 16 tests.
+- Not started, as instructed: the magic circle, the term rename, the oil, the MSG and dashi pack setting.

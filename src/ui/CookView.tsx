@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { planCombo } from '../engine/combo';
+import { planFromState } from '../store/planFromState';
 import { localDate } from '../engine/date';
 import { SoupKey, planBatchL } from '../engine/plan';
 import { evaluateSession, proposeOverride } from '../engine/session';
 import { buildTimeline, extractionProgress, visibleSteps } from '../engine/timeline';
 import { Strings } from '../i18n/strings';
 import { update, uid } from '../store/store';
-import { AppState, Session } from '../store/types';
+import { AppState, BodyNote, Session } from '../store/types';
 import { LEADER, Say, WitchImage } from './art';
 import { Cauldron, fmtClock, useNow } from './shared';
 
@@ -14,8 +14,8 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const { plan, cook, settings, book } = state;
   const now = useNow(500);
   const buzzed = useRef<string>('');
-  const finishedL = (plan.bowls * Math.min(400, Math.max(300, plan.bowlMl))) / 1000;
-  const combo = planCombo(plan.parts, plan.richness, finishedL, { overrides: book.overrides, kombuGPerL: plan.kombuGPerL ?? undefined });
+  const combo = planFromState(state);
+  const finishedL = combo.finishedL;
 
   const costume = settings.theme === 'costume';
   const soup = cook.soup;
@@ -124,6 +124,7 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
   const [hardness, setHardness] = useState('');
   const [potName, setPotName] = useState('');
   const [used, setUsed] = useState(Math.round(planned * 100) / 100);
+  const [body, setBody] = useState<BodyNote | ''>('');
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const result = evaluateSession({ soup, plannedL, actualL: actualMl / 1000, ingredientAmount: used, brix: brix ? +brix : undefined });
@@ -137,6 +138,8 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
       id, date: localDate(), soup, richness: plan.richness, potName,
       plannedL, actualL: actualMl / 1000, waterL: waterMl / 1000, brix: brix ? +brix : null,
       waterType, hardness: hardness ? +hardness : null, tasteLevel: null, toppedUp: null,
+      body: body || null,
+      usedPerL: actualMl > 0 && used > 0 ? used / (actualMl / 1000) : null,
     };
     update((s) => ({ ...s, book: { ...s.book, sessions: [rec, ...s.book.sessions] } }));
     setSavedId(id);
@@ -156,6 +159,13 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
       </label>
       <label>{t.hardness}<input type="number" step="any" value={hardness} onChange={(e) => setHardness(e.target.value)} /></label>
       <label>{t.potName}<input value={potName} onChange={(e) => setPotName(e.target.value)} /></label>
+      <label>{t.bodyNote}
+        <select value={body} onChange={(e) => setBody(e.target.value as BodyNote | '')}>
+          <option value="">{t.none}</option>
+          {(['thin', 'right', 'heavy'] as const).map((b) => <option key={b} value={b}>{t.bodyNames[b]}</option>)}
+        </select>
+      </label>
+      {body === 'thin' && <p className="small">{t.thinNext}</p>}
 
       <div className="card">
         <h3>{t.extracted}</h3>

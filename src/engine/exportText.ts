@@ -40,6 +40,7 @@ export function exportSession(s: Session, t: Strings): string {
     `${t.ex.waterType}: ${t.waterTypes[s.waterType]}${s.hardness !== null ? ` (${t.ex.hardness} ${s.hardness})` : ''}`,
     s.tasteLevel !== null ? `${t.ex.taste}: ${s.tasteLevel} (${t.levels[s.tasteLevel as SaltLevel]})` : '',
     s.toppedUp !== null ? `${t.ex.topped}: ${s.toppedUp ? t.yes : t.no}` : '',
+    s.body ? `${t.ex.body}: ${t.bodyNames[s.body]}` : '',
   ].filter(Boolean).join('\n');
 }
 

@@ -32,13 +32,14 @@ export function planCombo(
   parts: ComboPart[],
   richness: Richness,
   finishedL: number,
-  opts: { overrides?: Overrides; kombuGPerL?: number } = {},
+  opts: { overrides?: Overrides; kombuGPerL?: number; amountsG?: Partial<Record<SoupKey, number>> } = {},
 ): ComboPlan {
   const total = parts.reduce((s, p) => s + p.share, 0) || 1;
   const isCombo = parts.length > 1;
   const out = parts.map((p) => {
     const l = (finishedL * p.share) / total;
-    const plan = planBatchL(p.soup, richness, l, { isCombo, ...opts });
+    const { amountsG, ...rest } = opts;
+    const plan = planBatchL(p.soup, richness, l, { isCombo, ...rest, amountG: amountsG?.[p.soup] });
     const kombuTooStrong =
       p.soup === 'kombu' && plan.ingredient.kind === 'dashi' && kombuWarning(plan.ingredient.g / l, isCombo);
     return { soup: p.soup, finishedL: l, plan, kombuTooStrong };

@@ -37,22 +37,29 @@ export function pointsPerWave(tareG1Wave: number, bowlG: number, tarePct: number
   return finishedSalinity(tareG1Wave, tarePct, bowlG - tareG1Wave, soupPct) - soupPct;
 }
 
+/** The katsuobushi amount at which the brief's 0.1% applies (brief 7.4 table: 40 g per finished liter). */
+const KATSUOBUSHI_BASE_G_PER_L = 40;
+
 export type SoupSalinityInput =
   | { kind: 'zero' } // chicken, pork, kombu
-  | { kind: 'katsuobushi' }
+  | { kind: 'katsuobushi'; gPerL?: number }
   | { kind: 'niboshi'; gPerL: number }
   | { kind: 'shellfish'; shellKgPerL: number };
 
 /**
  * Soup salinity (brief 7.2).
  * OWNER REVIEW (brief 15, item 4): niboshi 0.04% per 10 g/L (0.2% at 50 g/L) and katsuobushi 0.1% are initial values.
+ * Brief 7.2: "When the user adds more niboshi, katsuobushi, or shellfish than the default, the soup salinity is
+ * recalculated from the actual amount, so the first cast gets smaller." The brief gives no formula for katsuobushi.
+ * Not in brief, owner review: the upper bound grows in proportion above 40 g/L (0.1% x g/L / 40), and never goes
+ * below 0.1%. The lower bound stays 0.1%. The owner describes a rich katsuobushi broth as "mineral to slightly salty".
  */
 export function soupSalinityRange(input: SoupSalinityInput): Range {
   switch (input.kind) {
     case 'zero':
       return { low: 0, high: 0 };
     case 'katsuobushi':
-      return { low: 0.1, high: 0.1 };
+      return { low: 0.1, high: Math.max(0.1, (0.1 * (input.gPerL ?? KATSUOBUSHI_BASE_G_PER_L)) / KATSUOBUSHI_BASE_G_PER_L) };
     case 'niboshi': {
       const v = 0.04 * (input.gPerL / 10);
       return { low: v, high: v };

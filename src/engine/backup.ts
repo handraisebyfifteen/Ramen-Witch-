@@ -4,7 +4,7 @@
 import { POT_MAX_FILL } from '../data/constants';
 import { AppState, Book, ChashuPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
 import { MIN_TARGET_C } from './chashu';
-import { overrideInRange, SOUP_KEYS } from './plan';
+import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
 
 export const BACKUP_APP = 'ramen-witch';
 export const BACKUP_VERSION = 1;
@@ -79,6 +79,9 @@ function session(v: unknown): Session {
     potName: str(o.potName), plannedL: num(o.plannedL, 0, 1e4), actualL: num(o.actualL, 0, 1e4), waterL: num(o.waterL, 0, 1e4),
     brix: numOrNull(o.brix, 0, 100), waterType: oneOf(o.waterType, ['tap', 'soft', 'hard', 'filtered'] as const),
     hardness: numOrNull(o.hardness, 0, 1e5), tasteLevel: level, toppedUp: o.toppedUp === null ? null : bool(o.toppedUp),
+    // Added with brief v2.6. Older backups do not have them.
+    body: o.body === undefined || o.body === null ? null : oneOf(o.body, ['thin', 'right', 'heavy'] as const),
+    usedPerL: o.usedPerL === undefined || o.usedPerL === null ? null : num(o.usedPerL, 0.000001, 1e6),
   };
 }
 
@@ -121,6 +124,22 @@ function overrides(v: unknown): Record<string, number> {
   return out;
 }
 
+/**
+ * Typed amounts (brief 7.4): no upper cap, so only "finite and > 0" is checked, plus a known soup key.
+ * Older backups have none. The plan screen can only produce amounts below 1e9 g.
+ */
+function typedAmounts(v: unknown): PlanState['amountsG'] {
+  if (v === undefined) return {};
+  const o = obj(v);
+  const out: PlanState['amountsG'] = {};
+  for (const k of Object.keys(o)) {
+    const key = oneOf(k, TYPEABLE);
+    if (!validTypedAmount(o[k]) || (o[k] as number) >= 1e9) bad();
+    out[key] = o[k] as number;
+  }
+  return out;
+}
+
 function plan(v: unknown): PlanState {
   const o = obj(v);
   const parts = arr(o.parts).map((x) => { const p = obj(x); return { soup: oneOf(p.soup, SOUP_KEYS), share: num(p.share, 0.001, 1e6) }; });
@@ -130,6 +149,7 @@ function plan(v: unknown): PlanState {
     parts, richness: oneOf(o.richness, RICHNESS), bowls: num(o.bowls, 1, 1e4), bowlMl: num(o.bowlMl, 100, 2000),
     pot: { type: oneOf(pot.type, POT_TYPES), diameter: num(pot.diameter, 1, 200), depth: num(pot.depth, 1, 200), makerLineMl: numOrNull(pot.makerLineMl, 0, 1e6) },
     kombuGPerL: numOrNull(o.kombuGPerL, 0, 1000), thickCut: bool(o.thickCut),
+    amountsG: typedAmounts(o.amountsG),
   };
 }
 

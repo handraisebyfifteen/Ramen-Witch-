@@ -1,7 +1,11 @@
 import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
-import { comboName, planCombo } from '../engine/combo';
+import { comboName } from '../engine/combo';
+import { expectedBrix, levelOf, suggestAfterThin } from '../engine/richness';
+import { clampBowlMl, planFromState } from '../store/planFromState';
 import { fitsPot, maxFillMl, potCapacityMl } from '../engine/pot';
-import { hasRichness, requiredPotVolumeL, SoupKey, witchOfSoup } from '../engine/plan';
+import { boneKgPerL } from '../engine/batch';
+import { hasRichness, requiredPotVolumeL, SoupKey, TYPEABLE, witchOfSoup } from '../engine/plan';
+import { gToLb, gToOz, lbToG, ozToG } from '../engine/units';
 import { Witch6 } from '../engine/timeline';
 import { GroupImage, WitchImage } from './art';
 import { Strings } from '../i18n/strings';
@@ -10,7 +14,6 @@ import { AppState, PlanState } from '../store/types';
 import { fmtVolumeL, fmtWeightG } from './format';
 
 const WITCHES: Witch6[] = ['katsuobushi', 'chicken', 'pork', 'kombu', 'shellfish', 'niboshi'];
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function setPlan(patch: Partial<PlanState>) {
   update((s) => ({ ...s, plan: { ...s.plan, ...patch } }));
@@ -19,13 +22,9 @@ export function setPlan(patch: Partial<PlanState>) {
 export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (tab: 'cook') => void }) {
   const { plan, settings, book } = state;
   const units = settings.units;
-  const bowlMl = clamp(plan.bowlMl, 300, 400);
-  const bowls = Math.max(1, Math.round(plan.bowls));
-  const finishedL = (bowls * bowlMl) / 1000;
-  const combo = planCombo(plan.parts, plan.richness, finishedL, {
-    overrides: book.overrides,
-    kombuGPerL: plan.kombuGPerL ?? undefined,
-  });
+  const bowlMl = clampBowlMl(plan.bowlMl);
+  const combo = planFromState(state);
+  const finishedL = combo.finishedL;
   const hasKombu = plan.parts.some((p) => p.soup === 'kombu');
   const hasKatsuo = plan.parts.some((p) => p.soup === 'katsuobushi');
   const showRichness = plan.parts.some((p) => hasRichness(p.soup) || p.soup === 'shellfish');
@@ -125,6 +124,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         </label>
       )}
 
+      <p className="core-message">{t.moreIsRicher}</p>
       <div className="card">
         <h3>{t.comboNames[comboName(plan.parts.length)]}</h3>
         {combo.synergy === 'strong' && <p className="small">{t.synergyStrong}</p>}
@@ -143,6 +143,27 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
               <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b></p>
             <p>{t.startWater}: <b>{fmtVolumeL(part.plan.waterL, units)}</b></p>
             <p>{t.needVolume}: <b>{fmtVolumeL(need, units)}</b></p>
+            {TYPEABLE.includes(part.soup) && (
+              <AmountInput t={t} units={units} soup={part.soup} grams={ing.kind === 'dashi' ? ing.g : ing.kg * 1000} typed={part.plan.typed}
+                onChange={(g) => setPlan({ amountsG: { ...(plan.amountsG ?? {}), [part.soup]: g } })}
+                onReset={() => { const next = { ...(plan.amountsG ?? {}) }; delete next[part.soup]; setPlan({ amountsG: next }); }} />
+            )}
+            {TYPEABLE.includes(part.soup) && (
+              <RichnessInfo t={t} units={units} soup={part.soup} perL={part.plan.perL} kg={ing.kind === 'dashi' ? null : ing.kg}
+                richness={plan.richness} typed={part.plan.typed} bowlMl={bowlMl} />
+            )}
+            {(() => {
+              const last = book.sessions.find((x) => x.soup === part.soup);
+              const next = last?.body === 'thin' && last.usedPerL ? suggestAfterThin(last.usedPerL) : null;
+              if (!next || !TYPEABLE.includes(part.soup)) return null;
+              const perLText = ing.kind === 'dashi' ? fmtWeightG(next, units) : fmtWeightG(next * 1000, units);
+              return (
+                <div className="card">
+                  <p className="small">{t.thinLastTime(perLText)}</p>
+                  <button onClick={() => setPlan({ amountsG: { ...(plan.amountsG ?? {}), [part.soup]: next * part.finishedL * (ing.kind === 'dashi' ? 1 : 1000) } })}>{t.useSuggestion}</button>
+                </div>
+              );
+            })()}
             {ing.kind === 'bones' && <p className="small">{t.coverNote}</p>}
             {part.kombuTooStrong && <p>{t.kombuWarn}</p>}
             <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
@@ -161,3 +182,47 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
   );
 }
 
+
+const isHeavy = (soup: SoupKey) => soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork' || soup === 'shellfish';
+
+/** The amount, typed in display units and stored in g. No upper cap (brief 7.4). */
+function AmountInput({ t, units, soup, grams, typed, onChange, onReset }: {
+  t: Strings; units: 'metric' | 'us'; soup: SoupKey; grams: number; typed: boolean; onChange: (g: number) => void; onReset: () => void;
+}) {
+  const heavy = isHeavy(soup);
+  const unit = units === 'us' ? (heavy ? 'lb' : 'oz') : heavy ? 'kg' : 'g';
+  const toShown = (g: number) => (units === 'us' ? (heavy ? gToLb(g) : gToOz(g)) : heavy ? g / 1000 : g);
+  const toG = (v: number) => (units === 'us' ? (heavy ? lbToG(v) : ozToG(v)) : heavy ? v * 1000 : v);
+  const shown = Math.round(toShown(grams) * 100) / 100;
+  return (
+    <label>{t.amountLabel(unit)}
+      <input type="number" min={0} step="any" value={shown} onChange={(e) => {
+        const v = +e.target.value;
+        if (Number.isFinite(v) && v > 0) onChange(toG(v));
+      }} />
+      <span className="small">{t.amountHint}</span>
+      {typed && <button type="button" onClick={onReset}>{t.resetAmount}</button>}
+    </label>
+  );
+}
+
+/** Where the amount sits: per liter, level, expected Brix, and the volume at the chosen level. */
+function RichnessInfo({ t, units, soup, perL, kg, richness, typed, bowlMl }: {
+  t: Strings; units: 'metric' | 'us'; soup: SoupKey; perL: number; kg: number | null; richness: Richness; typed: boolean; bowlMl: number;
+}) {
+  const level = levelOf(soup, perL);
+  const brix = expectedBrix(soup, perL);
+  const perLText = kg === null ? fmtWeightG(perL, units) : fmtWeightG(perL * 1000, units);
+  const bone = soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork';
+  const atLevelL = typed && bone && kg !== null ? kg / boneKgPerL(soup, richness) : null;
+  return (
+    <div className="small">
+      <p>{t.perLiterNow(perLText)}</p>
+      {level && <p>{t.levelNow(t.levelNames[level])}</p>}
+      {brix !== null && <p>{t.expectedBrixText(brix.toFixed(1))}</p>}
+      {atLevelL !== null && (
+        <p>{t.volumeAtLevel(t.levelNames[soup === 'chicken_chintan' ? 'standard' : richness], fmtVolumeL(atLevelL, units), Math.floor((atLevelL * 1000) / bowlMl))}</p>
+      )}
+    </div>
+  );
+}

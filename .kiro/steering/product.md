@@ -2,12 +2,13 @@
 
 Browser-only ramen soup simulator and cooking guide. No server. Data lives in the browser. Works on phones. Japanese and English.
 
-The full brief is the owner's original document (not stored in this repo). If this file and the brief disagree, the brief wins.
+The full brief is in `docs/brief/ramen-witch-brief.md` (English) and `docs/brief/ramen-witch-brief-ja.md` (Japanese), version 2.6. If this file and the brief disagree, the brief wins, except for owner decisions recorded in the specs. One such decision: the top-up cap uses the broth's upper bound, not the lower bound in brief 7.3 step 4 (`.kiro/specs/brief-v2-6/decisions.md`).
 
 ## Fixed rules (never overridden)
 1. Tare is never added to the pot. It goes into the bowl first, then the soup. Any recipe step that adds tare to the pot is rejected.
 2. Finished salinity range is 0.8%-1.2%. Fixed.
 3. One taste, one top-up. Never suggest a second top-up.
+3a. Thin soup is fixed with more ingredients, never with more salt beyond the range (brief 11 rule 4).
 4. Leftover soup is cooled quickly and stored without tare. Reheat fully before serving.
 5. Pressure cooker: never above the maker's maximum line; never opened under pressure.
 6. No health or nutrition claims anywhere.

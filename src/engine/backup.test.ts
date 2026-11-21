@@ -12,7 +12,7 @@ function filled(): AppState {
   s.book.soups = [{ id: 's1', name: 'mine', soup: 'pork', richness: 'rich', perL: 1, note: 'n' }];
   s.book.sessions = [{
     id: 'e1', date: '2026-11-18', soup: 'niboshi', richness: 'standard', potName: 'big', plannedL: 3, actualL: 2.8, waterL: 3.5,
-    brix: null, waterType: 'soft', hardness: 40, tasteLevel: 4, toppedUp: true,
+    brix: null, waterType: 'soft', hardness: 40, tasteLevel: 4, toppedUp: true, body: 'thin', usedPerL: 55,
   }];
   s.book.tools = { spoons: [{ id: 'p1', name: 'a', ml: 5 }], staffMl: 90, pots: [{ id: 'o1', name: 'p', type: 'pressure', diameter: 22, depth: 20 }] };
   s.book.chashu = [{ id: 'c1', name: 'c', method: 'lowtemp', shape: 'roll', thicknessCm: 3, targetC: 75, bathC: 76, totalMin: 51, note: '' }];

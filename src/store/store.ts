@@ -21,6 +21,7 @@ export function defaultState(): AppState {
       pot: { type: 'stock', diameter: 30, depth: 30, makerLineMl: null },
       kombuGPerL: null,
       thickCut: false,
+      amountsG: {},
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
     book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], overrides: {} },

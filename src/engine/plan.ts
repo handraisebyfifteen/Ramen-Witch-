@@ -13,6 +13,10 @@ export type Ingredient = { kind: 'bones'; kg: number } | { kind: 'dashi'; g: num
 export interface Plan {
   finishedL: number;
   ingredient: Ingredient;
+  /** Amount per finished liter: kg/L for bones and shellfish, g/L for dashi ingredients. */
+  perL: number;
+  /** True when the amount comes from what the user typed, not from the level's starting value. */
+  typed: boolean;
   /** Starting water in L. For bone soups, add more until the ingredients are just covered. */
   waterL: number;
   soupSalinity: Range;
@@ -74,23 +78,42 @@ export interface PlanOpts {
   overrides?: Overrides;
   /** User-set kombu amount (g per finished liter). */
   kombuGPerL?: number;
+  /**
+   * Total amount the user typed, in g (brief 7.4: "The user can always add more, and the app never caps the amount of
+   * bones, niboshi, katsuobushi, or shellfish"). Used for bones, shellfish, niboshi and katsuobushi. Kombu uses
+   * `kombuGPerL`. Not capped: only finite and > 0 is required; anything else falls back to the starting value.
+   */
+  amountG?: number;
 }
+
+/** A typed amount is used when it is a finite number above zero. There is no upper cap (brief 7.4). */
+export const validTypedAmount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/** Soups whose amount the user can type on the plan screen. */
+export const TYPEABLE: SoupKey[] = ['chicken_chintan', 'chicken_paitan', 'pork', 'shellfish', 'niboshi', 'katsuobushi'];
 
 export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number, opts: PlanOpts = {}): Plan {
   const ov = opts.overrides ?? {};
+  const typedG = validTypedAmount(opts.amountG) && TYPEABLE.includes(soup) && finishedL > 0 ? opts.amountG : undefined;
+  const typed = typedG !== undefined;
   switch (soup) {
     case 'chicken_chintan':
     case 'chicken_paitan':
     case 'pork': {
-      const perL = validOverride(ov, `bone:${soup}:${richness}`) ?? boneKgPerL(soup, richness);
-      const kg = perL * finishedL;
-      return { finishedL, ingredient: { kind: 'bones', kg }, waterL: startWaterL(kg), soupSalinity: soupSalinityRange({ kind: 'zero' }) };
+      const start = validOverride(ov, `bone:${soup}:${richness}`) ?? boneKgPerL(soup, richness);
+      const kg = typed ? typedG / 1000 : start * finishedL;
+      return {
+        finishedL, ingredient: { kind: 'bones', kg }, perL: kg / finishedL, typed,
+        waterL: startWaterL(kg), soupSalinity: soupSalinityRange({ kind: 'zero' }),
+      };
     }
     case 'shellfish': {
-      const perL = richness === 'light' ? SHELLFISH_KG_PER_L.light : SHELLFISH_KG_PER_L.standard;
+      const start = richness === 'light' ? SHELLFISH_KG_PER_L.light : SHELLFISH_KG_PER_L.standard;
+      const kg = typed ? typedG / 1000 : start * finishedL;
+      const perL = kg / finishedL;
       return {
-        finishedL,
-        ingredient: { kind: 'shellfish', kg: perL * finishedL },
+        finishedL, perL, typed,
+        ingredient: { kind: 'shellfish', kg },
         waterL: finishedL / (DASHI_YIELD.shellfish as number),
         soupSalinity: soupSalinityRange({ kind: 'shellfish', shellKgPerL: perL }),
       };
@@ -103,13 +126,13 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
       const initial = soup === 'kombu' ? (isCombo ? DASHI_G_PER_L.kombuCombo : DASHI_G_PER_L.kombuSolo) : DASHI_G_PER_L[soup];
       // A kombu amount the user typed wins over an approved override.
       const userKombu = soup === 'kombu' && opts.kombuGPerL !== undefined && Number.isFinite(opts.kombuGPerL) ? opts.kombuGPerL : undefined;
-      const gPerL = userKombu ?? own ?? initial;
+      const gPerL = typed ? typedG / finishedL : (userKombu ?? own ?? initial);
       const salinity =
-        soup === 'katsuobushi' ? soupSalinityRange({ kind: 'katsuobushi' })
+        soup === 'katsuobushi' ? soupSalinityRange({ kind: 'katsuobushi', gPerL })
         : soup === 'niboshi' ? soupSalinityRange({ kind: 'niboshi', gPerL })
         : soupSalinityRange({ kind: 'zero' });
       return {
-        finishedL,
+        finishedL, perL: gPerL, typed,
         ingredient: { kind: 'dashi', g: gPerL * finishedL },
         waterL: finishedL / (DASHI_YIELD[witchOfSoup(soup)] as number),
         soupSalinity: salinity,

@@ -21,6 +21,11 @@ export interface PlanState {
   pot: { type: PotType; diameter: number; depth: number; makerLineMl: number | null };
   kombuGPerL: number | null;
   thickCut: boolean;
+  /**
+   * Total amounts the user typed, in g, per soup (brief 7.4). Missing means the level's starting value.
+   * Not capped (only finite and > 0 is used).
+   */
+  amountsG: Partial<Record<SoupKey, number>>;
 }
 
 export interface CookState {
@@ -48,6 +53,8 @@ export interface SoupPage {
   note: string;
 }
 
+export type BodyNote = 'thin' | 'right' | 'heavy';
+
 export interface Session {
   id: string;
   date: string;
@@ -62,6 +69,10 @@ export interface Session {
   hardness: number | null;
   tasteLevel: number | null;
   toppedUp: boolean | null;
+  /** Brief 10: "a body note (too thin / just right / too heavy)". Optional: older records do not have it. */
+  body?: BodyNote | null;
+  /** Ingredient actually used per finished liter (kg/L for bones and shellfish, g/L for dashi). Older records: absent. */
+  usedPerL?: number | null;
 }
 
 export interface Tools {

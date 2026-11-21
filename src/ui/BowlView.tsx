@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { SaltLevel, SALINITY_MAX, SALINITY_MIN, TareType } from '../data/constants';
 import { firstCast, topUp } from '../engine/cast';
-import { planCombo } from '../engine/combo';
+import { planFromState } from '../store/planFromState';
 import { tarePageSalinity } from '../engine/exportText';
 import { checkRange, finishedSalinity } from '../engine/salinity';
 import { Strings } from '../i18n/strings';
@@ -28,11 +28,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const livePct = page ? tarePageSalinity(page) : b.tarePct;
   const liveBowl = Math.min(BOWL_MAX_G, Math.max(BOWL_MIN_G, b.bowlG));
 
-  const finishedL = (plan.bowls * Math.min(400, Math.max(300, plan.bowlMl))) / 1000;
-  const liveRange = useMemo(
-    () => planCombo(plan.parts, plan.richness, finishedL, { overrides: book.overrides, kombuGPerL: plan.kombuGPerL ?? undefined }).soupSalinity,
-    [plan, finishedL, book.overrides],
-  );
+  const liveRange = useMemo(() => planFromState(state).soupSalinity, [state]);
 
   // While locked, everything shown comes from the snapshot taken when the level was picked.
   const snap = locked ? b.snapshot : null;
@@ -136,6 +132,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
                   ) : <p>{t.noTopUp}</p>}
                   {snap.capped && <p>{t.capped}</p>}
                   {snap.checkTarePage && <p>{t.checkTare}</p>}
+                  {b.level === 5 && <Say witch={LEADER} t={t} costume={costume}>{t.saltNotRichness}</Say>}
                   <Say witch={LEADER} t={t} costume={costume}>{t.oneChance}</Say>
                   <p className="small">
                     {t.estimate}: {mid.toFixed(2)}% ({SALINITY_MIN}-{SALINITY_MAX}%). {inRange ? t.glowOk : t.glowOut}

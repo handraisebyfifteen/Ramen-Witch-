@@ -9,7 +9,7 @@ Scope of this iteration: single soup only. Two screens, Japanese and English, me
 4. [7.5] "If the request does not fit, suggest two batches or a larger pot." The check counts water plus ingredient volume.
 5. [7.4] "Add water until the ingredients are just covered." shown for bone soups.
 6. [11.5] Pressure cooker: the user enters the maker's maximum line; "never opened under pressure" is shown.
-7. [13] Core tip: "Good soup means pulling everything out of the ingredients until they are spent. Water plays a small part too: soft water suits kombu and bonito."
+7. [13] Core tip: "Good soup means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup. Water plays a small part too: soft water suits kombu and bonito." Japanese: the text of the Japanese brief section 13.
 
 ## R2 Bowl screen
 1. [6] "The app shows tare amounts as waves first ("2 waves of the shoyu wand"), with ml and g in small text." Waves are shown in half-wave steps only.
