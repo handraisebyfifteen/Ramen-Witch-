@@ -56,7 +56,7 @@ const banned = new RegExp(
   [
     'health', 'nutri', 'calor', 'diet', 'vitamin', 'wellness', 'detox', 'immun', 'protein',
     'low[- ]?sodium', 'reduced[- ]?sodium', 'sodium[- ]?free', 'sodium intake', 'salt intake', 'blood pressure', 'hypertension',
-    '(good|better|kind|gentle) (for|to) (you|your|the body)', 'for your body',
+    '(good|better|kind|gentle|easy|bad|hard) (for|on|to) (you|your|the body|the heart)', 'for your body',
     'heart (health|disease|attack)', 'your heart', 'kidney', 'bloat', 'water retention',
     'ヘルシー', '栄養', 'カロリー', '健康', 'ダイエット', 'ビタミン', '免疫', 'たんぱく', 'タンパク', '減塩', '美容', 'デトックス',
     '(?<![個液固気物全本主大立])(体|身体|カラダ)(に(良|いい|よい|よく|優し|やさし)|のため|が喜)', 'からだに(良|いい|よい|よく|優し|やさし)', 'カラダ',
@@ -70,7 +70,7 @@ describe('the health-word list (fixed rule 6, brief 11 rule 7)', () => {
     for (const s of [
       'Salt with minerals is better for your blood pressure.', 'A low-sodium tare', 'Watch your salt intake.',
       'Sea salt is good for the body.', 'Kind to your heart', 'Less heart disease', 'Easy on the kidneys',
-      'No bloating the next day', 'A sodium-free seasoning',
+      'No bloating the next day', 'A sodium-free seasoning', 'Good for the heart', 'Gentle on the heart', 'Easy on the body',
       'ミネラル入りの塩は減塩になる', '血圧が気になる方に', '体にやさしい天然塩', 'ミネラル補給にも',
       '体によい塩', 'カラダ想いのスープ', 'からだにいい塩', '体のための塩', '体が喜ぶ一杯',
       'むくみにくい塩', '生活習慣病が気になる方に', '腎臓への負担', '心臓にやさしい',

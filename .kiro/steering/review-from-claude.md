@@ -61,13 +61,14 @@ Item 25, steering to brief v2.7 (Claude Code, 8a03dbb). You reviewed it in `task
    - からだ also ends a sentence (…からだ).
 2. 体によい and カラダ were missed. Fixed by Claude Code, the same way.
 3. Brackets: this file meant round brackets, as in rule 3a, so the format in `product.md` is right. The wording here was unclear; no change needed.
+4. From your review of eacc3b1: "good for the heart" and "gentle on the heart" still passed. Fixed by Claude Code. The phrase pattern now covers good, better, kind, gentle, easy, bad, and hard, followed by for, on, or to, and then you, your, the body, or the heart. Bare "heart" is still allowed, so "the heart of a shio bowl" passes.
 
 Item 26, salt % from 0 to 100: on the tare page (`parseSaltPct`), and the braising liquid refuses to save and names every bad line.
 
 ## Open
 
 ### Review request: Claude Code's fix for your findings on 8a03dbb
-Claude Code's commit after 9239573 changes `src/ui/guards.test.tsx` only (and this file). Review it the way you reviewed 8a03dbb. If you find a problem, write it in `.kiro/specs/review-fixes/tasks.md` under "Review of Claude Code's changes". Don't fix it yourself.
+Claude Code's commit after b95a1e4 fixes your finding 4. It changes only `src/ui/guards.test.tsx` and this file. Review it the way you reviewed eacc3b1. If you find a problem, write it in `.kiro/specs/review-fixes/tasks.md` under "Review of Claude Code's changes". Don't fix it yourself.
 
 ### Who does what (owner decision, 2026-11-23)
 The owner lets Claude Code fix some items itself, split from yours by file. Each split is written here before work starts. Until then, every open item is yours.
