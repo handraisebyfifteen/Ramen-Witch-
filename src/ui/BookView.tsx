@@ -7,6 +7,10 @@ import { setBowlInputs } from '../store/bowl';
 import { uid, update } from '../store/store';
 import { AppState, Book, SoupPage, TarePage } from '../store/types';
 import { ExportButtons } from './shared';
+import { NumberField } from './NumberField';
+import { parseDecimal, parseSaltPct } from '../engine/parseNumber';
+
+const parseGrams = (x: string) => { const v = parseDecimal(x); return v !== null && v >= 0 ? v : null; };
 
 const edit = (fn: (b: Book) => Book) => update((s) => ({ ...s, book: fn(s.book) }));
 
@@ -86,8 +90,9 @@ function TareSection({ t, book }: { t: Strings; book: Book }) {
       {draft.ingredients.map((r, i) => (
         <div className="row" key={i}>
           <input aria-label={t.ingredientRow} placeholder={t.ingredientRow} value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} />
-          <input aria-label={t.grams} placeholder={t.grams} type="number" min={0} value={r.grams} onChange={(e) => setRow(i, { grams: Math.max(0, +e.target.value) })} />
-          <input aria-label={t.saltPct} placeholder={t.saltPct} type="number" min={0} step="any" value={r.saltPct} onChange={(e) => setRow(i, { saltPct: Math.max(0, +e.target.value) })} />
+          <NumberField ariaLabel={t.grams} placeholder={t.grams} value={String(r.grams)} parse={parseGrams} onCommit={(v) => setRow(i, { grams: v })} />
+          {/* Salt % is finite and from 0 to 100 (review item 26). A typo such as 160 is never saved. */}
+          <NumberField ariaLabel={t.saltPct} placeholder={t.saltPct} value={String(r.saltPct)} parse={parseSaltPct} onCommit={(v) => setRow(i, { saltPct: v })} invalidHint={t.saltPctInvalid} />
         </div>
       ))}
       <button onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, { name: '', grams: 0, saltPct: 0 }] })}>{t.addRow}</button>

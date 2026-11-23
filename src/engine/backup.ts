@@ -148,7 +148,7 @@ function plan(v: unknown): PlanState {
   return {
     parts, richness: oneOf(o.richness, RICHNESS), bowls: num(o.bowls, 1, 1e4), bowlMl: num(o.bowlMl, 100, 2000),
     pot: { type: oneOf(pot.type, POT_TYPES), diameter: num(pot.diameter, 1, 200), depth: num(pot.depth, 1, 200), makerLineMl: numOrNull(pot.makerLineMl, 0, 1e6) },
-    kombuGPerL: numOrNull(o.kombuGPerL, 0, 1000), thickCut: bool(o.thickCut),
+    kombuGPerL: o.kombuGPerL === null ? null : validTypedAmount(o.kombuGPerL) && o.kombuGPerL < 1e9 ? o.kombuGPerL : bad(), thickCut: bool(o.thickCut),
     amountsG: typedAmounts(o.amountsG),
   };
 }

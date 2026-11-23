@@ -107,6 +107,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
             <h3>{t.firstCast}</h3>
             <p className="big">{t.wavesOf(fmtWaves(castMl), t[tareType])}</p>
             <p className="small">{fmtVolumeMl(castMl, units)} / {castG.toFixed(1)} g{staffText(castMl)}</p>
+            {castMl === 0 && <Say witch={LEADER} t={t} costume={costume}>{t.firstCastZero}</Say>}
             <Say witch={LEADER} t={t} costume={costume}>{t.order}</Say>
           </div>
 

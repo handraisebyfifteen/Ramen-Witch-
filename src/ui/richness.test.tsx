@@ -62,3 +62,32 @@ describe('bowl screen: salt is not richness (brief 7.3)', () => {
     });
   }
 });
+
+describe('a salty broth (review item 22)', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    const t = STRINGS[lang];
+    it(`${lang}: the bowl screen shows zero waves and the taste check, not "not calculated"`, () => {
+      const s = defaultState();
+      s.plan.parts = [{ soup: 'shellfish', share: 1 }];
+      s.plan.bowls = 1; s.plan.bowlMl = 350;
+      s.plan.amountsG = { shellfish: 1500 * 0.35 }; // 1.32% broth
+      const html = renderToString(<BowlView t={t} state={s} />);
+      expect(html).not.toContain(esc(t.notCalculated));
+      expect(html).toContain(esc(t.wavesOf('0', t.shoyu)));
+      expect(html).toContain(esc(t.firstCastZero));
+      expect(html).toContain(esc(t.tasteOnce));
+    });
+    it(`${lang}: the plan screen shows a plain note, not a cap and not green`, () => {
+      const s = defaultState();
+      s.plan.parts = [{ soup: 'niboshi', share: 1 }];
+      s.plan.bowls = 1; s.plan.bowlMl = 350;
+      s.plan.amountsG = { niboshi: 300 * 0.35 }; // 1.2%
+      const html = renderToString(<PlanView t={t} state={s} go={() => {}} />);
+      expect(html).toContain(esc(t.brothSalty('1.20')));
+      expect(html).toContain('value="105"'); // the typed amount stays
+      expect(html).not.toMatch(/poison|green/);
+      s.plan.amountsG = {};
+      expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).not.toContain(esc(t.brothSalty('0.20')));
+    });
+  }
+});

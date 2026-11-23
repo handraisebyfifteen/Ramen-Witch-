@@ -6,6 +6,7 @@ import { Strings } from '../i18n/strings';
 import { regionGuess, uid, update } from '../store/store';
 import { AppState, ChashuPage, TarePage } from '../store/types';
 import { cToF } from '../engine/units';
+import { parseLiquidRows } from '../engine/parseNumber';
 import { TareType } from '../data/constants';
 
 type Method = ChashuPage['method'];
@@ -31,6 +32,7 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
   const [heldMin, setHeldMin] = useState(0);
   const [name, setName] = useState('');
   const [savedMsg, setSavedMsg] = useState(false);
+  const [liqError, setLiqError] = useState<number[] | null>(null);
   const [liq, setLiq] = useState<{ name: string; finalG: number; rows: string; type: TareType }>({ name: '', finalG: 0, rows: '', type: 'shoyu' });
 
   if (settings.region === null) {
@@ -66,9 +68,10 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
   };
 
   const saveLiquid = () => {
-    const ingredients = liq.rows.split('\n').map((r) => r.split(',').map((x) => x.trim())).filter((r) => r.length >= 3 && r[0])
-      .map((r) => ({ name: r[0], grams: Math.max(0, +r[1] || 0), saltPct: Math.max(0, +r[2] || 0) }));
-    const page: TarePage = { id: uid(), name: liq.name || t.saveLiquid, type: liq.type, ingredients, finalG: liq.finalG > 0 ? liq.finalG : null };
+    const r = parseLiquidRows(liq.rows);
+    if (!r.ok) { setLiqError(r.badLines); return; }
+    setLiqError(null);
+    const page: TarePage = { id: uid(), name: liq.name || t.saveLiquid, type: liq.type, ingredients: r.ingredients, finalG: liq.finalG > 0 ? liq.finalG : null };
     update((s) => ({ ...s, book: { ...s.book, tares: [page, ...s.book.tares] } }));
   };
 
@@ -114,6 +117,7 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
           <label>{t.liquidIngredients}<textarea rows={4} value={liq.rows} placeholder="shoyu, 200, 16" onChange={(e) => setLiq({ ...liq, rows: e.target.value })} /></label>
           <label>{t.liquidFinal}<input type="number" min={0} value={liq.finalG} onChange={(e) => setLiq({ ...liq, finalG: +e.target.value })} /></label>
           <button onClick={saveLiquid}>{t.save}</button>
+          {liqError && <p className="small" role="status">{liqError.length ? t.liquidRowsInvalid(liqError.join(', ')) : t.liquidRowsEmpty}</p>}
         </div>
       )}
 

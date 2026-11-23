@@ -81,7 +81,8 @@ describe('cast', () => {
   });
   it('returns not-calculated for impossible inputs', () => {
     expect(firstCast({ bowlG: 350, tarePct: 0.5, soupHighPct: 0, tare: 'shoyu' }).ok).toBe(false);
-    expect(firstCast({ bowlG: 350, tarePct: 16, soupHighPct: 16, tare: 'shoyu' }).ok).toBe(false);
+    // A broth at 1.0% or more needs no first cast (review item 22): zero waves, not 'not calculated'.
+    expect(firstCast({ bowlG: 350, tarePct: 16, soupHighPct: 16, tare: 'shoyu' })).toMatchObject({ ok: true, ml: 0 });
     expect(firstCast({ bowlG: 350, tarePct: 0, soupHighPct: 0, tare: 'shoyu' }).ok).toBe(false);
     expect(rawTopUpGrams(350, 0.8, 4).ok).toBe(false);
     expect(rawTopUpGrams(350, 0.5, 1).ok).toBe(false);
