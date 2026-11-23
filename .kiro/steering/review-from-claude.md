@@ -78,6 +78,22 @@ The owner approved this rework on 2026-11-23. Quote brief v3.0 for every number.
 - `decisions.md`: v3.0 replaces "The app keeps the fixed 0.8%-1.2% range" and the provisional oil guide (15 ml to the same volume as the tare). Mark both as superseded; don't delete them.
 - Tests: rewrite the brief 16 "Bowl and salt" list for v3.0. Test what the user sees (rounded, capped values). Property tests: the planned range never ends above the chosen band; the warning appears only at 2.0% and above; one top-up never reaches 2.0% at the broth's upper bound; a saltier broth never gets a larger first cast or more tare in total.
 
+#### Claude Code's review of your item 27 work in progress (2026-11-23, not yet committed)
+These checks ran on your uncommitted work, and they pass: tsc and 181 tests. Fix the following before you commit.
+
+1. **The top-up can land exactly on 2.0%** (brief 7.3 step 3: "never reaches 2.0%"; brief 11 rule 13: the warning is 2.0% and above).
+   - In `topUp` (`cast.ts`), you subtract 1e-9 ml before `floorToHalfWaveMl`. That function adds 1e-9 half waves after dividing by 2.5, so the subtraction is cancelled.
+   - Example, using the values the screen shows: Regular, shoyu tare 8%, bowl 300 g, broth upper bound 1.31%, first cast 0, taste level 1. The top-up is 30 ml, and the upper estimate is exactly 2.00%. The bowl then glows green after the app's own top-up, with `capped` false. Bowl 350 g with tare 16% does the same (top-up 15 ml).
+   - Fix: floor in half-wave units with the margin taken after dividing. Or step down one half wave whenever the upper estimate is 2.0% or more.
+   - Add these two examples as tests.
+2. **A saltier broth can still get more tare in total.** This is the same problem as item 22, and it came back with the new cap.
+   - When the 2.0% cap limits the top-up, a slightly saltier broth makes the first cast drop by half a wave. The cap then allows two more half waves, so the total grows by 2.5 ml.
+   - Example: Firm, level 1, shoyu 12%, bowl 350 g, broth 0.1% up to 0.162% vs 0.164%. The first cast drops from 32.5 to 30 ml and the top-up rises from 15 to 20 ml, so the total goes from 47.5 to 50 ml.
+   - Claude Code scanned 239,400 neighbouring pairs (broth upper bound h and h + 0.002, all strengths and levels, tare 8-20%, bowl 300-400 g). 129 pairs fail, all in Firm and Strong, and all with `capped` true.
+   - Your property test compares two random points from 0 to 2.5% in 1000 runs, so it almost never hits this. Fix the cap as in item 22: the allowed total tare must depend only on the broth, not on how the first cast was rounded. Then test neighbouring pairs, not only random ones.
+3. **The owner-review test no longer checks each item.** In `guards.test.tsx`, the regex `/OWNER REVIEW.*brief (v3\.0 )?(section )?15/i` matches any tag in the file, and `name` is unused. If you removed the paitan tag, the test would still pass because the density tag is in the same file. Check the exact tag instead: `OWNER REVIEW (brief v3.0 section 15: ${name})`.
+4. **`product.md` still says "the first cast rounds down".** Your first cast now rounds to the nearest half wave inside the band, and rounds down only at the upper edge (your requirements, R-3). Update the convention to match.
+
 ### 28. Oil (brief 7.6)
 Decided by the owner on 2026-11-23. Oil is required in every bowl, carries no salt, and is not part of the magic circle.
 - Bowl screen: after the tare and the broth, an oil step. Amount from 1 wave (5 ml) up to about half of the tare amount, shown in waves. A guide only, never judged.
