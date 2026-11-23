@@ -8,16 +8,16 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-23 (tenth update). Items 0-21, brief v2.7, and the owner decisions up to ff62f44 are merged into `main` and pushed. Items 22-26 are fixed and checked on `review-fixes` (Kiro's 9239573 and Claude Code's 8a03dbb), not merged yet. No fix requests are open. One review request is open (below). Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-23 (eleventh update, from the cloud Claude session). The owner's brief v3.0 is now in `docs/brief/`. Items 27-28 are open (below). Items 0-26 are fixed and checked. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
-The owner's brief is in the repo: `docs/brief/ramen-witch-brief.md` (v2.7 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
+The owner's brief is in the repo: `docs/brief/ramen-witch-brief.md` (v3.0 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). Where a spec and the brief disagree, the brief wins. Owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief, except where v3.0 replaces them (listed under item 27). The top-up cap at the broth's upper bound still stands; v3.0 is written that way.
 
-What v2.7 changed from v2.6:
-- New section 6.2, entering salt: miso, paste seasonings, and salt need a salt value first; three salt choices with initial values; labels as salt equivalent, sodium (× 2.54), or per serving; label photo reading in the browser, always confirmed by the user.
-- Rule 11.7 now also covers salt (salt with minerals is recommended for taste only). New rule 11.14 (label photos).
-- The owner's shio tare always uses MSG or a dashi pack (6.1 table).
-- Brief 16 has a new "Salt entry" test list. Brief 15 has the v2.7 decisions, one new open point (whether photo reading ships), and new initial values for owner review (salt 99% and 95%).
-- Nothing in sections 7 and 8 changed, so no existing calculation changes.
+What v3.0 changes from v2.7 (the owner rewrote the tare chapter and the salt rules on 2026-11-22 and 2026-11-23; everything said about the magic circle before that was a provisional proposal):
+- Section 1: tare is a seasoning, not a food. Broth salt: land animals under 0.1%, seafood from 0.1%-0.2%. Oil is required in every bowl.
+- Section 6: the magic circle is the owner's definition (salt core, sweet, extract; complete = salt + sweet + at least one extract; umami pair and acid recommended only), shown as a double ring, and the bowl is summoned. 6.6 keeps the v2.7 salt entry.
+- Section 7.1: three strength bands replace the fixed 0.8%-1.2%: Regular 0.8%-1.2% (default), Firm 1.2%-1.5%, Strong 1.5%-2.0%. 2.0% and above is a warning only (green, never blocked). No green below 0.8%. Expected salinity is shown as a range (broth at its lower and upper salt).
+- Section 7.2: new broth salinity values. 7.3: the taste scale has 7 levels plus the warning. 7.4: chicken chintan about 85°C, 93°C at most. 7.6: oil. 7.7: store-bought packets (reference only).
+- Section 11: new fixed rules 2, 13, 14 (bands, the only warning is 2.0% and above, upright pentagram). Section 15 lists all decisions.
 
 ## Fixed and checked
 Items 0-26 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
@@ -67,6 +67,25 @@ Item 26, salt % from 0 to 100: on the tare page (`parseSaltPct`), and the braisi
 
 ## Open
 
+### 27. Bring the calculation and the steering file to brief v3.0
+The owner approved this rework on 2026-11-23. Quote brief v3.0 for every number.
+- `product.md`: brief version 3.0. Replace fixed rule 2 with brief 11 rules 2 and 13 (strength bands; the only warning is 2.0% and above, in green; green is used for nothing else). Add rule 14 (pentagram always upright, the forms listed in brief 6.4 are never used) and rule 15 (label photo values confirmed). Update "Green is used only for the out-of-range salinity warning" to "only for the 2.0% warning".
+- Strength (brief 7.1, 13): a setting Regular (default) / Firm / Strong. The first cast plans tare so the whole expected range (broth at its lower and upper salinity) sits inside the chosen band; if the range is wider than the band, keep its upper end at the band's upper edge. Show the expected range on the bowl screen ("1.01%-1.10%, Regular").
+- Taste scale (brief 7.3): 7 levels plus the warning. Top-up: D = band lower edge − level lower edge, cut so the upper estimate never reaches 2.0%. One top-up only, as before.
+- Warning (brief 7.1, 11): green glow and the niboshi witch's line at 2.0% and above only. Never block input. No green below 0.8%.
+- Broth salinity (brief 7.2): chicken, pork, beef 0%-0.1%; kombu 0.1%-0.2%; katsuobushi 0.1%-0.2%. Keep your model that the katsuobushi upper bound grows with the amount above 40 g/L, but start it from 0.2% (owner review). Niboshi and shellfish unchanged.
+- Chicken chintan heat (brief 7.4): about 85°C, 93°C at most.
+- `decisions.md`: v3.0 replaces "The app keeps the fixed 0.8%-1.2% range" and the provisional oil guide (15 ml to the same volume as the tare). Mark both as superseded; don't delete them.
+- Tests: rewrite the brief 16 "Bowl and salt" list for v3.0. Test what the user sees (rounded, capped values). Property tests: the planned range never ends above the chosen band; the warning appears only at 2.0% and above; one top-up never reaches 2.0% at the broth's upper bound; a saltier broth never gets a larger first cast or more tare in total.
+
+### 28. Oil (brief 7.6)
+Decided by the owner on 2026-11-23. Oil is required in every bowl, carries no salt, and is not part of the magic circle.
+- Bowl screen: after the tare and the broth, an oil step. Amount from 1 wave (5 ml) up to about half of the tare amount, shown in waves. A guide only, never judged.
+- Kinds: animal fat (chicken oil, pork fat) and aroma oil (scallion oil, chili oil, truffle oil). The oil does not have to match the broth.
+- Cook screen: on a day the chicken or pork witch made the broth, say that oil can be taken from today's broth (cool quickly, rest overnight in the fridge, use the fat that sets on top). Other methods: render fat bought separately; render at 75°C with low-temperature cooking.
+- Recipe Book: oil pages (kind, method, amount per bowl).
+- No health words (fixed rule 6). The research note in brief 7.6 is not app text unless the owner writes it.
+
 ### Review request: Claude Code's fix for your findings on 8a03dbb
 Claude Code's commit after b95a1e4 fixes your finding 4. It changes only `src/ui/guards.test.tsx` and this file. Review it the way you reviewed eacc3b1. If you find a problem, write it in `.kiro/specs/review-fixes/tasks.md` under "Review of Claude Code's changes". Don't fix it yourself.
 
@@ -75,9 +94,8 @@ The owner lets Claude Code fix some items itself, split from yours by file. Each
 
 ### Not yet: do not start these
 The brief has sections that are decided as rules but not as design. Do not build them until the owner says so:
-- 6.1, the tare magic circle. The owner gave the first design decisions on 2026-11-23 (core shapes, what placed ingredients change, shapes to avoid): `.kiro/specs/brief-v2-6/decisions.md`. Parts are still open (the miso shape, the ring per sweetener, the crest per ingredient), and the owner has not said to start. Do not build it yet.
+- 6.1-6.8, the tare magic circle and the summon. The owner's definition is in brief v3.0 (6.1-6.4, 6.8): double ring, core figures shoyu = upright pentagram, shio = Seed of Life growing toward the Flower of Life, miso = triquetra; the inner ring is one slightly thick circle with sweeteners engraved as icons; extract crests sit between the rings. Still open: the sweetener icons, the crest designs, two cores in one tare. The owner has not said to start. Do not build it yet.
 - The terms broth, tare, soup in section 1. Do not rename existing code or strings yet.
-- The oil (added 2026-11-21; details not decided).
 - The MSG and dashi pack setting.
 - 6.2, entering salt (added 2026-11-23). In the brief, salt is entered when an ingredient is placed on the circle. Today, though, the tare page in the Recipe Book already takes a plain salt % for each ingredient (`BookView.tsx`), without the circle. Keep that entry as it is. Whether the label conversions come to that entry before the circle is the owner's call. This includes the label conversions, the salt choices, and label photo reading (the brief says it is not decided whether photo reading ships). Do not add a text-recognition library.
 
