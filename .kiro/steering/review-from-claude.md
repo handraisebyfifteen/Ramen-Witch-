@@ -8,7 +8,7 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-23 (sixth update: brief v2.7 only; the code was not re-reviewed, and the test counts are from 2026-11-21). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21 and the brief v2.6 decisions up to a0ef703 are merged into `main` and pushed. Items 22-25 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-23 (seventh update: brief v2.7 checked against the code; no code changed since 2026-11-21). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21 and the brief v2.6 decisions up to a0ef703 are merged into `main` and pushed. Items 22-26 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
 The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.7 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
 
@@ -69,16 +69,24 @@ In `.kiro/steering/product.md`:
 - Change the brief version from 2.6 to 2.7.
 - Fixed rule 6: add that this includes salt. Salt with minerals is recommended for taste only (brief 11 rule 7).
 - Add the label photo rule (brief 11 rule 14): a salt value read from a label photo is never used until the user confirms it, and label photos are never stored or sent anywhere.
+- Add the two fixed rules from brief v2.6 that `product.md` still lacks:
+  - Brief 11 rule 12: "The app makes no judgment about MSG or dashi packs, for or against. Both choices get the same care."
+  - Brief 11 rule 13: "Salinity is the only pass-or-fail value. Umami, sweetness, and acidity are never judged."
+
+  `product.md` numbers its rules differently from the brief (its rule 6 is brief rule 7). Give the brief rule number in brackets on each new rule, as rule 3a does.
 
 Extend the health-word test so that any string about salt types gives no health reason. No app code changes for this item.
 
+### 26. Salt % on the tare page accepts more than 100
+`BookView.tsx` stores `Math.max(0, +value)` for each ingredient's salt %. A typo such as 160 for 16.0 is saved as 160%, and the wand's power is calculated from it. Salt % is finite and from 0 to 100. `backup.ts` already checks this (`num(i.saltPct, 0, 100)`), but the entry screen doesn't. Reject anything outside the range at entry, and add a test.
+
 ### Not yet: do not start these
 The brief has sections that are decided as rules but not as design. Do not build them until the owner says so:
-- 6.1, the tare magic circle (the visuals are not decided).
+- 6.1, the tare magic circle. The owner gave the first design decisions on 2026-11-23 (core shapes, what placed ingredients change, shapes to avoid): `.kiro/specs/brief-v2-6/decisions.md`. Parts are still open (the miso shape, the ring per sweetener, the crest per ingredient), and the owner has not said to start. Do not build it yet.
 - The terms broth, tare, soup in section 1. Do not rename existing code or strings yet.
 - The oil (added 2026-11-21; details not decided).
 - The MSG and dashi pack setting.
-- 6.2, entering salt (added 2026-11-23). Salt is entered when an ingredient is placed on the circle, so it waits for the circle. This includes the label conversions, the salt choices, and label photo reading (the brief says it is not decided whether photo reading ships). Do not add a text-recognition library.
+- 6.2, entering salt (added 2026-11-23). In the brief, salt is entered when an ingredient is placed on the circle. Today, though, the tare page in the Recipe Book already takes a plain salt % for each ingredient (`BookView.tsx`), without the circle. Keep that entry as it is. Whether the label conversions come to that entry before the circle is the owner's call. This includes the label conversions, the salt choices, and label photo reading (the brief says it is not decided whether photo reading ships). Do not add a text-recognition library.
 
 Leave the topping characters on the Guests screen as placeholders until the owner sends that art.
 

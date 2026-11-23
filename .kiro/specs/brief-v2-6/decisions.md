@@ -29,3 +29,39 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 - Umami alone tastes unpleasant. It works only together with salt. This matches brief 6.1: "Without a core, no circle can be drawn."
 - Salt alone is not enough. A finished bowl is salt, sweetness, umami and the other elements together. This matches brief 6.1 ("Salt alone is not enough: a good tare needs several elements that complete each other").
 - Not for the app text: the owner also said umami helps people who limit salt. That is a health framing, and brief 11 rule 7 forbids it. The app keeps the fixed 0.8%-1.2% range and talks about taste only.
+
+## The tare magic circle: how it looks (owner, 2026-11-23)
+This adds to brief 6.1. It is the owner's note, recorded as given. The circle is still not built until the owner says so (review notes, "Not yet").
+
+### 1. The shape of the salt core (the furnace)
+| Tare | Shape | Reason |
+|---|---|---|
+| Shoyu | Starts from a five-pointed star, point up | The seasoning itself is the lead. Extracts and sugar fill in around it |
+| Shio | Starts from a seed-of-life figure and grows toward a flower-of-life figure as ingredients are placed | The lead is the base dashi, the extracts and the sugar. The salt dissolves and supports. It is the counterpart of shoyu |
+| Miso | Starts from a triquetra (provisional) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added |
+
+The triquetra is the traditional form: one line that makes three crossing leaves. It is not the form with three arms spiraling from the center (a triskele).
+
+### 2. What placed ingredients change (this release)
+| Placed | Change |
+|---|---|
+| Sweetener | A ring is added outside. The ring's shape depends on the sweetener (example: mirin is a circle) |
+| Extract (umami ingredient) | A crest is added. Its ornament depends on the ingredient (example: clam gets the succinate crest) |
+| Vinegar | The light gets stronger. Recommended, not required |
+
+### 3. Candidates for later releases (do not build)
+- The circle grows or evolves as it is used.
+- A role for the ouroboros: the sweet ring, a mark for a topped-up (continuously refilled) tare, or the mark of a complete circle. Not chosen.
+
+### 4. Design rules
+- The source figures are not used as they are. Each is redrawn as an original Ramen Witch crest.
+- Shapes to avoid: an inverted five-pointed star, a six-pointed star on its own, a three-armed spiral from the center, interlocked triangles.
+- At the final design stage, check again that no shape matches a religious or political use or a hate symbol.
+
+### 5. Not decided
+- Whether miso uses the triquetra (provisional).
+- The ring shape for each sweetener, and the crest ornament for each extract ingredient.
+
+### Notes from the review (Claude Code)
+- Vinegar makes the light stronger but is never part of "complete" (brief 6.1, brief 11 rule 13). The stronger light must not use green.
+- Sweetener ring shapes must not rank sweeteners (brief 6.1: "The app does not rank them"). The "depth" ring for flavorful sweeteners stays as brief 6.1 describes it.
