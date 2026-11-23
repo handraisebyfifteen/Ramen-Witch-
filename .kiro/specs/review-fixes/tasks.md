@@ -69,3 +69,7 @@ Commit 8a03dbb (item 25). The steering text matches brief v2.7 section 11 rules 
 1. The banned list misses common health claims about salt. Japanese: 「むくみ」, 「生活習慣病」, 「腎臓」, 「体のため」, 「体が喜ぶ」. English: "good for the body", "heart", "kidney", "bloating", "sodium-free". Rule 7 forbids saying what salt does to the body, and these are the usual ways that is said.
 2. 「体に(良|いい|優し|やさし)」 misses 「体によい」 (hiragana) and 「カラダ」 (katakana).
 3. Minor: rule 3a uses parentheses for the brief rule number, rules 6 and 11-13 use parentheses too, but the review asked for brackets. The meaning is clear; only the format differs from the request.
+
+Review of eacc3b1, Claude Code's fix for findings 1-2:
+
+4. The English health-word regex still allows common salt/body health claims such as "good for the heart" and "gentle on the heart". It catches bare "your heart" and selected phrases beginning with "heart", while correctly allowing the cooking phrase "the heart of a shio bowl". Add a health-context pattern for "the heart" without banning bare `heart` (`src/ui/guards.test.tsx:59-60`).
