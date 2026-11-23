@@ -31,7 +31,7 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 - Not for the app text: the owner also said umami helps people who limit salt. That is a health framing, and brief 11 rule 7 forbids it. The app keeps the fixed 0.8%-1.2% range and talks about taste only.
 
 ## The tare magic circle: how it looks (owner, 2026-11-23)
-This adds to brief 6.1. It is the owner's note, recorded as given. The circle is still not built until the owner says so (review notes, "Not yet").
+**Superseded by brief v3.0** (sections 6.1-6.4 and the decisions in section 15). This section is kept as history. Where it and the brief differ, the brief wins. The circle is still not built until the owner says so (review notes, "Not yet").
 
 ### 1. The shape of the salt core (the furnace)
 | Tare | Shape | Reason |
@@ -47,20 +47,15 @@ The owner's words: 「ミソの形はトリケトラにしよう。塩味の炉�
 
 - The salt core shapes (section 1) are final.
 - Around the core, the circle has two rings:
-  - **Outer ring:** salinity (the tare's power).
+  - **Outer ring:** salinity. It is the frame set by the chosen strength band (brief v3.0 6.2, 6.4, 7.1).
   - **Inner ring:** sugar (sweet).
   - **Between the two rings:** the crests of the extracts (umami ingredients).
-- This replaces the ring layout in brief 6.1, where the inner ring was the four umami parts and the outer rings were small layers (sweet, acid, seafood sweetness, body, aroma, bitterness). The umami parts are now shown by the extract crests between the rings, not by a ring of their own.
-- The rest of brief 6.1 is unchanged. That includes:
-  - what makes a circle complete;
-  - sweet as a required pillar, with the 20%-40% guide band shown on the sweet ring, which is now the inner ring;
-  - no ranking of sweeteners;
-  - no green anywhere on the circle.
+- Brief v3.0 6.4 has the full layout from the owner's sketch (`docs/brief/magic-circle-sketch.jpg`).
 
 ### 2. What placed ingredients change (this release)
 | Placed | Change |
 |---|---|
-| Sweetener | Fills the inner ring (sugar). Whether the ring's shape also depends on the sweetener (earlier example: mirin is a circle) is not decided |
+| Sweetener | Fills the inner ring (sugar). The ring is one slightly thick circle for every sweetener, and the sweeteners are engraved on it as icons (brief v3.0 6.4) |
 | Extract (umami ingredient) | A crest is added between the two rings. Its ornament depends on the ingredient (example: clam gets the succinate crest) |
 | Vinegar | The light gets stronger. Recommended, not required |
 
@@ -74,13 +69,9 @@ The owner's words: 「ミソの形はトリケトラにしよう。塩味の炉�
 - At the final design stage, check again that no shape matches a religious or political use or a hate symbol.
 
 ### 5. Not decided
-- The crest ornament for each extract ingredient.
-- Whether the inner ring's shape still depends on the sweetener, and where the extra thin "depth" ring for flavorful sweeteners goes (brief 6.1).
-- How the outer ring shows salinity.
-- Where the other small layers go: acid, seafood sweetness, body, aroma, bitterness. Vinegar already makes the light stronger (section 2).
-- What "ring size shows the ratio by weight" (brief 6.1) means now that there are two fixed rings.
+See brief v3.0 6.4, "Proposals waiting for the owner's decision". These are the sweetener icons, the extract crest design, and two or more salt cores in one tare.
 
 ### Notes from the review (Claude Code)
-- Vinegar makes the light stronger but is never part of "complete" (brief 6.1, brief 11 rule 13). The stronger light must not use green.
-- Sweetener ring shapes must not rank sweeteners (brief 6.1: "The app does not rank them").
-- The outer ring shows the tare's power, not the finished soup. Brief 11 rule 13 judges only the finished soup (0.8%-1.2%). So the outer ring never shows pass or fail for the tare, and never uses green.
+- Vinegar makes the light stronger but is never part of "complete" (brief v3.0 6.3). The stronger light must not use green.
+- Sweetener icons must not rank sweeteners (brief v3.0 6.3: "The app does not rank them").
+- Green is used only for the bowl at 2.0% and above (brief v3.0 7.1). Nothing else on the circle uses green, including the outer ring.
