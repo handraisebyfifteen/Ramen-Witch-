@@ -103,9 +103,10 @@ Each witch is one extraction method, one personality, and one job in the app. Al
 ### 6.4 How the circle looks (owner, 2026-11-23)
 Layout: a double ring around the core.
 - Center: the salt core (the furnace). Its figure depends on the tare (table below).
-- Inner ring: sugar (the sweet). A plain circle, slightly thicker than the other lines. Each sweetener used (mirin, honey, sugar, and so on) is engraved on it as its own small icon-like crest.
+- Inner ring: sugar (the sweet). A band, slightly thicker than the other lines. The icons of the sweeteners used (mirin, honey, sugar, and so on) are repeated all around the band, like beads. This is a pattern: the number of beads does not show the amount (the 20%-40% guide does that).
 - Outer ring: salinity. It is the frame set by the chosen strength (6.2, 7.1).
-- Between the two rings: the extract crests.
+- Between the two rings: the extract crests. They are larger than the sweetener icons, and all the same size.
+- Owner's sketch (2026-11-23): `docs/brief/magic-circle-sketch.jpg` in the repository.
 
 Each salt core starts as its own figure. Placing ingredients changes the circle.
 
@@ -491,6 +492,7 @@ Decided on 2026-11-23 (v3.0):
 - Broth salinity: land animals under 0.1%; seafood starts at 0.1%–0.2%.
 - Miso keeps the triquetra. The salt core (furnace) figures are final.
 - The circle is a double ring: the outer ring is salinity, the inner ring is sugar, and the extract crests sit between them.
+- The owner's sketch: the sweetener icons are repeated around the inner band like beads (a pattern, not an amount); the extract crests are larger and all the same size.
 - The inner ring is one slightly thick circle for every sweetener. Sweeteners appear as icon-like crests engraved on it, not as different ring shapes. Shio's core grows toward the Flower of Life.
 - The summon: the user builds, the broth witch chants, the circle turns, the pentagram sparkles, and the bowl pops out.
 
