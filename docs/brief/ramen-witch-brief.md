@@ -1,7 +1,7 @@
 # Ramen Witch — Product Brief (input for Kiro specs and steering)
 
 Kiroween 2026 entry. Category: Costume Contest.
-Version 2.6, updated 2026-11-21. This brief was written during the submission period. All code is to be built with Kiro from this brief.
+Version 2.7, updated 2026-11-23. This brief was written during the submission period. All code is to be built with Kiro from this brief.
 
 Platform: a web app that runs in the browser and works on phones. No server. Data is stored in the browser only. The hackathon needs a public URL.
 
@@ -88,7 +88,7 @@ How the circle works:
 - An incomplete circle is still a usable wand. It is shown thin, with few rings, and a witch says what is missing ("Soy sauce alone leaves the circle thin"). It is not a warning and never uses green.
 - More rings mean more thickness. This works like music: salt is the main track, and sweetness, acidity, and the rest are small tracks that add depth. The app shows the number of rings and does not say that more is always better.
 - Ring size shows the ratio by weight.
-- Power is calculated from the labeled salt of every ingredient (formula in 7.1). Ponzu and dashi packs carry salt too, so each ingredient has its own salt % entry.
+- Power is calculated from the labeled salt of every ingredient (formula in 7.1). Ponzu and dashi packs carry salt too, so each ingredient has its own salt % entry. How salt is entered: section 6.2.
 
 Diluting:
 - A tare can be diluted with water or with dashi. Both lower the power by the same amount, so more tare is needed per bowl (example below: tare A is used at 30 ml, tare B at 60 ml).
@@ -123,9 +123,34 @@ Seasoned products:
 Owner's tares (the source of the default pages; shown with generic names only in the app):
 | Tare | Build | Per bowl | Lights |
 |---|---|---|---|
-| Shio tare | Clam stock with seasoned salt dissolved in it : mirin = 4 : 1; dashi pack to adjust salinity | — | Core (seasoned salt), succinate (clam), sweet, dashi pack contents |
+| Shio tare | Clam stock with seasoned salt dissolved in it : mirin = 4 : 1; MSG or a dashi pack (one of the two is always used); the dashi pack also adjusts salinity | — | Core (seasoned salt), succinate (clam), sweet, glutamate (MSG) or dashi pack contents |
 | All-purpose tare A | Seasoned cooking soy sauce : mirin = 3 : 1; MSG | 30 ml | Core, glutamate, sweet |
 | Ramen shoyu tare B | Soy sauce : mirin = 4 : 1; an equal amount of dashi; ponzu; dashi pack | 60 ml | Core, glutamate, sweet, acid, diluted with dashi, dashi pack contents |
+
+### 6.2 Entering salt (miso, pastes, and salt)
+Salinity is the only judged value, so the app asks for salt first for the ingredients whose salt varies most from product to product.
+
+- Miso and paste seasonings (miso, chili bean paste, fermented chili paste, and the like): the salt value is the first entry when the user places one on the circle. It cannot be placed without it.
+- Salt: the first question is which salt.
+
+| Choice | Initial salt content | Notes |
+|---|---|---|
+| Salt with minerals (sea salt, natural or handmade salt) — recommended | 95% | Mineral salts often run about 92%–96% |
+| Plain salt | 99% | Refined table salt |
+| Seasoned salt | From the label (example: 81%) | Composite ingredient (6.1); no initial value can be guessed |
+
+  - The label value always replaces the initial value. The initial value is used only when the user has no label.
+  - Salt with minerals is the recommended choice because of taste. The app gives no health reason (rule 11.7).
+- Label formats. The user picks how the label states salt:
+  - Salt equivalent (Japan: 食塩相当量; EU: "Salt"), in g per 100 g. That number is the salt %.
+  - Sodium (US and others), in mg. Salt g = sodium g × 2.54. The app converts automatically.
+  - Per serving instead of per 100 g: the user also enters the serving size in g. Salt % = salt g ÷ serving g × 100.
+- Reading a label from a photo (method decided: in-browser text recognition):
+  - Text recognition runs inside the browser with an open-source library (for example Tesseract.js). No server.
+  - The photo never leaves the device and is not saved.
+  - The value read is shown for the user to confirm ("Salt equivalent: 16.0 g per 100 g. Is this right?"). It is never applied without confirmation, because a misread salt value goes straight into the bowl.
+  - If reading fails, the user types the value.
+  - Whether this ships in this release is not decided yet (section 15).
 
 ## 7. Calculation rules
 
@@ -326,13 +351,14 @@ The Recipe Book replaces the old cooking memo. It is the user's spell book.
 4. Thin soup is fixed with more ingredients, never with more salt beyond the range.
 5. Leftover soup is cooled quickly and stored without tare. Reheat fully before serving.
 6. Pressure cooker: never above the manufacturer's maximum line; never opened under pressure.
-7. No health or nutrition claims anywhere in the app. Naming what an ingredient is mainly made of (sugar, salt, glutamate, and so on) is allowed, because it explains taste. Saying what an ingredient does to the body is not.
+7. No health or nutrition claims anywhere in the app. Naming what an ingredient is mainly made of (sugar, salt, glutamate, and so on) is allowed, because it explains taste. Saying what an ingredient does to the body is not. This includes salt: salt with minerals is recommended for taste only.
 8. No brand or product names. Tools are named generically.
 9. Internal values are stored in g, ml, and °C. Salinity is always calculated in g. Conversion happens only at display time.
 10. Shared exports never include personal or location information. The region name is not printed on exports.
 11. Pork is never heated below the region's rule (section 8.4).
 12. The app makes no judgment about MSG or dashi packs, for or against. Both choices get the same care.
 13. Salinity is the only pass-or-fail value. Umami, sweetness, and acidity are never judged.
+14. A salt value read from a label photo is never used until the user confirms it. Label photos are never stored or sent anywhere.
 
 ## 12. Costume (Halloween theme) — every effect has a function
 | Effect | Function |
@@ -364,6 +390,8 @@ The Recipe Book replaces the old cooking memo. It is the user's spell book.
 ## 14. Out of scope for this release
 Mazesoba, tsukemen, menma, homemade noodles, photo recognition of pots, server-hosted share links, cost and inventory, salt meter integration, dialogue for the costumed guests, oven time calculation for yakibuta.
 
+Label photo reading (6.2) is not on this list: its method is decided, but whether it ships in this release is still open.
+
 ## 15. Decisions and points to review
 Decided on 2026-11-18:
 - Web app. Chashu is in this release, with three methods.
@@ -391,9 +419,18 @@ Also decided on 2026-11-19 (v2.3):
 Decided on 2026-11-21:
 - A finished bowl of ramen is tare + broth + oil. Oil is required, not optional.
 
+Decided on 2026-11-23 (v2.7):
+- Miso, paste seasonings, and salt: the salt value is entered first (6.2).
+- Salt: the first question is which salt. Salt with minerals is recommended (for taste). The label value always replaces the initial value.
+- Labels can be entered as salt equivalent or as sodium. Sodium is converted automatically (× 2.54). Per-serving labels are supported.
+- Label photo reading uses in-browser text recognition, and the value is always confirmed by the user (6.2). Whether it ships in this release is open.
+- The owner's shio tare always uses MSG or a dashi pack (one of the two).
+
 Not decided yet (2026-11-21): the oil. Which oils, the amount per bowl, how it is made, and where it appears in the app (a third element next to the wand, a step in the bowl flow, or both).
 
 Not decided yet (2026-11-19): how the tare magic circle looks. The rules in 6.1 are decided (what is required, what each ingredient brings, the sweet guide, depth). The drawing is not: "rings", "parts", "lights", and "thin" in 6.1 and 12 are placeholder words. Do not build the circle's visuals until the owner decides the design.
+
+Not decided yet (2026-11-23): whether label photo reading (6.2) ships in this release.
 
 Points for the owner to review (added 2026-11-19):
 - The rule for a complete circle: salt core + sweet + glutamate + inosinate or guanylate, counting the paired broth. Acid and the other small layers are rings, not requirements.
@@ -410,6 +447,7 @@ Initial values for the owner to review:
 - Soup salinity for niboshi (0.2% at 50 g/L) and katsuobushi (0.1%).
 - The method and time table in 7.4.
 - The list of regions in 8.2.
+- Initial salt content (6.2): plain salt 99% (general knowledge, not yet checked against a source); salt with minerals 95% (the middle of the owner's 92%–96%).
 
 ## 16. What to verify with tests
 Bowl and salt:
@@ -431,6 +469,13 @@ Bowl and salt:
 - Diluting with water and diluting with the same weight of unsalted dashi give the same power. Diluting never raises the power.
 - With "do not use MSG and dashi packs", the circle never offers them.
 - No screen shows a pass-or-fail result for anything except salinity.
+
+Salt entry:
+- Miso, paste seasonings, and salt cannot be placed on the circle without a salt value.
+- A sodium entry converted with × 2.54 gives the same salt % as the matching salt-equivalent entry.
+- A per-serving entry and a per-100 g entry of the same label give the same salt %.
+- A label value always replaces the initial salt content.
+- A value read from a photo is never used until the user confirms it, and the photo is never stored.
 
 Batch and pot:
 - Bones = kg per liter × liters, and the reverse returns the input (round-trip).

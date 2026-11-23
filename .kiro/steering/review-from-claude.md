@@ -8,9 +8,16 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-21 (fifth update). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21 and the brief v2.6 decisions up to a0ef703 are merged into `main` and pushed. Items 22-24 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-23 (sixth update: brief v2.7 only; the code was not re-reviewed, and the test counts are from 2026-11-21). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21 and the brief v2.6 decisions up to a0ef703 are merged into `main` and pushed. Items 22-25 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
-The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.6, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
+The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.7 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
+
+What v2.7 changed from v2.6:
+- New section 6.2, entering salt: miso, paste seasonings, and salt need a salt value first; three salt choices with initial values; labels as salt equivalent, sodium (× 2.54), or per serving; label photo reading in the browser, always confirmed by the user.
+- Rule 11.7 now also covers salt (salt with minerals is recommended for taste only). New rule 11.14 (label photos).
+- The owner's shio tare always uses MSG or a dashi pack (6.1 table).
+- Brief 16 has a new "Salt entry" test list. Brief 15 has the v2.7 decisions, one new open point (whether photo reading ships), and new initial values for owner review (salt 99% and 95%).
+- Nothing in sections 7 and 8 changed, so no existing calculation changes.
 
 ## Fixed and checked
 Items 0-21 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
@@ -57,12 +64,21 @@ Typed amounts have no cap. The broth's upper bound reaches 1.0% at about 1.14 kg
 
 Fix: keep the text the user is typing in local state while the field has focus. Save it to the store only when it is a valid amount, and show the store's value again on blur. Put the parsing in a pure function (text and unit in, grams or null out) and test it. Then check in the browser: select all, type 0.8 in kg, and 800 g is saved.
 
+### 25. Bring the steering file up to brief v2.7
+In `.kiro/steering/product.md`:
+- Change the brief version from 2.6 to 2.7.
+- Fixed rule 6: add that this includes salt. Salt with minerals is recommended for taste only (brief 11 rule 7).
+- Add the label photo rule (brief 11 rule 14): a salt value read from a label photo is never used until the user confirms it, and label photos are never stored or sent anywhere.
+
+Extend the health-word test so that any string about salt types gives no health reason. No app code changes for this item.
+
 ### Not yet: do not start these
 The brief has sections that are decided as rules but not as design. Do not build them until the owner says so:
 - 6.1, the tare magic circle (the visuals are not decided).
 - The terms broth, tare, soup in section 1. Do not rename existing code or strings yet.
 - The oil (added 2026-11-21; details not decided).
 - The MSG and dashi pack setting.
+- 6.2, entering salt (added 2026-11-23). Salt is entered when an ingredient is placed on the circle, so it waits for the circle. This includes the label conversions, the salt choices, and label photo reading (the brief says it is not decided whether photo reading ships). Do not add a text-recognition library.
 
 Leave the topping characters on the Guests screen as placeholders until the owner sends that art.
 
