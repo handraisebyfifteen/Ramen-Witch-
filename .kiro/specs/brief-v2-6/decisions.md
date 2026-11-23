@@ -38,15 +38,30 @@ This adds to brief 6.1. It is the owner's note, recorded as given. The circle is
 |---|---|---|
 | Shoyu | Starts from a five-pointed star, point up | The seasoning itself is the lead. Extracts and sugar fill in around it |
 | Shio | Starts from a seed-of-life figure and grows toward a flower-of-life figure as ingredients are placed | The lead is the base dashi, the extracts and the sugar. The salt dissolves and supports. It is the counterpart of shoyu |
-| Miso | Starts from a triquetra (provisional) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added |
+| Miso | Starts from a triquetra (confirmed by the owner later on 2026-11-23) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added |
 
 The triquetra is the traditional form: one line that makes three crossing leaves. It is not the form with three arms spiraling from the center (a triskele).
+
+### 1a. Two rings around the core (owner, later on 2026-11-23)
+The owner's words: 「ミソの形はトリケトラにしよう。塩味の炉は決まり、そこで二重の輪にする。外の輪は塩分濃度、中の輪は糖分、その間に入るのがエキスの紋章。」
+
+- The salt core shapes (section 1) are final.
+- Around the core, the circle has two rings:
+  - **Outer ring:** salinity (the tare's power).
+  - **Inner ring:** sugar (sweet).
+  - **Between the two rings:** the crests of the extracts (umami ingredients).
+- This replaces the ring layout in brief 6.1, where the inner ring was the four umami parts and the outer rings were small layers (sweet, acid, seafood sweetness, body, aroma, bitterness). The umami parts are now shown by the extract crests between the rings, not by a ring of their own.
+- The rest of brief 6.1 is unchanged. That includes:
+  - what makes a circle complete;
+  - sweet as a required pillar, with the 20%-40% guide band shown on the sweet ring, which is now the inner ring;
+  - no ranking of sweeteners;
+  - no green anywhere on the circle.
 
 ### 2. What placed ingredients change (this release)
 | Placed | Change |
 |---|---|
-| Sweetener | A ring is added outside. The ring's shape depends on the sweetener (example: mirin is a circle) |
-| Extract (umami ingredient) | A crest is added. Its ornament depends on the ingredient (example: clam gets the succinate crest) |
+| Sweetener | Fills the inner ring (sugar). Whether the ring's shape also depends on the sweetener (earlier example: mirin is a circle) is not decided |
+| Extract (umami ingredient) | A crest is added between the two rings. Its ornament depends on the ingredient (example: clam gets the succinate crest) |
 | Vinegar | The light gets stronger. Recommended, not required |
 
 ### 3. Candidates for later releases (do not build)
@@ -59,9 +74,13 @@ The triquetra is the traditional form: one line that makes three crossing leaves
 - At the final design stage, check again that no shape matches a religious or political use or a hate symbol.
 
 ### 5. Not decided
-- Whether miso uses the triquetra (provisional).
-- The ring shape for each sweetener, and the crest ornament for each extract ingredient.
+- The crest ornament for each extract ingredient.
+- Whether the inner ring's shape still depends on the sweetener, and where the extra thin "depth" ring for flavorful sweeteners goes (brief 6.1).
+- How the outer ring shows salinity.
+- Where the other small layers go: acid, seafood sweetness, body, aroma, bitterness. Vinegar already makes the light stronger (section 2).
+- What "ring size shows the ratio by weight" (brief 6.1) means now that there are two fixed rings.
 
 ### Notes from the review (Claude Code)
 - Vinegar makes the light stronger but is never part of "complete" (brief 6.1, brief 11 rule 13). The stronger light must not use green.
-- Sweetener ring shapes must not rank sweeteners (brief 6.1: "The app does not rank them"). The "depth" ring for flavorful sweeteners stays as brief 6.1 describes it.
+- Sweetener ring shapes must not rank sweeteners (brief 6.1: "The app does not rank them").
+- The outer ring shows the tare's power, not the finished soup. Brief 11 rule 13 judges only the finished soup (0.8%-1.2%). So the outer ring never shows pass or fail for the tare, and never uses green.
