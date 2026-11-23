@@ -8,7 +8,7 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-23 (seventh update: brief v2.7 checked against the code; no code changed since 2026-11-21). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21 and the brief v2.6 decisions up to a0ef703 are merged into `main` and pushed. Items 22-26 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-23 (eighth update). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21, brief v2.7, and the owner decisions up to ff62f44 (including the magic circle design notes) are merged into `main`. Items 22-26 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
 The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.7 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
 
