@@ -48,8 +48,35 @@ function collect(v: unknown, out: string[]): void {
   } else if (v && typeof v === 'object') for (const x of Object.values(v)) collect(x, out);
 }
 
+// Brief 11 rule 7: naming what an ingredient is made of is allowed (sodium on a label, brief 6.2); saying what it
+// does to the body is not. This includes salt: salt with minerals is recommended for taste only.
+const banned = new RegExp(
+  [
+    'health', 'nutri', 'calor', 'diet', 'vitamin', 'wellness', 'detox', 'immun', 'protein',
+    'low[- ]?sodium', 'reduced[- ]?sodium', 'sodium intake', 'salt intake', 'blood pressure', 'hypertension',
+    'good for (you|your)', 'better for (you|your)', 'for your body',
+    'ヘルシー', '栄養', 'カロリー', '健康', 'ダイエット', 'ビタミン', '免疫', 'たんぱく', 'タンパク', '減塩', '美容',
+    '体に(良|いい|優し|やさし)', '血圧', '塩分控えめ', '塩分を控え', '摂取', 'ミネラル補給',
+  ].join('|'),
+  'i',
+);
+
+describe('the health-word list (fixed rule 6, brief 11 rule 7)', () => {
+  it('catches health reasons, including ones about salt types', () => {
+    for (const s of [
+      'Salt with minerals is better for your blood pressure.', 'A low-sodium tare', 'Watch your salt intake.',
+      'ミネラル入りの塩は減塩になる', '血圧が気になる方に', '体にやさしい天然塩', 'ミネラル補給にも',
+    ]) expect(banned.test(s), s).toBe(true);
+  });
+  it('allows naming what an ingredient is made of, and taste reasons', () => {
+    for (const s of [
+      'Salt with minerals (recommended for its taste)', 'Sodium (mg) × 2.54 = salt (g)', 'Salt equivalent: 16.0 g per 100 g',
+      'ミネラルを含む塩(味のためのおすすめ)', 'ナトリウム(mg) × 2.54 = 食塩相当量(g)', 'ミネラル感', '塩は感じるけど薄い',
+    ]) expect(banned.test(s), s).toBe(false);
+  });
+});
+
 describe('no health or nutrition claims (fixed rule 6)', () => {
-  const banned = /health|nutri|calor|diet|vitamin|wellness|detox|immun|protein|sodium|ヘルシー|栄養|カロリー|健康|ダイエット|ビタミン|免疫|たんぱく|タンパク|減塩|体に(良|いい)|美容/i;
   for (const lang of ['en', 'ja'] as const) {
     it(`${lang}: no app string mentions them`, () => {
       const texts: string[] = [];

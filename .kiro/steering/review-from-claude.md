@@ -8,7 +8,7 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-23 (eighth update). `tsc` passes, 141 tests pass, and the build passes `npm run check:dist`. Items 0-21, brief v2.7, and the owner decisions up to ff62f44 (including the magic circle design notes) are merged into `main`. Items 22-26 are open. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-23 (ninth update). Items 0-21, brief v2.7, and the owner decisions up to ff62f44 (including the magic circle design notes) are merged into `main` and pushed. Claude Code has done item 25 on `review-fixes`; Kiro still needs to review it. Kiro is working on items 22, 23, 24, and 26. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
 The owner's brief is now in the repo: `docs/brief/ramen-witch-brief.md` (v2.7 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). The specs were written from an earlier version of the brief. Where a spec and the brief disagree, the brief wins. One exception: owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief. The top-up cap stays at the broth's upper bound (brief 7.3 step 4 still says lower). The upper-bound cap is stricter, so the brief 16 cap test at the lower bound still passes.
 
@@ -64,7 +64,12 @@ Typed amounts have no cap. The broth's upper bound reaches 1.0% at about 1.14 kg
 
 Fix: keep the text the user is typing in local state while the field has focus. Save it to the store only when it is a valid amount, and show the store's value again on blur. Put the parsing in a pure function (text and unit in, grams or null out) and test it. Then check in the browser: select all, type 0.8 in kg, and 800 g is saved.
 
-### 25. Bring the steering file up to brief v2.7
+### Who does what (owner decision, 2026-11-23)
+Claude Code is doing item 25. Kiro does items 22, 23, 24, and 26. Kiro had already started 26 with `parseSaltPct` in `parseNumber.ts`, so Kiro keeps it.
+- Until Claude Code's commit for 25 lands, don't edit `.kiro/steering/product.md` or `src/ui/guards.test.tsx`. Claude Code won't edit any other file except this one.
+- After that commit lands, review it the way Claude Code reviews your work. If you find a problem, write it in `.kiro/specs/review-fixes/tasks.md` under "Review of Claude Code's changes". Don't fix it yourself.
+
+### 25. Bring the steering file up to brief v2.7 (Claude Code is doing this)
 In `.kiro/steering/product.md`:
 - Change the brief version from 2.6 to 2.7.
 - Fixed rule 6: add that this includes salt. Salt with minerals is recommended for taste only (brief 11 rule 7).
@@ -77,8 +82,12 @@ In `.kiro/steering/product.md`:
 
 Extend the health-word test so that any string about salt types gives no health reason. No app code changes for this item.
 
+Done by Claude Code. The health-word test used to ban the word "sodium". Brief 6.2 needs it for sodium labels ("Sodium (US and others), in mg"). Brief 11 rule 7 allows naming what an ingredient is made of. So the test now bans health uses of the word (low sodium, sodium intake, blood pressure, and so on), not the word itself. When 6.2 is built, "sodium" and "ナトリウム" in label strings are allowed.
+
 ### 26. Salt % on the tare page accepts more than 100
 `BookView.tsx` stores `Math.max(0, +value)` for each ingredient's salt %. A typo such as 160 for 16.0 is saved as 160%, and the wand's power is calculated from it. Salt % is finite and from 0 to 100. `backup.ts` already checks this (`num(i.saltPct, 0, 100)`), but the entry screen doesn't. Reject anything outside the range at entry, and add a test.
+
+The braising liquid on the chashu screen has the same gap. `saveLiquid` in `ChashuView.tsx` reads salt % with `Math.max(0, +r[2] || 0)` and saves the result as a tare page. Use `parseSaltPct` there too. Don't drop a bad row without telling the user: refuse to save, and say which row is wrong.
 
 ### Not yet: do not start these
 The brief has sections that are decided as rules but not as design. Do not build them until the owner says so:
