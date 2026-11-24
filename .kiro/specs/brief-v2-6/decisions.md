@@ -94,3 +94,13 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Two or more sweeteners: their icons and ingredient colors alternate in a repeating pattern, independent of amount. Example: white sugar + red mirin = white sugar pot, red rice ear, white sugar pot, red rice ear, all the way around.
 - The repeated bead count is decorative and never shows ingredient quantity, consistent with brief v3.0 section 6.4.
 - Rotation direction is still open unless the owner confirms that the extract crests follow the inner ring clockwise.
+
+### Summon acceleration and reveal (owner, 2026-11-24)
+- Total summon time: 10 seconds.
+- 0-2 s: normal/real speed.
+- 2-5 s: accelerate smoothly to 3x.
+- 5-8 s: accelerate smoothly to 10x.
+- 8-10 s: stay at the maximum 10x speed while the light charges. Do not decelerate and do not stop the rings.
+- At 10 s: one full whiteout, then an original rare-reveal effect in gold and white (radial light, one shock ring, particles), and the bowl pops onto the circle.
+- No repeated flashing. Green is never used for the summon; it stays reserved for the 2.0% salinity warning.
+- The extract layer keeps its 3x ratio to the sweet ring throughout. At the final global 10x stage, the sweet ring turns once per 3 seconds and extract crests once per 1 second.
