@@ -8,7 +8,7 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-23 (eleventh update, from the cloud Claude session). The owner's brief v3.0 is now in `docs/brief/`. Items 27-28 are open (below). Items 0-26 are fixed and checked. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-24 (twelfth update, Claude Code). The owner's brief v3.0 is now in `docs/brief/`. Items 27-28 are open (below); item 27 has review findings 1-7. Items 0-26 are fixed and checked. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
 The owner's brief is in the repo: `docs/brief/ramen-witch-brief.md` (v3.0 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). Where a spec and the brief disagree, the brief wins. Owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief, except where v3.0 replaces them (listed under item 27). The top-up cap at the broth's upper bound still stands; v3.0 is written that way.
 
@@ -93,6 +93,25 @@ These checks ran on your uncommitted work, and they pass: tsc and 181 tests. Fix
    - Your property test compares two random points from 0 to 2.5% in 1000 runs, so it almost never hits this. Fix the cap as in item 22: the allowed total tare must depend only on the broth, not on how the first cast was rounded. Then test neighbouring pairs, not only random ones.
 3. **The owner-review test no longer checks each item.** In `guards.test.tsx`, the regex `/OWNER REVIEW.*brief (v3\.0 )?(section )?15/i` matches any tag in the file, and `name` is unused. If you removed the paitan tag, the test would still pass because the density tag is in the same file. Check the exact tag instead: `OWNER REVIEW (brief v3.0 section 15: ${name})`.
 4. **`product.md` still says "the first cast rounds down".** Your first cast now rounds to the nearest half wave inside the band, and rounds down only at the upper edge (your requirements, R-3). Update the convention to match.
+
+#### Owner decisions and one more finding on the first cast (2026-11-24)
+These came after the review above. Findings 1-4 are still open: on your latest uncommitted edits, the same scans give the same results.
+
+5. **A tare weaker than the band: "not calculated", with the reason** (owner, 2026-11-24).
+   - Your new branch in `firstCast` returns 0 ml when the tare's salt is at or below the band's lower edge and the broth's lower estimate is already inside the band.
+   - A real tare is about 10%-20% salt. A tare at 0.8% or less (Regular) or 1.5% or less (Strong) is almost always an input mistake on the tare page, and a 0 ml answer hides it.
+   - Go back to "not calculated" whenever the tare's salt is at or below the band's lower edge. Undo the matching change in `topUp` too.
+   - On the bowl screen, say why: the tare's salt is lower than the chosen strength, so check the salt % on the tare page. Today's `notCalculated` line only says to check the tare salinity and the bowl size.
+6. **No zero-wave first cast in a ramen bowl** (owner, 2026-11-24). The owner's words: 「理屈は合ってるけど、ラーメンの美学ではないよ。和食はこういうロジックを私は使うけどね」 ("The logic is right, but it is not the aesthetic of ramen. I use this logic for washoku.")
+   - This is the zero-wave first cast from item 22. When the broth's upper estimate already reaches the band's upper edge, the first cast is 0 ml and the screen says to pour the broth and taste first.
+   - Example: Regular, bowl 350 g, shoyu tare 16%, shellfish 1.4 kg/L (broth 0.10%-1.23%) gives 0 ml.
+   - "Pour the broth, taste, then season" is washoku logic. In a ramen bowl the tare always goes in.
+   - What the app does instead is not decided yet. The owner will say. Until then, keep the behavior as it is, and don't add tests or text that lock in a 0 ml first cast.
+   - The current line is also wrong on the facts: 「だしだけで塩分は足りています」 / "The broth already carries enough salt." The broth's lower estimate can be 0.1%, so the broth may be far from enough. Whatever replaces it must not say that.
+7. **A value below 2.0% is shown as "2.00%" without the warning** (brief 11 rule 13: the warning is 2.0% and above).
+   - Example: Strong, bowl 350 g, shoyu tare 16%, shellfish 1.0 kg/L (broth 0.10%-0.88%). The first cast is 22.5 ml and the upper estimate is 1.9978%.
+   - `toFixed(2)` shows "1.28%-2.00%", but the bowl doesn't glow green, because the value is under 2.0%. The screen contradicts itself.
+   - Fix: show both ends rounded down to 2 decimals, with a small margin for float error, so the shown range, the inside/outside note, and the warning always agree. Add this example as a test.
 
 ### 28. Oil (brief 7.6)
 Decided by the owner on 2026-11-23. Oil is required in every bowl, carries no salt, and is not part of the magic circle.
