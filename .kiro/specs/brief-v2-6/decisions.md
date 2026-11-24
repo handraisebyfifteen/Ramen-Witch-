@@ -86,3 +86,11 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Refined white sugar has no special extract effect. It remains sweet only, matching brief 6.5.
 - Mirin, honey, and other sweeteners that carry components count as extract too, so they also add an extract crest between the inner and outer rings.
 - The extract crests rotate faster than the inner ring: the owner said "twice or three times" its speed. Open before animation is built: whether all extract crests use one multiplier, or which ingredients use 2x (15 seconds/revolution) versus 3x (10 seconds/revolution), and whether they turn in the same clockwise direction.
+
+### Sweet-ring pattern and final extract speed (owner, 2026-11-24)
+- Extract crests rotate at 3x the inner sweet ring: inner ring 30 seconds/revolution, extract crests 10 seconds/revolution.
+- Sweetener icons are packed around the whole inner ring, connected visually like prayer beads (数珠).
+- One sweetener: its icon repeats around the whole ring. Example: white sugar uses only the white sugar-pot icon.
+- Two or more sweeteners: their icons and ingredient colors alternate in a repeating pattern, independent of amount. Example: white sugar + red mirin = white sugar pot, red rice ear, white sugar pot, red rice ear, all the way around.
+- The repeated bead count is decorative and never shows ingredient quantity, consistent with brief v3.0 section 6.4.
+- Rotation direction is still open unless the owner confirms that the extract crests follow the inner ring clockwise.
