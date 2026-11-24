@@ -75,3 +75,14 @@ See brief v3.0 6.4, "Proposals waiting for the owner's decision". These are the 
 - Vinegar makes the light stronger but is never part of "complete" (brief v3.0 6.3). The stronger light must not use green.
 - Sweetener icons must not rank sweeteners (brief v3.0 6.3: "The app does not rank them").
 - Green is used only for the bowl at 2.0% and above (brief v3.0 7.1). Nothing else on the circle uses green, including the outer ring.
+
+## Magic circle: sweetener icons and rotation (owner, 2026-11-24)
+These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons undecided" line for these three ingredients.
+
+- Mirin icon: an ear of rice (稲穂).
+- Honey icon: a bee.
+- White sugar icon: a sugar pot (砂糖壺; the owner's word was 「ポット」).
+- The sweetener icons sit in the inner sweet ring. The inner ring turns clockwise, slowly: one revolution every 30 seconds.
+- Refined white sugar has no special extract effect. It remains sweet only, matching brief 6.5.
+- Mirin, honey, and other sweeteners that carry components count as extract too, so they also add an extract crest between the inner and outer rings.
+- The extract crests rotate faster than the inner ring: the owner said "twice or three times" its speed. Open before animation is built: whether all extract crests use one multiplier, or which ingredients use 2x (15 seconds/revolution) versus 3x (10 seconds/revolution), and whether they turn in the same clockwise direction.
