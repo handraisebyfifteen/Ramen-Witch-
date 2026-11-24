@@ -6,6 +6,7 @@ import { update } from '../store/store';
 import { AppState, Settings } from '../store/types';
 import { Assist } from '../engine/timeline';
 import { UnitSystem } from './format';
+import { ALL_STRENGTHS, Strength } from '../data/strength';
 
 export function SettingsView({ t, state }: { t: Strings; state: AppState }) {
   const s = state.settings;
@@ -27,6 +28,11 @@ export function SettingsView({ t, state }: { t: Strings; state: AppState }) {
         <select value={s.region ?? ''} onChange={(e) => set({ region: e.target.value ? (e.target.value as Settings['region']) : null })}>
           <option value="">-</option>
           {Object.keys(REGIONS).map((r) => <option key={r} value={r}>{t.regions[r]}</option>)}
+        </select>
+      </label>
+      <label>{t.strength}
+        <select value={s.strength} onChange={(e) => set({ strength: e.target.value as Strength })}>
+          {ALL_STRENGTHS.map((x) => <option key={x} value={x}>{t.strengths[x]} ({t.strengthBands[x]})</option>)}
         </select>
       </label>
       <label>{t.assist}

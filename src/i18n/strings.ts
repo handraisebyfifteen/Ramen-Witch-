@@ -13,7 +13,7 @@ const en = {
   coverNote: 'Add water until the ingredients are just covered. The real amount is usually more than this.',
   fits: 'Fits the pot.', twoBatches: 'Too big for this pot. Make two batches.', largerPot: 'Too big for this pot. Use a larger pot.',
   pressureNote: 'Pressure cooker: never fill above the maker\'s maximum line. Never open the lid while it is under pressure.',
-  tip: 'Good soup means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup. Water plays a small part too: soft water suits kombu and bonito.',
+  tip: 'Good broth means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup.',
   soups: {
     chicken_chintan: 'Chicken, chintan (clear)', chicken_paitan: 'Chicken, paitan (creamy)', pork: 'Pork bones',
     katsuobushi: 'Katsuobushi', niboshi: 'Niboshi', kombu: 'Kombu', shellfish: 'Shellfish',
@@ -27,15 +27,15 @@ const en = {
   capped: 'The top-up was cut so the bowl stays under 1.2%.',
   checkTare: 'Levels 1 and 2 mean the tare is much weaker than its page says. Check the tare page.',
   oneChance: 'One taste, one top-up. No more casts after this.',
-  estimate: 'Estimated finished salinity', glowOk: 'Gold: in range (0.8%-1.2%).', glowOut: 'Green: out of range. Taste and judge.',
+  estimate: 'Estimated finished salinity', glowOk: 'Gold: the expected range is inside the chosen band.', glowOut: 'Green: the upper estimate is 2.0% or more. Taste and judge.',
   newBowl: 'New bowl (start again from the first cast)',
   bowlLocked: 'This bowl is locked: one taste, one top-up.',
   notCalculated: 'Not calculated. Check the tare salinity and the bowl size.',
   makerLine: 'Maker\'s maximum line (ml)',
   makerLineHint: 'Enter the line marked on your cooker. Without it, 66% of the capacity is used as a guess.',
   needVolume: 'Pot space needed (water + ingredients)',
-  levels: { 1: 'No salt', 2: 'Mineral', 3: 'Salty but thin', 4: 'Light', 5: 'Right' } as Record<number, string>,
-  bandHint: { 1: 'under 0.1%', 2: '0.1-0.2%', 3: '0.2-0.5%', 4: '0.5-0.8%', 5: '0.8-1.2%' } as Record<number, string>,
+  levels: { 1: 'No salt', 2: 'Mineral', 3: 'Salty but thin', 4: 'Light', 5: 'Right', 6: 'Firm salt', 7: 'Strong' } as Record<number, string>,
+  bandHint: { 1: 'under 0.1%', 2: '0.1-0.2%', 3: '0.2-0.5%', 4: '0.5-0.8%', 5: '0.8-1.2%', 6: '1.2-1.5%', 7: '1.5-2.0%' } as Record<number, string>,
 };
 
 const ja: typeof en = {
@@ -51,7 +51,7 @@ const ja: typeof en = {
   coverNote: '材料がちょうど浸かるまで水を足します。実際の量はこれより多くなるのがふつうです。',
   fits: '鍋に入ります。', twoBatches: 'この鍋には多すぎます。2回に分けてください。', largerPot: 'この鍋には多すぎます。もっと大きい鍋を使ってください。',
   pressureNote: '圧力鍋: メーカーの最大線を超えて入れないでください。圧力がかかったまま蓋を開けないでください。',
-  tip: 'いいスープとは、素材が出がらしになるまで全部引き出すこと。もっと濃くしたい？ 素材を増やそう——使うほどスープは濃くなる。水も少しだけ関係する：軟水は昆布と鰹節に合う。',
+  tip: 'いい出汁とは、素材が出がらしになるまで全部引き出すこと。もっと濃くしたい？ 素材を増やそう——使うほどスープは濃くなる。',
   soups: {
     chicken_chintan: '鶏、清湯', chicken_paitan: '鶏、白湯', pork: '豚骨',
     katsuobushi: 'かつお節', niboshi: '煮干し', kombu: '昆布', shellfish: '貝',
@@ -65,15 +65,15 @@ const ja: typeof en = {
   capped: '1.2%を超えないよう、追加量を減らしました。',
   checkTare: 'レベル1・2は、タレがページの数字よりかなり薄いということです。タレのページを確認してください。',
   oneChance: '味見は一度、追加も一度。これ以上は振りません。',
-  estimate: '仕上がり塩分の目安', glowOk: '金色: 範囲内 (0.8%〜1.2%)。', glowOut: '緑: 範囲外。味を見て判断してください。',
+  estimate: '仕上がり塩分の目安', glowOk: '金色: 予想範囲が選んだ帯に入っています。', glowOut: '緑: 上限の見込みが2.0%以上です。味を見て判断してください。',
   newBowl: '新しい丼(最初の一振りからやり直す)',
   bowlLocked: 'この丼は確定済みです。味見は一度、追加も一度。',
   notCalculated: '計算できません。タレの塩分と丼の量を確認してください。',
   makerLine: 'メーカーの最大線 (ml)',
   makerLineHint: '調理器に表示されている線の量を入力してください。未入力の間は、容量の66%を目安にします。',
   needVolume: '必要な鍋の容量(水+材料)',
-  levels: { 1: '無塩', 2: 'ミネラル感', 3: '塩は感じるけど薄い', 4: '薄味', 5: '適した' },
-  bandHint: { 1: '0.1%未満', 2: '0.1〜0.2%', 3: '0.2〜0.5%', 4: '0.5〜0.8%', 5: '0.8〜1.2%' },
+  levels: { 1: '無塩', 2: 'ミネラル感', 3: '塩は感じるけど薄い', 4: '薄味', 5: '適した', 6: '塩しっかり', 7: '濃いめ' },
+  bandHint: { 1: '0.1%未満', 2: '0.1〜0.2%', 3: '0.2〜0.5%', 4: '0.5〜0.8%', 5: '0.8〜1.2%', 6: '1.2〜1.5%', 7: '1.5〜2.0%' },
 };
 
 import { en2, ja2 } from './strings2';

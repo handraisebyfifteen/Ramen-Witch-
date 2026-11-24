@@ -104,7 +104,7 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
       const kg = typed ? typedG / 1000 : start * finishedL;
       return {
         finishedL, ingredient: { kind: 'bones', kg }, perL: kg / finishedL, typed,
-        waterL: startWaterL(kg), soupSalinity: soupSalinityRange({ kind: 'zero' }),
+        waterL: startWaterL(kg), soupSalinity: soupSalinityRange({ kind: 'land' }),
       };
     }
     case 'shellfish': {
@@ -130,7 +130,7 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
       const salinity =
         soup === 'katsuobushi' ? soupSalinityRange({ kind: 'katsuobushi', gPerL })
         : soup === 'niboshi' ? soupSalinityRange({ kind: 'niboshi', gPerL })
-        : soupSalinityRange({ kind: 'zero' });
+        : soupSalinityRange({ kind: 'kombu' });
       return {
         finishedL, perL: gPerL, typed,
         ingredient: { kind: 'dashi', g: gPerL * finishedL },

@@ -1,4 +1,5 @@
-import { FIRST_CAST_TARGET, PotType, POT_MAX_FILL, Richness } from '../data/constants';
+import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
+import { STRENGTH_BANDS } from '../data/strength';
 import { comboName } from '../engine/combo';
 import { expectedBrix, levelOf, suggestAfterThin } from '../engine/richness';
 import { clampBowlMl, planFromState } from '../store/planFromState';
@@ -27,6 +28,8 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
   const combo = planFromState(state);
   const finishedL = combo.finishedL;
   const hasKombu = plan.parts.some((p) => p.soup === 'kombu');
+  const hasInosinate = plan.parts.some((p) => ['chicken_chintan', 'chicken_paitan', 'pork', 'katsuobushi', 'niboshi'].includes(p.soup));
+  const noTareRoom = !hasInosinate && combo.soupSalinity.high >= STRENGTH_BANDS[settings.strength].high;
   const hasKatsuo = plan.parts.some((p) => p.soup === 'katsuobushi');
   const showRichness = plan.parts.some((p) => hasRichness(p.soup) || p.soup === 'shellfish');
   const onlyShellfishRich = !plan.parts.some((p) => hasRichness(p.soup));
@@ -132,8 +135,13 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         {combo.synergy === 'strong' && <p className="small">{t.synergyStrong}</p>}
         {combo.synergy === 'light' && <p className="small">{t.synergyLight}</p>}
         <p>{t.finished}: <b>{fmtVolumeL(finishedL, units)}</b></p>
-        {/* A note, not a cap and not a warning colour (review item 22). Placeholder wording. */}
-        {combo.soupSalinity.high >= FIRST_CAST_TARGET && <p className="small">{t.brothSalty(combo.soupSalinity.high.toFixed(2))}</p>}
+        {/* Owner decision 2026-11-24: plain guidance, never green and never "use less shellfish". */}
+        {noTareRoom && <div className="plain-note">
+          <p>{t.noTarePlan}</p>
+          <p className="small">{t.addInosinate}</p>
+          {!hasKombu && <p className="small">{t.addGlutamate}</p>}
+          <p className="small">{t.blendTip}</p>
+        </div>}
       </div>
 
       {combo.parts.map((part) => {

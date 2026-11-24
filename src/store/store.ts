@@ -12,6 +12,7 @@ export function defaultState(): AppState {
       region: null,
       assist: 'standard',
       theme: 'costume',
+      strength: 'regular',
     },
     plan: {
       parts: [{ soup: 'chicken_chintan', share: 1 }],
@@ -24,8 +25,8 @@ export function defaultState(): AppState {
       amountsG: {},
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
-    book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], overrides: {} },
-    bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null },
+    book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {} },
+    bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5 },
   };
 }
 

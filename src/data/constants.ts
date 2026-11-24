@@ -6,29 +6,13 @@ export const HALF_WAVE_ML = 2.5;
 
 export type TareType = 'shoyu' | 'shio' | 'miso';
 
-/** g/ml. OWNER REVIEW (brief 15, item 2): tare densities. */
+/** g/ml. OWNER REVIEW (brief v3.0 section 15: tare densities): tare densities. */
 export const TARE_DENSITY: Record<TareType, number> = { shoyu: 1.15, shio: 1.1, miso: 1.2 };
 export const SOUP_DENSITY = 1.0;
 
-/**
- * Fixed rule: finished salinity range (%).
- * OWNER REVIEW (brief 15, item 1): the upper limit 1.2% was kept when the lower edge moved to 0.8%.
- */
-export const SALINITY_MIN = 0.8;
-export const SALINITY_MAX = 1.2;
-export const FIRST_CAST_TARGET = 1.0;
-
-export type SaltLevel = 1 | 2 | 3 | 4 | 5;
-
-/** Salt scale. `lowerEdge` and `d` are used by the top-up formula. */
-export const SALT_SCALE: Record<SaltLevel, { en: string; ja: string; lowerEdge: number; d: number }> = {
-  1: { en: 'No salt', ja: '無塩', lowerEdge: 0, d: 0.8 },
-  2: { en: 'Mineral', ja: 'ミネラル感', lowerEdge: 0, d: 0.8 },
-  3: { en: 'Salty but thin', ja: '塩は感じるけど薄い', lowerEdge: 0.2, d: 0.6 },
-  4: { en: 'Light', ja: '薄味', lowerEdge: 0.5, d: 0.3 },
-  5: { en: 'Right', ja: '適した', lowerEdge: 0.8, d: 0 },
-};
-
+// Strength bands and the seven-level taste scale moved to data/strength.ts in brief v3.0.
+// Re-export the type so existing imports stay source-compatible during the v3 migration.
+export type { SaltLevel } from './strength';
 export type Witch = 'katsuobushi' | 'chicken' | 'pork' | 'kombu' | 'shellfish' | 'niboshi';
 
 /** Yield: finished soup volume / water used, for dashi ingredients. Owner review. */
@@ -41,7 +25,7 @@ export const DASHI_YIELD: Partial<Record<Witch, number>> = {
 
 export type Richness = 'light' | 'standard' | 'rich';
 
-/** kg of bones per 1 L of finished soup. OWNER REVIEW (brief 15, item 3): chicken paitan standard (0.8 kg/L) is a midpoint, not a measured value. */
+/** kg of bones per 1 L of finished soup. OWNER REVIEW (brief v3.0 section 15: chicken paitan standard): chicken paitan standard (0.8 kg/L) is a midpoint, not a measured value. */
 export const BONE_KG_PER_L = {
   chicken_chintan: { light: 0.71, standard: 0.71, rich: 0.71 },
   chicken_paitan: { light: 0.55, standard: 0.8, rich: 1.0 },

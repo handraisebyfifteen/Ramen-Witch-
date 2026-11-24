@@ -56,6 +56,10 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   return (
     <section>
       <h3>{t.soups[soup]}</h3>
+      <div className="card"><h3>{t.oil}</h3>
+        {(soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') && <p>{t.todayOil}</p>}
+        <p className="small">{t.otherOilMethods}</p>
+      </div>
       {plan.pot.type === 'pressure' && <p className="card" role="note">{t.pressureNote}</p>}
       <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
       <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
@@ -65,7 +69,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
           <p className="small">{t.stepOf(cook.index + 1, steps.length)}</p>
           {settings.assist === 'minimal' ? (
             <>
-              <p className="big">{step.params?.tempC ? `${step.params.tempC}°C ` : ''}{step.timerMin ? `${step.timerMin} ${t.minutes}` : ''}</p>
+              <p className="big">{step.params?.tempC && step.params.maxC ? t.minimalHeat(step.params.tempC, step.params.maxC) : step.params?.tempC ? `${step.params.tempC}°C ` : ''}{step.timerMin ? ` ${step.timerMin} ${t.minutes}` : ''}</p>
               {step.final && <Say witch={LEADER} t={t} costume={costume}>{t.leaderLine}</Say>}
             </>
           ) : (
@@ -138,6 +142,9 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
       id, date: localDate(), soup, richness: plan.richness, potName,
       plannedL, actualL: actualMl / 1000, waterL: waterMl / 1000, brix: brix ? +brix : null,
       waterType, hardness: hardness ? +hardness : null, tasteLevel: null, toppedUp: null,
+      strength: state.settings.strength,
+      expectedLow: null,
+      expectedHigh: null,
       body: body || null,
       usedPerL: actualMl > 0 && used > 0 ? used / (actualMl / 1000) : null,
     };

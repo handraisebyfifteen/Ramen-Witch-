@@ -31,7 +31,7 @@ const CHECKED = '2026-11-18';
 // regions, flagged with `rolledNeedsOwnerReview`.
 const m = (n: number) => n * 60;
 
-/** OWNER REVIEW (brief 15, item 6): the list of regions and their lines (brief 8.2). Checked 2026-11-18. */
+/** OWNER REVIEW (brief v3.0 section 15: list of regions): the list of regions and their lines (brief 8.2). Checked 2026-11-18. */
 export const REGIONS: Record<RegionId, RegionRule> = {
   JP: {
     rolledNeedsOwnerReview: true,

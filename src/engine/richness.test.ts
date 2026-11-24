@@ -72,10 +72,13 @@ describe('more ingredients make a richer soup (brief 16)', () => {
 
 describe('broth salinity follows the actual amount (brief 7.2)', () => {
   it('niboshi, katsuobushi, shellfish', () => {
+    expect(planBatchL('chicken_chintan', 'standard', 1).soupSalinity).toEqual({ low: 0, high: 0.1 });
+    expect(planBatchL('pork', 'standard', 1).soupSalinity).toEqual({ low: 0, high: 0.1 });
+    expect(planBatchL('kombu', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
     expect(planBatchL('niboshi', 'standard', 1, { amountG: 100 }).soupSalinity).toEqual({ low: expect.closeTo(0.4), high: expect.closeTo(0.4) });
-    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 80 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.2) });
-    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 20 }).soupSalinity).toEqual({ low: 0.1, high: 0.1 });
-    expect(planBatchL('katsuobushi', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.1 });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 80 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.4) });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 20 }).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
+    expect(planBatchL('katsuobushi', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
     expect(planBatchL('shellfish', 'standard', 1, { amountG: 1000 }).soupSalinity.high).toBeCloseTo(0.88);
     fc.assert(fc.property(fc.double({ min: 0, max: 1000, noNaN: true }), (g) => {
       const r = soupSalinityRange({ kind: 'katsuobushi', gPerL: g });
@@ -90,9 +93,9 @@ describe('broth salinity follows the actual amount (brief 7.2)', () => {
     s.plan.bowls = 1; s.plan.bowlMl = 350;
     s.plan.amountsG = { [soup]: g };
     const range = planFromState(s).soupSalinity;
-    const c = firstCast({ bowlG: B, tarePct: T, soupHighPct: range.high, tare: 'shoyu' });
+    const c = firstCast({ bowlG: B, tarePct: T, soupLowPct: range.low, soupHighPct: range.high, tare: 'shoyu', strength: 'regular' });
     if (!c.ok) return null;
-    const u = topUp({ bowlG: B, firstTareG: c.grams, tarePct: T, soupHighPct: range.high, level, tare: 'shoyu' });
+    const u = topUp({ bowlG: B, firstTareG: c.grams, tarePct: T, soupHighPct: range.high, level, tare: 'shoyu', strength: 'regular' });
     if (!u.ok) return null;
     return { high: range.high, first: c, top: u.cast, capped: u.capped };
   };
@@ -101,32 +104,28 @@ describe('broth salinity follows the actual amount (brief 7.2)', () => {
       fc.constantFrom('shellfish', 'niboshi', 'katsuobushi' as const),
       fc.double({ min: 1, max: 1e7, noNaN: true }), fc.double({ min: 1, max: 1e7, noNaN: true }),
       fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
-      fc.constantFrom<SaltLevel>(1, 2, 3, 4, 5),
+      fc.constantFrom<SaltLevel>(1, 2, 3, 4, 5, 6, 7),
       (soup, a, b, T, B, level) => {
         const [lo, hi] = a < b ? [a, b] : [b, a];
         const x = bowl(soup, lo, T, B, level);
         const y = bowl(soup, hi, T, B, level);
-        if (!x || !y) return false; // never "not calculated"
+        if (!y) return true; // saltier broth has no room and receives no tare instruction
+        if (!x) return false;
         if (y.first.ml > x.first.ml + 1e-9) return false;
         if (y.first.ml + y.top.ml > x.first.ml + x.top.ml + 1e-9) return false;
-        // The bowl never passes 1.2% at the broth's upper bound, unless the broth alone already does.
+        // The bowl never reaches 2.0% at the broth's upper bound, unless the broth alone already does.
         const fin = (r: NonNullable<typeof x>) => ((r.first.grams + r.top.grams) * T + (B - r.first.grams) * r.high) / (B + r.top.grams);
         for (const r of [x, y]) {
-          if (r.high <= 1.2 && fin(r) > 1.2 + 1e-9) return false;
-          if (r.high >= 1.2 && r.top.ml !== 0) return false;
+          if (r.high < 2 && fin(r) >= 2) return false;
+          if (r.high >= 2 && r.top.ml !== 0) return false;
         }
         return true;
       }), { numRuns: 500 });
   });
-  it('a broth at 1.0% or more gets zero waves for the first cast, and goes on to the taste check', () => {
-    for (const [soup, g] of [['shellfish', 1200], ['niboshi', 260], ['katsuobushi', 420]] as const) {
-      const r = bowl(soup, g * 0.35, 16, 350, 3);
-      expect(r?.high).toBeGreaterThanOrEqual(1.0);
-      expect(r?.first.ml).toBe(0);
+  it("a broth at the selected band's upper edge reports no room, never zero waves", () => {
+    for (const [soup, g] of [['shellfish', 1400], ['niboshi', 300], ['katsuobushi', 240]] as const) {
+      expect(bowl(soup, g * 0.35, 16, 350, 3)).toBeNull();
     }
-    const salty = bowl('shellfish', 2000 * 0.35, 16, 350, 1); // 1.76% broth
-    expect(salty?.top.ml).toBe(0);
-    expect(salty?.capped).toBe(true);
   });
   it('more niboshi on the plan gives a smaller first cast (example)', () => {
     expect(bowl('niboshi', 35, 16, 350, 5)!.first.ml).toBeLessThan(bowl('niboshi', 17.5, 16, 350, 5)!.first.ml);

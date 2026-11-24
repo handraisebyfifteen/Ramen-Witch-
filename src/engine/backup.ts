@@ -2,8 +2,10 @@
 // Nothing is sent anywhere. The region (location) is never written and never imported.
 // Import is all-or-nothing: the file is checked field by field, and a bad file changes nothing.
 import { POT_MAX_FILL } from '../data/constants';
-import { AppState, Book, ChashuPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
+import { AppState, Book, ChashuPage, OilPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
+import { validOilMl } from './oil';
 import { MIN_TARGET_C } from './chashu';
+import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
 
 export const BACKUP_APP = 'ramen-witch';
@@ -72,8 +74,11 @@ function soupPage(v: unknown): SoupPage {
 
 function session(v: unknown): Session {
   const o = obj(v);
-  const level = o.tasteLevel === null ? null : num(o.tasteLevel, 1, 5);
+  const level = o.tasteLevel === null ? null : num(o.tasteLevel, 1, 7);
   if (level !== null && !Number.isInteger(level)) bad();
+  const expectedLow = o.expectedLow === undefined || o.expectedLow === null ? null : num(o.expectedLow, 0, 100);
+  const expectedHigh = o.expectedHigh === undefined || o.expectedHigh === null ? null : num(o.expectedHigh, 0, 100);
+  if ((expectedLow === null) !== (expectedHigh === null) || (expectedLow !== null && expectedHigh !== null && expectedLow > expectedHigh)) bad();
   return {
     id: str(o.id, 64), date: str(o.date, 10), soup: oneOf(o.soup, SOUP_KEYS), richness: oneOf(o.richness, RICHNESS),
     potName: str(o.potName), plannedL: num(o.plannedL, 0, 1e4), actualL: num(o.actualL, 0, 1e4), waterL: num(o.waterL, 0, 1e4),
@@ -82,6 +87,9 @@ function session(v: unknown): Session {
     // Added with brief v2.6. Older backups do not have them.
     body: o.body === undefined || o.body === null ? null : oneOf(o.body, ['thin', 'right', 'heavy'] as const),
     usedPerL: o.usedPerL === undefined || o.usedPerL === null ? null : num(o.usedPerL, 0.000001, 1e6),
+    strength: o.strength === undefined ? undefined : oneOf(o.strength, ['regular', 'firm', 'strong'] as const),
+    expectedLow,
+    expectedHigh,
   };
 }
 
@@ -94,6 +102,16 @@ function tools(v: unknown): Tools {
       const p = obj(x);
       return { id: str(p.id, 64), name: str(p.name), type: oneOf(p.type, POT_TYPES), diameter: num(p.diameter, 1, 200), depth: num(p.depth, 1, 200) };
     })),
+  };
+}
+
+function oil(v: unknown): OilPage {
+  const o = obj(v);
+  const amountMl = o.amountMl;
+  if (!validOilMl(amountMl)) bad();
+  return {
+    id: str(o.id, 64), name: str(o.name), kind: oneOf(o.kind, ['animal', 'aroma'] as const),
+    method: oneOf(o.method, ['from-broth', 'render', 'render-75', 'infuse'] as const), amountMl: amountMl as number,
   };
 }
 
@@ -158,6 +176,7 @@ function settings(v: unknown): BackupData['settings'] {
   return {
     lang: oneOf(o.lang, ['ja', 'en'] as const), units: oneOf(o.units, ['metric', 'us'] as const),
     assist: oneOf(o.assist, ['full', 'standard', 'minimal'] as const), theme: oneOf(o.theme, ['costume', 'plain'] as const),
+    strength: o.strength === undefined ? DEFAULT_STRENGTH : oneOf(o.strength, ['regular', 'firm', 'strong'] as const),
   };
 }
 
@@ -177,6 +196,7 @@ export function parseBackup(text: string): BackupResult {
       sessions: uniqueIds(arr(b.sessions).map(session)),
       tools: tools(b.tools),
       chashu: uniqueIds(arr(b.chashu).map(chashu)),
+      oils: uniqueIds((b.oils === undefined ? [] : arr(b.oils)).map(oil)),
       overrides: overrides(b.overrides),
     };
     return { ok: true, data: { settings: settings(d.settings), plan: plan(d.plan), book } };

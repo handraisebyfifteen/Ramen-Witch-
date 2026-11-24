@@ -22,7 +22,7 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; of?: number; tempC?: number; min?: number };
+  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number };
   final?: boolean;
 }
 
@@ -47,7 +47,7 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
     case 'chicken_chintan':
       steps = [
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
-        { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC } },
+        { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC, maxC: M.chintan.maxC } },
         ...segments('hold', 'holdChintan', 'chicken', M.chintan.minutes / 60, 'topup'),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];

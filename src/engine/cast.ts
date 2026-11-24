@@ -1,107 +1,135 @@
-import {
-  FIRST_CAST_TARGET,
-  SALINITY_MAX,
-  SALT_SCALE,
-  SaltLevel,
-  TARE_DENSITY,
-  TareType,
-} from '../data/constants';
+import { STRENGTH_BANDS, Strength, TASTE_BANDS, SaltLevel, WARNING_SALINITY } from '../data/strength';
+import { TARE_DENSITY, TareType } from '../data/constants';
 import { floorToHalfWaveMl, mlToWaves, roundToHalfWaveMl } from './units';
+import { finishedSalinity, Range } from './salinity';
 
-export type NotCalculated = { ok: false; reason: 'not-calculated' };
-const NOT_CALCULATED: NotCalculated = { ok: false, reason: 'not-calculated' };
-
-export interface Cast {
-  grams: number;
-  ml: number;
-  waves: number;
-}
-
+export type NotCalculated = { ok: false; reason: 'not-calculated' | 'tare-too-weak' | 'no-room-for-tare' };
+const fail = (reason: NotCalculated['reason'] = 'not-calculated'): NotCalculated => ({ ok: false, reason });
+export interface Cast { grams: number; ml: number; waves: number }
 function castFromMl(ml: number, tare: TareType): Cast {
   return { ml, grams: ml * TARE_DENSITY[tare], waves: mlToWaves(ml) };
 }
+/** Largest half-wave amount strictly below a limit. */
+function floorStrictHalfWaveMl(limitMl: number): number {
+  if (!Number.isFinite(limitMl) || limitMl <= 0) return 0;
+  return Math.max(0, Math.ceil(limitMl / 2.5 - 1e-12) - 1) * 2.5;
+}
 
 export interface FirstCastInput {
-  bowlG: number; // tare + soup
+  bowlG: number; // tare + broth; oil excluded (brief 7.1)
   tarePct: number;
+  soupLowPct?: number; // internal legacy name: this is broth salinity
   soupHighPct: number;
   tare: TareType;
+  strength?: Strength;
 }
+export type FirstCastResult = ({ ok: true; exactGrams: number; expected: Range; insideBand: boolean } & Cast) | NotCalculated;
 
-export type FirstCastResult = ({ ok: true; exactGrams: number } & Cast) | NotCalculated;
+const amountFor = (target: number, bowlG: number, tarePct: number, brothPct: number) =>
+  (bowlG * (target - brothPct)) / (tarePct - brothPct);
 
 /**
- * The first-cast formula before rounding (brief 7.3 step 1). Zero when the broth's upper bound is already 1.0% or
- * more: a salty broth (a lot of shellfish, niboshi or katsuobushi) needs no first cast (review item 22).
+ * Plan tare so its displayed, half-wave amount keeps the expected range inside the chosen band when possible.
+ * The target before clamping is the center of the band at the average broth salinity. If the broth range is wider
+ * than the band, or no half-wave fits, the upper estimate is kept at the band's upper edge (brief 7.1).
  */
-function exactFirstGrams(bowlG: number, tarePct: number, soupHighPct: number): number {
-  if (soupHighPct >= FIRST_CAST_TARGET) return 0;
-  return (bowlG * (FIRST_CAST_TARGET - soupHighPct)) / (tarePct - soupHighPct);
-}
-
-/** First cast: aim at 1.0% with the soup at its upper bound; rounded down to half waves. */
 export function firstCast(i: FirstCastInput): FirstCastResult {
-  const { bowlG, tarePct, soupHighPct } = i;
-  if (![bowlG, tarePct, soupHighPct].every(Number.isFinite)) return NOT_CALCULATED;
-  if (bowlG <= 0 || soupHighPct < 0 || tarePct <= FIRST_CAST_TARGET) return NOT_CALCULATED;
-  const exactGrams = exactFirstGrams(bowlG, tarePct, soupHighPct);
-  const ml = floorToHalfWaveMl(exactGrams / TARE_DENSITY[i.tare]);
-  return { ok: true, exactGrams, ...castFromMl(ml, i.tare) };
+  const strength = i.strength ?? 'regular';
+  const band = STRENGTH_BANDS[strength];
+  const low = i.soupLowPct ?? 0;
+  const high = i.soupHighPct;
+  if (![i.bowlG, i.tarePct, low, high].every(Number.isFinite) || i.bowlG <= 0 || low < 0 || high < low) return fail();
+  // Owner decision 2026-11-24: a tare at or below the band lower edge is almost certainly a salt-entry mistake.
+  if (i.tarePct <= band.low) return fail('tare-too-weak');
+  const xMin = low >= band.low ? 0 : amountFor(band.low, i.bowlG, i.tarePct, low);
+  const safeHigh = band.highExclusive ? band.high - 1e-9 : band.high;
+  if (high >= safeHigh) return fail('no-room-for-tare');
+  const byBand = amountFor(safeHigh, i.bowlG, i.tarePct, high);
+  const density = TARE_DENSITY[i.tare];
+  // Tare is a seasoning completed by broth. Never plan more tare than the whole bowl (review of item 27).
+  const byBowlMl = floorStrictHalfWaveMl(i.bowlG / density);
+  const xMax = Math.min(Math.max(0, byBand), byBowlMl * density);
+  if (!Number.isFinite(xMin) || xMin >= i.bowlG || xMin > xMax + 1e-9) {
+    // A broad broth range may make xMin > xMax. In that documented case prioritize the upper edge rather than fail.
+    if (Number.isFinite(xMax) && xMax >= 0 && xMin > xMax) {
+      const cast = castFromMl(floorToHalfWaveMl(xMax / density), i.tare);
+      if (cast.ml <= 0) return fail('no-room-for-tare');
+      const brothG = i.bowlG - cast.grams;
+      const expected = { low: finishedSalinity(cast.grams, i.tarePct, brothG, low), high: finishedSalinity(cast.grams, i.tarePct, brothG, high) };
+      return { ok: true, exactGrams: xMax, expected, insideBand: false, ...cast };
+    }
+    return fail();
+  }
+  const avgBroth = (low + high) / 2;
+  const midpoint = (band.low + band.high) / 2;
+  const centered = avgBroth >= midpoint ? 0 : amountFor(midpoint, i.bowlG, i.tarePct, avgBroth);
+  const exactGrams = Math.max(0, Math.min(xMax, Math.max(xMin, centered)));
+
+  const minMl = Math.ceil((Math.max(0, xMin) / density) / 2.5 - 1e-9) * 2.5;
+  const maxMl = floorToHalfWaveMl(xMax / density);
+  const nearestMl = roundToHalfWaveMl(exactGrams / density);
+  const ml = minMl <= maxMl ? Math.min(maxMl, Math.max(minMl, nearestMl)) : maxMl;
+  if (ml <= 0) return fail('no-room-for-tare');
+  const cast = castFromMl(ml, i.tare);
+  const brothG = i.bowlG - cast.grams;
+  const expected = {
+    low: finishedSalinity(cast.grams, i.tarePct, brothG, low),
+    high: finishedSalinity(cast.grams, i.tarePct, brothG, high),
+  };
+  return { ok: true, exactGrams, expected, insideBand: expected.low >= band.low - 1e-9 && (band.highExclusive ? expected.high < band.high : expected.high <= band.high + 1e-9), ...cast };
 }
 
-/** Uncapped, unrounded top-up grams for a salt level (brief 7.3). Level 5 gives 0. */
-export function rawTopUpGrams(bowlG: number, tarePct: number, level: SaltLevel): { ok: true; grams: number } | NotCalculated {
-  if (![bowlG, tarePct].every(Number.isFinite) || bowlG <= 0) return NOT_CALCULATED;
-  if (level === 5) return { ok: true, grams: 0 };
-  const { lowerEdge, d } = SALT_SCALE[level];
-  const denom = tarePct - lowerEdge - d;
-  if (denom <= 1e-9) return NOT_CALCULATED;
+/** Brief 7.3: raise the chosen taste level's lower edge to the selected strength band's lower edge. */
+export function rawTopUpGrams(bowlG: number, tarePct: number, level: SaltLevel, strength: Strength = 'regular'):
+  { ok: true; grams: number } | NotCalculated {
+  if (![bowlG, tarePct].every(Number.isFinite) || bowlG <= 0) return fail();
+  const levelLow = TASTE_BANDS[level].low;
+  const bandLow = STRENGTH_BANDS[strength].low;
+  const d = bandLow - levelLow;
+  if (d <= 0) return { ok: true, grams: 0 };
+  const denom = tarePct - levelLow - d;
+  if (denom <= 1e-9) return fail();
   return { ok: true, grams: (bowlG * d) / denom };
 }
 
 export interface TopUpInput {
-  bowlG: number; // tare + soup after the first cast
+  bowlG: number; // tare + broth after the planned cast
   firstTareG: number;
   tarePct: number;
-  /** Upper bound of the soup's salinity. The cap holds at this bound. */
-  soupHighPct: number;
+  soupHighPct: number; // internal legacy name: broth upper salinity
   level: SaltLevel;
   tare: TareType;
+  strength?: Strength;
 }
-
 export type TopUpResult =
-  | {
-      ok: true;
-      /** Rounded to half waves and never past the cap. */
-      cast: Cast;
-      capped: boolean;
-      /** Levels 1 and 2 after a first cast: ask the user to check the tare page. */
-      checkTarePage: boolean;
-      /** The engine never offers another top-up after this one. */
-      secondTopUpAllowed: false;
-    }
+  | { ok: true; cast: Cast; capped: boolean; checkTarePage: boolean; secondTopUpAllowed: false }
   | NotCalculated;
 
 /**
- * The single top-up. ml = min(round to nearest half wave of the formula, the room left under the cap).
- * The cap keeps the finished salinity at or under 1.2% with the broth at its upper bound.
+ * One top-up, rounded to half waves. It is cut so the upper estimate stays strictly below 2.0% (brief 7.3).
+ * If the broth is already at 2.0% or more, the top-up is zero; the existing warning is not "fixed" or blocked.
  */
 export function topUp(i: TopUpInput): TopUpResult {
-  if (![i.bowlG, i.firstTareG, i.tarePct, i.soupHighPct].every(Number.isFinite)) return NOT_CALCULATED;
-  if (i.tarePct <= SALINITY_MAX || i.firstTareG < 0 || i.firstTareG > i.bowlG || i.soupHighPct < 0) return NOT_CALCULATED;
-  const raw = rawTopUpGrams(i.bowlG, i.tarePct, i.level);
-  if (!raw.ok) return NOT_CALCULATED;
-  const dens = TARE_DENSITY[i.tare];
-  const t1 = i.firstTareG;
-  // The cap limits the TOTAL tare in the bowl (first cast + top-up), with the broth at its upper bound.
-  // The broth weight is taken as if the first cast had its unrounded size (or the real one, if larger). That weight
-  // is never more than the real one, so the cap is never less safe. It also makes the allowed total depend only on
-  // the broth's salinity, so a saltier broth never gets more tare in total (review item 22).
-  const tRef = Math.max(t1, exactFirstGrams(i.bowlG, i.tarePct, i.soupHighPct));
-  const brothRefG = i.bowlG - tRef;
-  const maxTotalG = Math.max(0, (brothRefG * (SALINITY_MAX - i.soupHighPct)) / (i.tarePct - SALINITY_MAX));
-  const capMl = floorToHalfWaveMl(Math.max(0, floorToHalfWaveMl(maxTotalG / dens) - t1 / dens));
-  const wantedMl = roundToHalfWaveMl(raw.grams / dens);
+  const strength = i.strength ?? 'regular';
+  if (![i.bowlG, i.firstTareG, i.tarePct, i.soupHighPct].every(Number.isFinite)) return fail();
+  if (i.firstTareG < 0 || i.firstTareG > i.bowlG || i.soupHighPct < 0) return fail();
+  const raw = rawTopUpGrams(i.bowlG, i.tarePct, i.level, strength);
+  if (!raw.ok) return raw;
+  if (i.tarePct <= STRENGTH_BANDS[strength].low) return fail('tare-too-weak');
+  const density = TARE_DENSITY[i.tare];
+  const wantedMl = roundToHalfWaveMl(raw.grams / density);
+  let capMl = wantedMl;
+  if (i.soupHighPct >= WARNING_SALINITY) capMl = 0;
+  else if (i.tarePct > WARNING_SALINITY) {
+    // Use the largest planned first cast (a zero-salt broth) as a conservative reference broth weight. This makes
+    // the maximum TOTAL tare independent of first-cast rounding: when broth gets saltier, total tare never grows.
+    const maxFirst = firstCast({ bowlG: i.bowlG, tarePct: i.tarePct, soupLowPct: 0, soupHighPct: 0, tare: i.tare, strength });
+    const referenceFirstG = maxFirst.ok ? Math.max(i.firstTareG, maxFirst.grams) : i.firstTareG;
+    const referenceBrothG = i.bowlG - referenceFirstG;
+    const maxTotalG = Math.max(0, referenceBrothG * (WARNING_SALINITY - i.soupHighPct) / (i.tarePct - WARNING_SALINITY));
+    const maxTotalMl = floorStrictHalfWaveMl(maxTotalG / density); // strict: 2.0% itself is warning
+    capMl = floorToHalfWaveMl(Math.max(0, maxTotalMl - i.firstTareG / density));
+  }
   const ml = Math.min(wantedMl, capMl);
   return {
     ok: true,

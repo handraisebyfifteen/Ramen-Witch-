@@ -73,3 +73,13 @@ Commit 8a03dbb (item 25). The steering text matches brief v2.7 section 11 rules 
 Review of eacc3b1, Claude Code's fix for findings 1-2:
 
 4. The English health-word regex still allows common salt/body health claims such as "good for the heart" and "gentle on the heart". It catches bare "your heart" and selected phrases beginning with "heart", while correctly allowing the cooking phrase "the heart of a shio bowl". Add a health-context pattern for "the heart" without banning bare `heart` (`src/ui/guards.test.tsx:59-60`).
+
+## Round 8 (brief v3.0, review items 27-28)
+
+- [x] Review of Claude Code commit f6e16dd: the requested "good for / gentle on the heart" phrases are caught while cooking uses of "heart" remain allowed. No finding.
+- [x] 27. Strength bands, expected range, seven taste levels, strict 2.0% warning/top-up cap, v3 broth ranges, chintan 93°C maximum, v3 steering and tests. Spec: `.kiro/specs/brief-v3-0/`.
+- [x] Owner decisions 2026-11-24: weak tare has a named error; no zero-wave ramen instruction; no-room Plan guidance (inosinate, glutamate, 3:1 tip); shellfish + shoyu tip; displayed salinity rounds down to two decimals.
+- [x] 28. Required oil after tare/broth; waves guide; generic animal/aroma choices; today's-broth method only on chicken/pork day; all days show separate-render and 75°C methods; Oil pages, backup/export, no-salinity property.
+- [x] Independent review findings fixed: strict cap at exact half-wave boundaries; total tare monotonic at neighboring salinities; no negative broth/descending range; no displayed 2.00 below warning; exact 2.0 not inside Strong; old locked bowl uses its stored values and Regular; Minimal chintan shows 93°C maximum; imported oil is half-wave quantized; exact owner-review tag guards; steering rounding text.
+- [x] Browser check at 390 px: Strong selected, seven taste levels, tare→broth→oil order, oil guide, 2.0% warning and green state, no zero-wave instruction, shellfish-shoyu tip, range for the cook to decide, chicken-day oil method.
+- Not started: magic circle/summon, broad terminology rename, MSG setting, salt-label conversions/photo OCR, packet calculator.

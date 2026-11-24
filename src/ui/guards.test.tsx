@@ -101,14 +101,15 @@ describe('no health or nutrition claims (fixed rule 6)', () => {
   }
 });
 
-describe('owner review marks (brief 15)', () => {
-  const marks: [number, string, string][] = [
-    [1, 'src/data/constants.ts', constantsSrc], [2, 'src/data/constants.ts', constantsSrc], [3, 'src/data/constants.ts', constantsSrc],
-    [4, 'src/engine/salinity.ts', salinitySrc], [5, 'src/data/methods.ts', methodsSrc], [6, 'src/data/regions.ts', regionsSrc],
+describe('owner review marks (brief v3.0 section 15)', () => {
+  const marks: [string, string, string][] = [
+    ['tare densities', 'src/data/constants.ts', constantsSrc],
+    ['chicken paitan standard', 'src/data/constants.ts', constantsSrc],
+    ['broth salinity', 'src/engine/salinity.ts', salinitySrc],
+    ['method and time table', 'src/data/methods.ts', methodsSrc],
+    ['list of regions', 'src/data/regions.ts', regionsSrc],
   ];
-  for (const [n, file, src] of marks) {
-    it(`item ${n} is tagged in ${file}`, () => {
-      expect(src).toContain(`OWNER REVIEW (brief 15, item ${n})`);
-    });
+  for (const [name, file, src] of marks) {
+    it(`${name} is tagged in ${file}`, () => expect(src).toContain(`OWNER REVIEW (brief v3.0 section 15: ${name})`));
   }
 });

@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react';
-import { SaltLevel, SALINITY_MAX, SALINITY_MIN, TareType } from '../data/constants';
+import { TareType } from '../data/constants';
+import { OilKind, OilMethod, OIL_CHOICES } from '../data/oils';
+import { oilGuide, parseOilWaves } from '../engine/oil';
+import { NumberField } from './NumberField';
+import { ALL_SALT_LEVELS, ALL_STRENGTHS, salinityDisplayState, SaltLevel, Strength } from '../data/strength';
 import { firstCast, topUp } from '../engine/cast';
 import { planFromState } from '../store/planFromState';
 import { tarePageSalinity } from '../engine/exportText';
-import { checkRange, finishedSalinity } from '../engine/salinity';
+import { finishedSalinity } from '../engine/salinity';
 import { Strings } from '../i18n/strings';
 import { newBowl, pickLevel, setBowlInputs } from '../store/bowl';
 import { update } from '../store/store';
 import { AppState, BowlSnapshot } from '../store/types';
 import { LEADER, Say } from './art';
-import { fmtVolumeMl, fmtWaves } from './format';
+import { fmtSalinity, fmtVolumeMl, fmtWaves } from './format';
 
 const DEFAULT_TARE_PCT: Record<TareType, number> = { shoyu: 16, shio: 18, miso: 12 };
 export const BOWL_MIN_G = 250;
@@ -28,6 +32,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const livePct = page ? tarePageSalinity(page) : b.tarePct;
   const liveBowl = Math.min(BOWL_MAX_G, Math.max(BOWL_MIN_G, b.bowlG));
 
+  const hasShellfish = plan.parts.some((p) => p.soup === 'shellfish');
   const liveRange = useMemo(() => planFromState(state).soupSalinity, [state]);
 
   // While locked, everything shown comes from the snapshot taken when the level was picked.
@@ -36,21 +41,31 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const tarePct = snap ? snap.tarePct : livePct;
   const bowlG = snap ? snap.bowlG : liveBowl;
   const range = snap ? { low: snap.soupLow, high: snap.soupHigh } : liveRange;
-
-  const cast = useMemo(() => firstCast({ bowlG, tarePct, soupHighPct: range.high, tare: tareType }), [bowlG, tarePct, range.high, tareType]);
+  const strength: Strength = snap ? (snap.strength ?? 'regular') : settings.strength;
+  const cast = useMemo(
+    () => firstCast({ bowlG, tarePct, soupLowPct: range.low, soupHighPct: range.high, tare: tareType, strength }),
+    [bowlG, tarePct, range.low, range.high, tareType, strength],
+  );
   const castMl = snap ? snap.castMl : cast.ok ? cast.ml : 0;
   const castG = snap ? snap.castG : cast.ok ? cast.grams : 0;
   const topG = snap ? snap.topG : 0;
   const topMl = snap ? snap.topMl : 0;
+  const firstExpected = snap && snap.expectedLow !== undefined && snap.expectedHigh !== undefined
+    ? { low: snap.expectedLow, high: snap.expectedHigh }
+    : {
+        low: finishedSalinity(castG, tarePct, bowlG - castG, range.low),
+        high: finishedSalinity(castG, tarePct, bowlG - castG, range.high),
+      };
 
   const pick = (level: SaltLevel) => {
     if (!cast.ok) return;
-    const top = topUp({ bowlG, firstTareG: cast.grams, tarePct, soupHighPct: range.high, level, tare: tareType });
+    const top = topUp({ bowlG, firstTareG: cast.grams, tarePct, soupHighPct: range.high, level, tare: tareType, strength });
     const snapshot: BowlSnapshot = {
       tareType, tarePct, bowlG, castMl: cast.ml, castG: cast.grams,
       topOk: top.ok, topMl: top.ok ? top.cast.ml : 0, topG: top.ok ? top.cast.grams : 0,
       capped: top.ok ? top.capped : false, checkTarePage: top.ok ? top.checkTarePage : false,
-      soupLow: range.low, soupHigh: range.high,
+      soupLow: range.low, soupHigh: range.high, strength,
+      expectedLow: cast.expected.low, expectedHigh: cast.expected.high,
     };
     update((s) => pickLevel(s, level, snapshot));
   };
@@ -58,11 +73,16 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const soupG = bowlG - castG;
   const estLow = finishedSalinity(castG + topG, tarePct, soupG, range.low);
   const estHigh = finishedSalinity(castG + topG, tarePct, soupG, range.high);
-  const mid = (estLow + estHigh) / 2;
-  const inRange = checkRange(estLow) === 'in' && checkRange(estHigh) === 'in';
+  const display = salinityDisplayState(estLow, estHigh, strength);
+  const inRange = display === 'inside';
+  const warning = display === 'warning';
+  const oilPage = b.oilId ? book.oils.find((x) => x.id === b.oilId) ?? null : null;
+  const oilMl = oilPage?.amountMl ?? b.oilMl;
+  const oil = oilGuide(castMl);
   const staff = book.tools.staffMl;
   const staffText = (ml: number) => (staff ? ` / ${t.perStaff((ml / staff).toFixed(2))}` : '');
   const calculated = locked ? true : cast.ok;
+  const castError = cast.ok ? null : cast.reason;
 
   const saveToSession = () => {
     if (!snap || b.level === null) return;
@@ -70,7 +90,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
       ...s,
       book: {
         ...s.book,
-        sessions: s.book.sessions.map((x, i) => (i === 0 ? { ...x, tasteLevel: b.level, toppedUp: snap.topG > 0 } : x)),
+        sessions: s.book.sessions.map((x, i) => (i === 0 ? { ...x, strength, expectedLow: estLow, expectedHigh: estHigh, tasteLevel: b.level, toppedUp: snap.topG > 0 } : x)),
       },
     }));
     setSaved(true);
@@ -96,24 +116,41 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
       )}
       {page && <p className="small">{t.wandPower}: {tarePct.toFixed(2)}%</p>}
       <p className="small">{t.soup}: {plan.parts.map((p) => t.soups[p.soup]).join(' + ')}</p>
+      {hasShellfish && tareType === 'shoyu' && <Say witch="shellfish" t={t} costume={costume}>{t.shellfishShoyuTip}</Say>}
       <label>{t.bowlSize}<input disabled={locked} type="number" min={BOWL_MIN_G} max={BOWL_MAX_G} step={10} value={b.bowlG} onChange={(e) => set({ bowlG: +e.target.value })} /></label>
+      <label>{t.strength}
+        <select disabled={locked} value={strength} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, strength: e.target.value as Strength } }))}>
+          {ALL_STRENGTHS.map((x) => <option key={x} value={x}>{t.strengths[x]} ({t.strengthBands[x]})</option>)}
+        </select>
+      </label>
 
-      {!calculated ? <p className="card">{t.notCalculated}</p> : (
+      {!calculated ? (
+        <div className={`card ${castError === 'no-room-for-tare' && range.high >= 2 ? 'salinity-warning' : ''}`}>
+          {castError === 'no-room-for-tare' ? <>
+            <p>{t.noTareRoom(fmtSalinity(range.low), fmtSalinity(range.high), t.strengths[strength], t.strengthBands[strength])}</p>
+            {range.high >= 2 && <><p>{t.warningTwo}</p><Say witch="niboshi" t={t} costume={costume}>{t.niboshiWarning}</Say></>}
+          </> : castError === 'tare-too-weak' ? <p>{t.tareTooWeak}</p> : <p>{t.notCalculated}</p>}
+        </div>
+      ) : (
         <>
-          <div className={`bowl ${!locked ? '' : inRange ? 'gold' : 'poison'}`}>
+          <div className={`bowl ${warning ? 'poison' : inRange ? 'gold' : ''}`}>
             <div className="circle" />
           </div>
           <div className="card">
+            <h3>{t.strength}: {t.strengths[strength]} ({t.strengthBands[strength]})</h3>
+            <p>{t.expectedRange(fmtSalinity(firstExpected.low), fmtSalinity(firstExpected.high), t.strengths[strength])}</p>
+            <p className="small">{salinityDisplayState(firstExpected.low, firstExpected.high, strength) === 'inside' ? t.rangeInside : t.rangeNotInside}</p>
+            {firstExpected.high >= 2 && <><p>{t.warningTwo}</p><Say witch="niboshi" t={t} costume={costume}>{t.niboshiWarning}</Say></>}
             <h3>{t.firstCast}</h3>
             <p className="big">{t.wavesOf(fmtWaves(castMl), t[tareType])}</p>
             <p className="small">{fmtVolumeMl(castMl, units)} / {castG.toFixed(1)} g{staffText(castMl)}</p>
-            {castMl === 0 && <Say witch={LEADER} t={t} costume={costume}>{t.firstCastZero}</Say>}
             <Say witch={LEADER} t={t} costume={costume}>{t.order}</Say>
           </div>
 
+          <OilStep t={t} state={state} locked={locked} tareMl={castMl} oilMl={oilMl} guide={oil} set={set} />
           <h3>{t.tasteOnce}</h3>
           <div className="levels">
-            {([1, 2, 3, 4, 5] as SaltLevel[]).map((l) => (
+            {ALL_SALT_LEVELS.map((l) => (
               <button key={l} disabled={locked} className={b.level === l ? 'on' : ''} onClick={() => pick(l)}>
                 {l}. {t.levels[l]}<br /><small>{t.bandHint[l]}</small>
               </button>
@@ -131,13 +168,12 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
                       <p className="small">{fmtVolumeMl(topMl, units)} / {topG.toFixed(1)} g{staffText(topMl)}</p>
                     </>
                   ) : <p>{t.noTopUp}</p>}
-                  {snap.capped && <p>{t.capped}</p>}
+                  {snap.capped && <p>{t.cappedTwo}</p>}
                   {snap.checkTarePage && <p>{t.checkTare}</p>}
-                  {b.level === 5 && <Say witch={LEADER} t={t} costume={costume}>{t.saltNotRichness}</Say>}
+                  {b.level !== null && b.level >= (strength === 'regular' ? 5 : strength === 'firm' ? 6 : 7) && <Say witch={LEADER} t={t} costume={costume}>{t.saltNotRichness}</Say>}
                   <Say witch={LEADER} t={t} costume={costume}>{t.oneChance}</Say>
-                  <p className="small">
-                    {t.estimate}: {mid.toFixed(2)}% ({SALINITY_MIN}-{SALINITY_MAX}%). {inRange ? t.glowOk : t.glowOut}
-                  </p>
+                  <p className="small">{t.expectedRange(fmtSalinity(estLow), fmtSalinity(estHigh), t.strengths[strength])}</p>
+                  {warning ? <><p>{t.warningTwo}</p><Say witch="niboshi" t={t} costume={costume}>{t.niboshiWarning}</Say></> : <p className="small">{inRange ? t.rangeInside : t.salinityNeutral}</p>}
                   {book.sessions.length > 0 && (
                     <button disabled={saved} onClick={saveToSession}>{saved ? t.saved : t.saveToSession}</button>
                   )}
@@ -150,5 +186,46 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
         </>
       )}
     </section>
+  );
+}
+
+function OilStep({ t, state, locked, oilMl, guide, set }: {
+  t: Strings; state: AppState; locked: boolean; tareMl: number; oilMl: number; guide: ReturnType<typeof oilGuide>;
+  set: (p: Parameters<typeof setBowlInputs>[1]) => void;
+}) {
+  const b = state.bowl;
+  const page = b.oilId ? state.book.oils.find((x) => x.id === b.oilId) ?? null : null;
+  const kind = page?.kind ?? b.oilKind;
+  const canTakeToday = state.plan.parts.some((p) => p.soup === 'chicken_chintan' || p.soup === 'chicken_paitan' || p.soup === 'pork');
+  const method = page?.method ?? (b.oilMethod === 'from-broth' && !canTakeToday ? 'render' : b.oilMethod);
+  const methods: OilMethod[] = canTakeToday ? ['from-broth', 'render', 'render-75', 'infuse'] : ['render', 'render-75', 'infuse'];
+  return (
+    <div className="card oil-step">
+      <h3>{t.oil}</h3>
+      <p className="small">{t.oilRequired}</p>
+      <label>{t.oilPages}
+        <select disabled={locked} value={b.oilId ?? ''} onChange={(e) => set({ oilId: e.target.value || null })}>
+          <option value="">{t.manual}</option>
+          {state.book.oils.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      </label>
+      {!page && <>
+        <label>{t.oilKind}<select disabled={locked} value={kind} onChange={(e) => { const kind = e.target.value as OilKind; const first = OIL_CHOICES.find((x) => x.kind === kind)!; set({ oilKind: kind, oilName: first.id, oilMethod: first.method }); }}>
+          {(['animal', 'aroma'] as const).map((x) => <option key={x} value={x}>{t.oilKinds[x]}</option>)}
+        </select></label>
+        <label>{t.name}<select disabled={locked} value={b.oilName} onChange={(e) => {
+          const choice = OIL_CHOICES.find((x) => x.id === e.target.value);
+          set({ oilName: e.target.value, oilKind: choice?.kind ?? b.oilKind, oilMethod: choice?.method ?? b.oilMethod });
+        }}>{OIL_CHOICES.filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{t.oilChoices[x.id]}</option>)}</select></label>
+        <label>{t.oilMethod}<select disabled={locked} value={method} onChange={(e) => set({ oilMethod: e.target.value as OilMethod })}>
+          {methods.map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
+      </>}
+      <label>{t.oilAmount} ({t.waves})
+        <NumberField disabled={locked || !!page} value={String(oilMl / 5)} parse={parseOilWaves} onCommit={(ml) => set({ oilMl: ml })} invalidHint={t.amountInvalid} />
+      </label>
+      <p className="big">{oilMl / 5} {t.waves} <span className="small">({oilMl} ml)</span></p>
+      <p className="small">{t.oilGuide(String(guide.minWaves), String(guide.maxWaves))}</p>
+      <p>{t.oilOrder}</p>
+    </div>
   );
 }
