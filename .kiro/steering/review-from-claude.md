@@ -106,8 +106,23 @@ These came after the review above. Findings 1-4 are still open: on your latest u
    - This is the zero-wave first cast from item 22. When the broth's upper estimate already reaches the band's upper edge, the first cast is 0 ml and the screen says to pour the broth and taste first.
    - Example: Regular, bowl 350 g, shoyu tare 16%, shellfish 1.4 kg/L (broth 0.10%-1.23%) gives 0 ml.
    - "Pour the broth, taste, then season" is washoku logic. In a ramen bowl the tare always goes in.
-   - What the app does instead is not decided yet. The owner will say. Until then, keep the behavior as it is, and don't add tests or text that lock in a 0 ml first cast.
    - The current line is also wrong on the facts: 「だしだけで塩分は足りています」 / "The broth already carries enough salt." The broth's lower estimate can be 0.1%, so the broth may be far from enough. Whatever replaces it must not say that.
+   - The owner's reasoning: in practice this happens with a broth made only from shellfish. Shellfish is salty, and its umami is succinate only. A finished ramen needs inosinate and glutamate, so a shellfish-only bowl is not complete anyway. Mixing in other broths also lowers the broth's salt, which leaves room for the tare. Example: shellfish 1.4 kg/L (0.10%-1.23%) mixed 1 : 3 with chicken broth gives 0.03%-0.38%.
+
+   What to build (owner, 2026-11-24). The wording of all new lines is a placeholder for the owner:
+   - **a. Plan screen.** This applies when the broth has no inosinate witch (chicken, pork, katsuobushi, niboshi) and its upper salinity is at or above the chosen band's upper edge. Today that is shellfish alone, or shellfish with kombu.
+     - Show a plain note, not green: this broth leaves no room for tare in the chosen band.
+     - Recommend what is missing: a broth with inosinate (chicken, pork, katsuobushi, niboshi), and glutamate from kombu or MSG if the broth has no kombu. The owner wants people to use MSG.
+     - Show the brief 5 tip: animal broth to seafood broth, 3 : 1 by volume.
+     - Never suggest fewer shellfish (brief 7.4: the app never suggests token amounts of dashi ingredients).
+     - When the MSG setting is built later (not yet, see below), leave MSG out of this note for users who chose not to use it.
+   - **b. Bowl screen, shellfish with shoyu tare.** When the broth includes shellfish and the tare is shoyu, the shellfish witch adds one line. Example: 「醤油は貝の繊細さを消しやすい。貝には塩ダレが合う。」 / "Soy sauce easily covers the delicate taste of shellfish. Shio tare suits it."
+     - It is a tip only. The owner: shoyu with shellfish "isn't impossible". Never block or change the choice; the app never calls an ingredient wrong (brief 6.5).
+   - **c. Bowl screen, when the broth alone leaves no room.** For now, show the salinity and let the cook decide. The owner: 「とりあえず塩分だけは見て、そこで考える」 ("For now, at least show the salinity, and think from there").
+     - Show the broth's own range next to the chosen band. Example: "Broth alone: 0.10%-1.23%. Regular: 0.8%-1.2%." Say that this band leaves no room for tare.
+     - Don't show "0 waves" as an instruction, and drop the 「だしを注いで、まず味見を」 / "Pour the broth and taste first" line.
+     - Keep the rest of the bowl screen as it is. The owner will decide more after seeing it.
+   - Tests: the note in (a) appears only under its condition. The line in (b) appears only for shellfish with shoyu tare. In case (c), no bowl screen shows "0 waves" or the old zero-cast line. Run the health-word test on the new strings.
 7. **A value below 2.0% is shown as "2.00%" without the warning** (brief 11 rule 13: the warning is 2.0% and above).
    - Example: Strong, bowl 350 g, shoyu tare 16%, shellfish 1.0 kg/L (broth 0.10%-0.88%). The first cast is 22.5 ml and the upper estimate is 1.9978%.
    - `toFixed(2)` shows "1.28%-2.00%", but the bowl doesn't glow green, because the value is under 2.0%. The screen contradicts itself.
