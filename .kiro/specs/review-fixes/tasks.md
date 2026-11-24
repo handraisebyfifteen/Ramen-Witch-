@@ -83,3 +83,6 @@ Review of eacc3b1, Claude Code's fix for findings 1-2:
 - [x] Independent review findings fixed: strict cap at exact half-wave boundaries; total tare monotonic at neighboring salinities; no negative broth/descending range; no displayed 2.00 below warning; exact 2.0 not inside Strong; old locked bowl uses its stored values and Regular; Minimal chintan shows 93°C maximum; imported oil is half-wave quantized; exact owner-review tag guards; steering rounding text.
 - [x] Browser check at 390 px: Strong selected, seven taste levels, tare→broth→oil order, oil guide, 2.0% warning and green state, no zero-wave instruction, shellfish-shoyu tip, range for the cook to decide, chicken-day oil method.
 - Not started: magic circle/summon, broad terminology rename, MSG setting, salt-label conversions/photo OCR, packet calculator.
+
+## Round 9
+- [x] 29. Removed the unused `brothSalty` strings (en/ja) that still described the superseded zero-wave/washoku flow. The rendered weak-tare reason is already covered by `ui/strength.test.tsx`.

@@ -111,7 +111,6 @@ const en2 = {
   useSuggestion: 'Use this amount',
   bodyNote: 'Body', bodyNames: { thin: 'Too thin', right: 'Just right', heavy: 'Too heavy' } as Record<string, string>,
   thinNext: 'Too thin: next time, put in more ingredients per liter. Do not add more tare.',
-  brothSalty: (pct: string) => `With this amount the broth itself may reach about ${pct}% salt. The first cast will be small or zero waves; taste first.`,
   saltNotRichness: 'Salt is right. If it still tastes thin, put in more ingredients next time, not more tare.',
   // Plan / combo
   comboNames: { solo: 'Solo Brew', double: 'Double Brew', coven: 'Coven Brew' } as Record<string, string>,
@@ -254,7 +253,6 @@ const ja2: typeof en2 = {
   useSuggestion: 'この分量にする',
   bodyNote: 'コク', bodyNames: { thin: '薄すぎ', right: 'ちょうどいい', heavy: '重すぎ' },
   thinNext: '薄すぎ: 次回は1Lあたりの素材を増やしてください。タレは増やしません。',
-  brothSalty: (pct) => `この分量だと、だしだけで塩分が約${pct}%になることがあります。最初の一振りは少なめか0振りになります。まず味見を。`,
   saltNotRichness: '塩はちょうどいい。それでも薄く感じたら、次は素材を増やして。タレは増やさない。',
   comboNames: { solo: 'ソロ・ブリュー', double: 'ダブル・ブリュー', coven: 'コヴン・ブリュー' },
   synergyStrong: '強い組み合わせ: 昆布(グルタミン酸)と他の魔女で、うま味の相乗効果が出ます。',
