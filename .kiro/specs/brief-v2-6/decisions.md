@@ -104,3 +104,8 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - At 10 s: one full whiteout, then an original rare-reveal effect in gold and white (radial light, one shock ring, particles), and the bowl pops onto the circle.
 - No repeated flashing. Green is never used for the summon; it stays reserved for the 2.0% salinity warning.
 - The extract layer keeps its 3x ratio to the sweet ring throughout. At the final global 10x stage, the sweet ring turns once per 3 seconds and extract crests once per 1 second.
+
+### Summon glare (owner feedback, 2026-11-24)
+- The first whiteout prototype was too harsh. Do not use an opaque pure-white full-screen flash.
+- Keep one soft reveal veil: warm off-white and pale gold (with the night purple still visible), lower opacity, and slower fade in/out to reduce the abrupt brightness change.
+- Prototype value for review: maximum overlay opacity 58%, 1.2-second ease-in/out. These are visual starting values, not product constants; the owner can lower them again after seeing the final screen.
