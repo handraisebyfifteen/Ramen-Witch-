@@ -8,9 +8,9 @@ Claude Code is reviewing this workspace for the owner while you build. If an ite
 
 Don't edit this file. Claude Code updates it as items are fixed and adds new items as it reviews your next changes.
 
-Status as of 2026-11-24 (twelfth update, Claude Code). The owner's brief v3.0 is now in `docs/brief/`. Items 27-28 are open (below); item 27 has review findings 1-7. Items 0-26 are fixed and checked. Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
+Status as of 2026-11-24 (thirteenth update, Claude Code). The owner's brief v3.0 is now in `docs/brief/`. Items 0-28 are fixed and checked. Item 29 is a small cleanup (below). Keep working and committing on `review-fixes`, and never push `main`; the owner decides when to merge and deploy.
 
-The owner's brief is in the repo: `docs/brief/ramen-witch-brief.md` (v3.0 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). Where a spec and the brief disagree, the brief wins. Owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief, except where v3.0 replaces them (listed under item 27). The top-up cap at the broth's upper bound still stands; v3.0 is written that way.
+The owner's brief is in the repo: `docs/brief/ramen-witch-brief.md` (v3.0 since 2026-11-23, the source of truth) and `docs/brief/ramen-witch-brief-ja.md` (Japanese, for the owner only). Where a spec and the brief disagree, the brief wins. Owner decisions recorded in this file or in `.kiro/specs/brief-v2-6/decisions.md` win over the brief, except where v3.0 replaces them (marked "superseded" in `decisions.md`). The top-up cap at the broth's upper bound still stands; v3.0 is written that way.
 
 What v3.0 changes from v2.7 (the owner rewrote the tare chapter and the salt rules on 2026-11-22 and 2026-11-23; everything said about the magic circle before that was a provisional proposal):
 - Section 1: tare is a seasoning, not a food. Broth salt: land animals under 0.1%, seafood from 0.1%-0.2%. Oil is required in every bowl.
@@ -20,7 +20,7 @@ What v3.0 changes from v2.7 (the owner rewrote the tare chapter and the salt rul
 - Section 11: new fixed rules 2, 13, 14 (bands, the only warning is 2.0% and above, upright pentagram). Section 15 lists all decisions.
 
 ## Fixed and checked
-Items 0-26 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
+Items 0-28 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
 - the top-up cap stays at the soup's upper bound;
 - rolled chashu uses the highest-temperature line of the region's own table.
 
@@ -65,79 +65,45 @@ Item 25, steering to brief v2.7 (Claude Code, 8a03dbb). You reviewed it in `task
 
 Item 26, salt % from 0 to 100: on the tare page (`parseSaltPct`), and the braising liquid refuses to save and names every bad line.
 
+Items 27 and 28, brief v3.0 calculation and oil (ca8d277). Claude Code checked them on 2026-11-24. tsc, 200 tests, build, and check:dist pass.
+- Findings 1-7 from the review are all fixed:
+  - the top-up stays strictly below 2.0%;
+  - the most tare allowed in total now depends only on the broth;
+  - the owner-review test checks the exact tag;
+  - `product.md` describes the rounding as it is now;
+  - a weak tare gives "not calculated" with its reason;
+  - there is no zero-wave first cast;
+  - salinity is shown rounded down, so 1.9978% shows as 1.99%.
+- Claude Code's scans:
+  - 239,400 neighbouring pairs of broth upper bounds;
+  - 200,000 random inputs (shoyu, shio, miso; all strengths and levels; bowl 200-500 g; tare 2.1%-30%).
+  - Nothing failed. The first cast is never 0 and never above the band, no app top-up reaches 2.0%, and a saltier broth never gets a larger first cast or more tare in total.
+- Owner decisions from 2026-11-24 are built as asked:
+  - the plan screen note for a broth without inosinate (inosinate, then kombu or MSG, then the 3 : 1 tip; never "fewer shellfish");
+  - the shellfish witch's tip for shellfish with shoyu tare;
+  - the broth's own range when there is no room for tare.
+  - All wording is still a placeholder for the owner.
+- Oil (brief 7.6):
+  - a required oil step after the tare and the broth, with the guide from 1 wave to about half the tare;
+  - generic names;
+  - "from today's broth" only on a chicken or pork day;
+  - oil pages in the Recipe Book, in backups, and in exports;
+  - oil never changes salinity.
+- Old 5-level sessions keep their meaning: levels 1-5 have the same lower edges in the 7-level scale.
+- Your review of f6e16dd: no finding.
+
+Owner decisions from 2026-11-24. They stay in force; build on them:
+- In a ramen bowl the tare always goes in. The owner on a zero-wave first cast: 「理屈は合ってるけど、ラーメンの美学ではないよ。和食はこういうロジックを私は使うけどね」 ("The logic is right, but it is not the aesthetic of ramen. I use this logic for washoku."). Never plan "pour the broth, taste, then season".
+- A finished ramen needs inosinate and glutamate. A shellfish-only broth is salty and has succinate only, so it is not complete. The answer is to mix in other broths, never fewer shellfish. The owner wants people to use MSG.
+- Shellfish suits shio tare; soy sauce covers its delicate taste. Shoyu with shellfish "isn't impossible", so this is a tip only.
+- When the broth alone leaves no room for tare, the app only shows the salinity for now: 「とりあえず塩分だけは見て、そこで考える」. The owner will decide more after seeing it.
+- A tare at or below the band's lower edge is "not calculated", with the reason (almost always an input mistake).
+
 ## Open
 
-### 27. Bring the calculation and the steering file to brief v3.0
-The owner approved this rework on 2026-11-23. Quote brief v3.0 for every number.
-- `product.md`: brief version 3.0. Replace fixed rule 2 with brief 11 rules 2 and 13 (strength bands; the only warning is 2.0% and above, in green; green is used for nothing else). Add rule 14 (pentagram always upright, the forms listed in brief 6.4 are never used) and rule 15 (label photo values confirmed). Update "Green is used only for the out-of-range salinity warning" to "only for the 2.0% warning".
-- Strength (brief 7.1, 13): a setting Regular (default) / Firm / Strong. The first cast plans tare so the whole expected range (broth at its lower and upper salinity) sits inside the chosen band; if the range is wider than the band, keep its upper end at the band's upper edge. Show the expected range on the bowl screen ("1.01%-1.10%, Regular").
-- Taste scale (brief 7.3): 7 levels plus the warning. Top-up: D = band lower edge − level lower edge, cut so the upper estimate never reaches 2.0%. One top-up only, as before.
-- Warning (brief 7.1, 11): green glow and the niboshi witch's line at 2.0% and above only. Never block input. No green below 0.8%.
-- Broth salinity (brief 7.2): chicken, pork, beef 0%-0.1%; kombu 0.1%-0.2%; katsuobushi 0.1%-0.2%. Keep your model that the katsuobushi upper bound grows with the amount above 40 g/L, but start it from 0.2% (owner review). Niboshi and shellfish unchanged.
-- Chicken chintan heat (brief 7.4): about 85°C, 93°C at most.
-- `decisions.md`: v3.0 replaces "The app keeps the fixed 0.8%-1.2% range" and the provisional oil guide (15 ml to the same volume as the tare). Mark both as superseded; don't delete them.
-- Tests: rewrite the brief 16 "Bowl and salt" list for v3.0. Test what the user sees (rounded, capped values). Property tests: the planned range never ends above the chosen band; the warning appears only at 2.0% and above; one top-up never reaches 2.0% at the broth's upper bound; a saltier broth never gets a larger first cast or more tare in total.
-
-#### Claude Code's review of your item 27 work in progress (2026-11-23, not yet committed)
-These checks ran on your uncommitted work, and they pass: tsc and 181 tests. Fix the following before you commit.
-
-1. **The top-up can land exactly on 2.0%** (brief 7.3 step 3: "never reaches 2.0%"; brief 11 rule 13: the warning is 2.0% and above).
-   - In `topUp` (`cast.ts`), you subtract 1e-9 ml before `floorToHalfWaveMl`. That function adds 1e-9 half waves after dividing by 2.5, so the subtraction is cancelled.
-   - Example, using the values the screen shows: Regular, shoyu tare 8%, bowl 300 g, broth upper bound 1.31%, first cast 0, taste level 1. The top-up is 30 ml, and the upper estimate is exactly 2.00%. The bowl then glows green after the app's own top-up, with `capped` false. Bowl 350 g with tare 16% does the same (top-up 15 ml).
-   - Fix: floor in half-wave units with the margin taken after dividing. Or step down one half wave whenever the upper estimate is 2.0% or more.
-   - Add these two examples as tests.
-2. **A saltier broth can still get more tare in total.** This is the same problem as item 22, and it came back with the new cap.
-   - When the 2.0% cap limits the top-up, a slightly saltier broth makes the first cast drop by half a wave. The cap then allows two more half waves, so the total grows by 2.5 ml.
-   - Example: Firm, level 1, shoyu 12%, bowl 350 g, broth 0.1% up to 0.162% vs 0.164%. The first cast drops from 32.5 to 30 ml and the top-up rises from 15 to 20 ml, so the total goes from 47.5 to 50 ml.
-   - Claude Code scanned 239,400 neighbouring pairs (broth upper bound h and h + 0.002, all strengths and levels, tare 8-20%, bowl 300-400 g). 129 pairs fail, all in Firm and Strong, and all with `capped` true.
-   - Your property test compares two random points from 0 to 2.5% in 1000 runs, so it almost never hits this. Fix the cap as in item 22: the allowed total tare must depend only on the broth, not on how the first cast was rounded. Then test neighbouring pairs, not only random ones.
-3. **The owner-review test no longer checks each item.** In `guards.test.tsx`, the regex `/OWNER REVIEW.*brief (v3\.0 )?(section )?15/i` matches any tag in the file, and `name` is unused. If you removed the paitan tag, the test would still pass because the density tag is in the same file. Check the exact tag instead: `OWNER REVIEW (brief v3.0 section 15: ${name})`.
-4. **`product.md` still says "the first cast rounds down".** Your first cast now rounds to the nearest half wave inside the band, and rounds down only at the upper edge (your requirements, R-3). Update the convention to match.
-
-#### Owner decisions and one more finding on the first cast (2026-11-24)
-These came after the review above. Findings 1-4 are still open: on your latest uncommitted edits, the same scans give the same results.
-
-5. **A tare weaker than the band: "not calculated", with the reason** (owner, 2026-11-24).
-   - Your new branch in `firstCast` returns 0 ml when the tare's salt is at or below the band's lower edge and the broth's lower estimate is already inside the band.
-   - A real tare is about 10%-20% salt. A tare at 0.8% or less (Regular) or 1.5% or less (Strong) is almost always an input mistake on the tare page, and a 0 ml answer hides it.
-   - Go back to "not calculated" whenever the tare's salt is at or below the band's lower edge. Undo the matching change in `topUp` too.
-   - On the bowl screen, say why: the tare's salt is lower than the chosen strength, so check the salt % on the tare page. Today's `notCalculated` line only says to check the tare salinity and the bowl size.
-6. **No zero-wave first cast in a ramen bowl** (owner, 2026-11-24). The owner's words: 「理屈は合ってるけど、ラーメンの美学ではないよ。和食はこういうロジックを私は使うけどね」 ("The logic is right, but it is not the aesthetic of ramen. I use this logic for washoku.")
-   - This is the zero-wave first cast from item 22. When the broth's upper estimate already reaches the band's upper edge, the first cast is 0 ml and the screen says to pour the broth and taste first.
-   - Example: Regular, bowl 350 g, shoyu tare 16%, shellfish 1.4 kg/L (broth 0.10%-1.23%) gives 0 ml.
-   - "Pour the broth, taste, then season" is washoku logic. In a ramen bowl the tare always goes in.
-   - The current line is also wrong on the facts: 「だしだけで塩分は足りています」 / "The broth already carries enough salt." The broth's lower estimate can be 0.1%, so the broth may be far from enough. Whatever replaces it must not say that.
-   - The owner's reasoning: in practice this happens with a broth made only from shellfish. Shellfish is salty, and its umami is succinate only. A finished ramen needs inosinate and glutamate, so a shellfish-only bowl is not complete anyway. Mixing in other broths also lowers the broth's salt, which leaves room for the tare. Example: shellfish 1.4 kg/L (0.10%-1.23%) mixed 1 : 3 with chicken broth gives 0.03%-0.38%.
-
-   What to build (owner, 2026-11-24). The wording of all new lines is a placeholder for the owner:
-   - **a. Plan screen.** This applies when the broth has no inosinate witch (chicken, pork, katsuobushi, niboshi) and its upper salinity is at or above the chosen band's upper edge. Today that is shellfish alone, or shellfish with kombu.
-     - Show a plain note, not green: this broth leaves no room for tare in the chosen band.
-     - Recommend what is missing: a broth with inosinate (chicken, pork, katsuobushi, niboshi), and glutamate from kombu or MSG if the broth has no kombu. The owner wants people to use MSG.
-     - Show the brief 5 tip: animal broth to seafood broth, 3 : 1 by volume.
-     - Never suggest fewer shellfish (brief 7.4: the app never suggests token amounts of dashi ingredients).
-     - When the MSG setting is built later (not yet, see below), leave MSG out of this note for users who chose not to use it.
-   - **b. Bowl screen, shellfish with shoyu tare.** When the broth includes shellfish and the tare is shoyu, the shellfish witch adds one line. Example: 「醤油は貝の繊細さを消しやすい。貝には塩ダレが合う。」 / "Soy sauce easily covers the delicate taste of shellfish. Shio tare suits it."
-     - It is a tip only. The owner: shoyu with shellfish "isn't impossible". Never block or change the choice; the app never calls an ingredient wrong (brief 6.5).
-   - **c. Bowl screen, when the broth alone leaves no room.** For now, show the salinity and let the cook decide. The owner: 「とりあえず塩分だけは見て、そこで考える」 ("For now, at least show the salinity, and think from there").
-     - Show the broth's own range next to the chosen band. Example: "Broth alone: 0.10%-1.23%. Regular: 0.8%-1.2%." Say that this band leaves no room for tare.
-     - Don't show "0 waves" as an instruction, and drop the 「だしを注いで、まず味見を」 / "Pour the broth and taste first" line.
-     - Keep the rest of the bowl screen as it is. The owner will decide more after seeing it.
-   - Tests: the note in (a) appears only under its condition. The line in (b) appears only for shellfish with shoyu tare. In case (c), no bowl screen shows "0 waves" or the old zero-cast line. Run the health-word test on the new strings.
-7. **A value below 2.0% is shown as "2.00%" without the warning** (brief 11 rule 13: the warning is 2.0% and above).
-   - Example: Strong, bowl 350 g, shoyu tare 16%, shellfish 1.0 kg/L (broth 0.10%-0.88%). The first cast is 22.5 ml and the upper estimate is 1.9978%.
-   - `toFixed(2)` shows "1.28%-2.00%", but the bowl doesn't glow green, because the value is under 2.0%. The screen contradicts itself.
-   - Fix: show both ends rounded down to 2 decimals, with a small margin for float error, so the shown range, the inside/outside note, and the warning always agree. Add this example as a test.
-
-### 28. Oil (brief 7.6)
-Decided by the owner on 2026-11-23. Oil is required in every bowl, carries no salt, and is not part of the magic circle.
-- Bowl screen: after the tare and the broth, an oil step. Amount from 1 wave (5 ml) up to about half of the tare amount, shown in waves. A guide only, never judged.
-- Kinds: animal fat (chicken oil, pork fat) and aroma oil (scallion oil, chili oil, truffle oil). The oil does not have to match the broth.
-- Cook screen: on a day the chicken or pork witch made the broth, say that oil can be taken from today's broth (cool quickly, rest overnight in the fridge, use the fat that sets on top). Other methods: render fat bought separately; render at 75°C with low-temperature cooking.
-- Recipe Book: oil pages (kind, method, amount per bowl).
-- No health words (fixed rule 6). The research note in brief 7.6 is not app text unless the owner writes it.
-
-### Review request: Claude Code's fix for your findings on 8a03dbb
-Claude Code's commit after b95a1e4 fixes your finding 4. It changes only `src/ui/guards.test.tsx` and this file. Review it the way you reviewed eacc3b1. If you find a problem, write it in `.kiro/specs/review-fixes/tasks.md` under "Review of Claude Code's changes". Don't fix it yourself.
+### 29. Remove the unused zero-wave string
+`brothSalty` in `src/i18n/strings2.ts` (en and ja) is no longer used anywhere. It still says "The first cast will be small or zero waves; taste first" / 「最初の一振りは少なめか0振りになります。まず味見を。」, which is the washoku logic the owner ruled out on 2026-11-24. Delete it from both languages.
+Optional: add a render test that the bowl screen shows `tareTooWeak` for a tare at or below the band's lower edge. The engine test covers the reason, but no screen test does yet.
 
 ### Who does what (owner decision, 2026-11-23)
 The owner lets Claude Code fix some items itself, split from yours by file. Each split is written here before work starts. Until then, every open item is yours.
