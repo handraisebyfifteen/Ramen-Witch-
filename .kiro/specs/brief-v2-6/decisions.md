@@ -109,3 +109,9 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - The first whiteout prototype was too harsh. Do not use an opaque pure-white full-screen flash.
 - Keep one soft reveal veil: warm off-white and pale gold (with the night purple still visible), lower opacity, and slower fade in/out to reduce the abrupt brightness change.
 - Prototype value for review: maximum overlay opacity 58%, 1.2-second ease-in/out. These are visual starting values, not product constants; the owner can lower them again after seeing the final screen.
+
+### Final sweet-bead count and stationary furnace (owner, 2026-11-24)
+- The inner sweet ring contains exactly 39 icon beads. This fixed count is decorative and never represents quantity.
+- With two alternating sweeteners, an odd closed ring mathematically has one same-type join. Put that join at the bottom of the circle so it is unobtrusive, unless the owner later chooses another ordering.
+- The salt core/furnace stays fixed in position, orientation, and size through the whole summon. It never rotates, shakes, shrinks, or grows. Its light and glow may strengthen.
+- The approved summon prototype is kept as a design reference at `docs/prototypes/magic-circle-summon-demo.html`. It is not imported by the app and does not ship in `dist/`.
