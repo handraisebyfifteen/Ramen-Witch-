@@ -1,6 +1,6 @@
 # Brief v2.6: decisions so far (2026-11-21)
 
-Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower** bound. Owner decision, confirmed again 2026-11-21: the cap uses the broth at its **upper** bound ("MAX"). Reason: shellfish broth can really reach 0.44%, and salt cannot be taken out of a bowl. A cap that holds at the upper bound also holds at the lower bound. calc-engine R3.5 already says this; the v2.6 wording is treated as outdated.
+**Superseded by brief v3.0:** the v2.6 cap used 1.2%; v3.0 uses the chosen strength band for planning and cuts one top-up below the 2.0% warning line. Historical decision: Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower** bound. Owner decision, confirmed again 2026-11-21: the cap uses the broth at its **upper** bound ("MAX"). Reason: shellfish broth can really reach 0.44%, and salt cannot be taken out of a bowl. A cap that holds at the upper bound also holds at the lower bound. calc-engine R3.5 already says this; the v2.6 wording is treated as outdated.
 
 ## Terms (brief section 1)
 - English: Broth (dashi) / Tare / Soup / Oil.
@@ -13,9 +13,9 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 - Katsuobushi broth salinity: proportional to the amount (0.1% at 40 g/L) is the starting model. Waiting for the owner's usual g/L for a rich katsuobushi broth.
 - Tare amount: the app computes it from the bowl size, the broth salinity range and the tare's power. 30-60 ml stays a small guide, never a pass-or-fail. This needs the labeled salt % of each tare ingredient; the default tare pages stay empty until the owner gives them.
 
-## Oil (owner, 2026-11-21, provisional)
+## Oil (owner, 2026-11-21, provisional; superseded by brief v3.0 section 7.6)
 - The amount differs by shop: from 1 tablespoon (15 ml) up to about the same amount as the tare.
-- Provisional guide: 15 ml to the same volume as the tare. Shown in waves (1 tablespoon = 3 waves). A guide only, never judged (brief 11 rule 13).
+- **Superseded:** Provisional guide: 15 ml to the same volume as the tare. v3.0 guide: 1 wave (5 ml) to about half the tare amount. Shown in waves (1 tablespoon = 3 waves). A guide only, never judged (brief 11 rule 13).
 - Oil carries no salt and stays out of the salinity calculation (brief 7.1).
 - Where oil appears in the app is still not decided. Nothing is built yet.
 
@@ -28,25 +28,35 @@ Brief v2.6 (section 7.3 step 4) still says the cap uses the broth at its **lower
 - Umami gives richness and depth. The brain accepts the flavor easily.
 - Umami alone tastes unpleasant. It works only together with salt. This matches brief 6.1: "Without a core, no circle can be drawn."
 - Salt alone is not enough. A finished bowl is salt, sweetness, umami and the other elements together. This matches brief 6.1 ("Salt alone is not enough: a good tare needs several elements that complete each other").
-- Not for the app text: the owner also said umami helps people who limit salt. That is a health framing, and brief 11 rule 7 forbids it. The app keeps the fixed 0.8%-1.2% range and talks about taste only.
+- **Superseded phrase:** "the app keeps the fixed 0.8%-1.2% range" below was the v2.6 rule; v3.0 has three strength bands and a 2.0% warning. Not for the app text: the owner also said umami helps people who limit salt. That is a health framing, and brief 11 rule 7 forbids it. The app keeps the fixed 0.8%-1.2% range and talks about taste only.
 
 ## The tare magic circle: how it looks (owner, 2026-11-23)
-This adds to brief 6.1. It is the owner's note, recorded as given. The circle is still not built until the owner says so (review notes, "Not yet").
+**Superseded by brief v3.0** (sections 6.1-6.4 and the decisions in section 15). This section is kept as history. Where it and the brief differ, the brief wins. The circle is still not built until the owner says so (review notes, "Not yet").
 
 ### 1. The shape of the salt core (the furnace)
 | Tare | Shape | Reason |
 |---|---|---|
 | Shoyu | Starts from a five-pointed star, point up | The seasoning itself is the lead. Extracts and sugar fill in around it |
 | Shio | Starts from a seed-of-life figure and grows toward a flower-of-life figure as ingredients are placed | The lead is the base dashi, the extracts and the sugar. The salt dissolves and supports. It is the counterpart of shoyu |
-| Miso | Starts from a triquetra (provisional) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added |
+| Miso | Starts from a triquetra (confirmed by the owner later on 2026-11-23) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added |
 
 The triquetra is the traditional form: one line that makes three crossing leaves. It is not the form with three arms spiraling from the center (a triskele).
+
+### 1a. Two rings around the core (owner, later on 2026-11-23)
+The owner's words: 「ミソの形はトリケトラにしよう。塩味の炉は決まり、そこで二重の輪にする。外の輪は塩分濃度、中の輪は糖分、その間に入るのがエキスの紋章。」
+
+- The salt core shapes (section 1) are final.
+- Around the core, the circle has two rings:
+  - **Outer ring:** salinity. It is the frame set by the chosen strength band (brief v3.0 6.2, 6.4, 7.1).
+  - **Inner ring:** sugar (sweet).
+  - **Between the two rings:** the crests of the extracts (umami ingredients).
+- Brief v3.0 6.4 has the full layout from the owner's sketch (`docs/brief/magic-circle-sketch.jpg`).
 
 ### 2. What placed ingredients change (this release)
 | Placed | Change |
 |---|---|
-| Sweetener | A ring is added outside. The ring's shape depends on the sweetener (example: mirin is a circle) |
-| Extract (umami ingredient) | A crest is added. Its ornament depends on the ingredient (example: clam gets the succinate crest) |
+| Sweetener | Fills the inner ring (sugar). The ring is one slightly thick circle for every sweetener, and the sweeteners are engraved on it as icons (brief v3.0 6.4) |
+| Extract (umami ingredient) | A crest is added between the two rings. Its ornament depends on the ingredient (example: clam gets the succinate crest) |
 | Vinegar | The light gets stronger. Recommended, not required |
 
 ### 3. Candidates for later releases (do not build)
@@ -59,9 +69,49 @@ The triquetra is the traditional form: one line that makes three crossing leaves
 - At the final design stage, check again that no shape matches a religious or political use or a hate symbol.
 
 ### 5. Not decided
-- Whether miso uses the triquetra (provisional).
-- The ring shape for each sweetener, and the crest ornament for each extract ingredient.
+See brief v3.0 6.4, "Proposals waiting for the owner's decision". These are the sweetener icons, the extract crest design, and two or more salt cores in one tare.
 
 ### Notes from the review (Claude Code)
-- Vinegar makes the light stronger but is never part of "complete" (brief 6.1, brief 11 rule 13). The stronger light must not use green.
-- Sweetener ring shapes must not rank sweeteners (brief 6.1: "The app does not rank them"). The "depth" ring for flavorful sweeteners stays as brief 6.1 describes it.
+- Vinegar makes the light stronger but is never part of "complete" (brief v3.0 6.3). The stronger light must not use green.
+- Sweetener icons must not rank sweeteners (brief v3.0 6.3: "The app does not rank them").
+- Green is used only for the bowl at 2.0% and above (brief v3.0 7.1). Nothing else on the circle uses green, including the outer ring.
+
+## Magic circle: sweetener icons and rotation (owner, 2026-11-24)
+These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons undecided" line for these three ingredients.
+
+- Mirin icon: an ear of rice (稲穂).
+- Honey icon: a bee.
+- White sugar icon: a sugar pot (砂糖壺; the owner's word was 「ポット」).
+- The sweetener icons sit in the inner sweet ring. The inner ring turns clockwise, slowly: one revolution every 30 seconds.
+- Refined white sugar has no special extract effect. It remains sweet only, matching brief 6.5.
+- Mirin, honey, and other sweeteners that carry components count as extract too, so they also add an extract crest between the inner and outer rings.
+- The extract crests rotate faster than the inner ring: the owner said "twice or three times" its speed. Open before animation is built: whether all extract crests use one multiplier, or which ingredients use 2x (15 seconds/revolution) versus 3x (10 seconds/revolution), and whether they turn in the same clockwise direction.
+
+### Sweet-ring pattern and final extract speed (owner, 2026-11-24)
+- Extract crests rotate at 3x the inner sweet ring: inner ring 30 seconds/revolution, extract crests 10 seconds/revolution.
+- Sweetener icons are packed around the whole inner ring, connected visually like prayer beads (数珠).
+- One sweetener: its icon repeats around the whole ring. Example: white sugar uses only the white sugar-pot icon.
+- Two or more sweeteners: their icons and ingredient colors alternate in a repeating pattern, independent of amount. Example: white sugar + red mirin = white sugar pot, red rice ear, white sugar pot, red rice ear, all the way around.
+- The repeated bead count is decorative and never shows ingredient quantity, consistent with brief v3.0 section 6.4.
+- Rotation direction is still open unless the owner confirms that the extract crests follow the inner ring clockwise.
+
+### Summon acceleration and reveal (owner, 2026-11-24)
+- Total summon time: 10 seconds.
+- 0-2 s: normal/real speed.
+- 2-5 s: accelerate smoothly to 3x.
+- 5-8 s: accelerate smoothly to 10x.
+- 8-10 s: stay at the maximum 10x speed while the light charges. Do not decelerate and do not stop the rings.
+- At 10 s: one full whiteout, then an original rare-reveal effect in gold and white (radial light, one shock ring, particles), and the bowl pops onto the circle.
+- No repeated flashing. Green is never used for the summon; it stays reserved for the 2.0% salinity warning.
+- The extract layer keeps its 3x ratio to the sweet ring throughout. At the final global 10x stage, the sweet ring turns once per 3 seconds and extract crests once per 1 second.
+
+### Summon glare (owner feedback, 2026-11-24)
+- The first whiteout prototype was too harsh. Do not use an opaque pure-white full-screen flash.
+- Keep one soft reveal veil: warm off-white and pale gold (with the night purple still visible), lower opacity, and slower fade in/out to reduce the abrupt brightness change.
+- Prototype value for review: maximum overlay opacity 58%, 1.2-second ease-in/out. These are visual starting values, not product constants; the owner can lower them again after seeing the final screen.
+
+### Final sweet-bead count and stationary furnace (owner, 2026-11-24)
+- The inner sweet ring contains exactly 39 icon beads. This fixed count is decorative and never represents quantity.
+- With two alternating sweeteners, an odd closed ring mathematically has one same-type join. Put that join at the bottom of the circle so it is unobtrusive, unless the owner later chooses another ordering.
+- The salt core/furnace stays fixed in position, orientation, and size through the whole summon. It never rotates, shakes, shrinks, or grows. Its light and glow may strengthen.
+- The approved summon prototype is kept as a design reference at `docs/prototypes/magic-circle-summon-demo.html`. It is not imported by the app and does not ship in `dist/`.

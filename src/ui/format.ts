@@ -21,3 +21,12 @@ export function fmtVolumeMl(ml: number, u: UnitSystem): string {
 export const fmtWaves = (ml: number) => n(ml / 5, 1);
 
 export { cupToMl };
+
+/**
+ * Salinity shown to two decimals, rounded down (owner decision 2026-11-24). The tiny margin repairs floating-point
+ * results such as 1.199999999 without turning a real value below 2.0% into "2.00%".
+ */
+export function fmtSalinity(v: number): string {
+  if (!Number.isFinite(v)) return '';
+  return (Math.floor((v + 1e-10) * 100) / 100).toFixed(2);
+}

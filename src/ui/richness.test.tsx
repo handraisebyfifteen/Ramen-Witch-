@@ -15,8 +15,8 @@ const snap: BowlSnapshot = {
 
 describe('core tip (brief 13)', () => {
   it('uses the full text in both languages', () => {
-    expect(STRINGS.en.tip).toBe('Good soup means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup. Water plays a small part too: soft water suits kombu and bonito.');
-    expect(STRINGS.ja.tip).toBe('いいスープとは、素材が出がらしになるまで全部引き出すこと。もっと濃くしたい？ 素材を増やそう——使うほどスープは濃くなる。水も少しだけ関係する：軟水は昆布と鰹節に合う。');
+    expect(STRINGS.en.tip).toBe('Good broth means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup.');
+    expect(STRINGS.ja.tip).toBe('いい出汁とは、素材が出がらしになるまで全部引き出すこと。もっと濃くしたい？ 素材を増やそう——使うほどスープは濃くなる。');
   });
 });
 
@@ -59,6 +59,59 @@ describe('bowl screen: salt is not richness (brief 7.3)', () => {
         const html = renderToString(<BowlView t={t} state={pickLevel(defaultState(), level, snap)} />);
         expect(html.includes(esc(t.saltNotRichness))).toBe(level === 5);
       }
+    });
+  }
+});
+
+describe('broth leaves no room for tare (owner decision 2026-11-24)', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    const t = STRINGS[lang];
+    const shellfish = () => {
+      const s = defaultState(); s.plan.parts = [{ soup: 'shellfish', share: 1 }];
+      s.plan.bowls = 1; s.plan.bowlMl = 350; s.plan.amountsG = { shellfish: 1500 * 0.35 };
+      return s;
+    };
+    it(`${lang}: Bowl shows the broth range and band, never zero waves or the old line`, () => {
+      const html = renderToString(<BowlView t={t} state={shellfish()} />);
+      expect(html).toContain(esc(t.noTareRoom('0.10', '1.32', t.strengths.regular, t.strengthBands.regular)));
+      expect(html).not.toContain(esc(t.wavesOf('0', t.shoyu)));
+      expect(html).not.toContain('firstCastZero');
+      expect(html).not.toContain(esc(t.firstCast));
+    });
+    it(`${lang}: a no-room broth at 2.0% gets the green warning but is still not a zero-wave instruction`, () => {
+      const s = shellfish(); s.plan.amountsG = { shellfish: 800 }; // 2.01% upper at 0.35 L
+      const html = renderToString(<BowlView t={t} state={s} />);
+      expect(html).toContain('salinity-warning');
+      expect(html).toContain(esc(t.warningTwo));
+      expect(html).toContain(esc(t.niboshiWarning));
+      expect(html).not.toContain(esc(t.wavesOf('0', t.shoyu)));
+    });
+    it(`${lang}: Plan recommends missing inosinate and glutamate and shows the 3:1 tip, never green or less shellfish`, () => {
+      const s = shellfish();
+      const html = renderToString(<PlanView t={t} state={s} go={() => {}} />);
+      expect(html).toContain(esc(t.noTarePlan));
+      expect(html).toContain(esc(t.addInosinate));
+      expect(html).toContain(esc(t.addGlutamate));
+      expect(html).toContain(esc(t.blendTip));
+      expect(html).not.toMatch(/poison|green|緑/);
+      expect(html).not.toMatch(/less shellfish|貝を減ら/);
+      // Niboshi carries inosinate, so even a salty niboshi broth does not get this composition note.
+      s.plan.parts = [{ soup: 'niboshi', share: 1 }]; s.plan.amountsG = { niboshi: 105 };
+      expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).not.toContain(esc(t.noTarePlan));
+      // Chicken mixed into shellfish supplies inosinate and lowers the weighted salinity.
+      s.plan.parts = [{ soup: 'shellfish', share: 1 }, { soup: 'chicken_chintan', share: 3 }];
+      expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).not.toContain(esc(t.noTarePlan));
+    });
+    it(`${lang}: shellfish + shoyu shows the shellfish tip only; it never blocks the choice`, () => {
+      const s = shellfish();
+      let html = renderToString(<BowlView t={t} state={s} />);
+      expect(html).toContain(esc(t.shellfishShoyuTip));
+      expect(html).toContain(`value="shoyu"`);
+      s.bowl.tareType = 'shio';
+      html = renderToString(<BowlView t={t} state={s} />);
+      expect(html).not.toContain(esc(t.shellfishShoyuTip));
+      s.plan.parts = [{ soup: 'chicken_chintan', share: 1 }]; s.bowl.tareType = 'shoyu';
+      expect(renderToString(<BowlView t={t} state={s} />)).not.toContain(esc(t.shellfishShoyuTip));
     });
   }
 });

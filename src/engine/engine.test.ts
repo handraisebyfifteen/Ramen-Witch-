@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { finishedSalinity, soupSalinityRange, tareGramsForTarget, checkRange, tareSalinity, combineSoupRanges } from './salinity';
+import { finishedSalinity, finishedSalinityRange, soupSalinityRange, tareGramsForTarget, tareSalinity, combineSoupRanges } from './salinity';
 import { firstCast, rawTopUpGrams, topUp } from './cast';
 import { roundToHalfWaveMl, cToF, cupToMl, fToC, gToLb, gToOz, lbToG, mlToCup, ozToG, tareToGrams, tareToMl, wavesToMl } from './units';
 import { bonesKg, dashiWaterL, kombuWarning, litersFromBones } from './batch';
 import { fitsPot, maxFillMl, potCapacityMl } from './pot';
 import { planBatch, requiredPotVolumeL } from './plan';
 import { heatingMinutes, regionLines, waterBathPlan } from './chashu';
-import { POT_MAX_FILL, PotType, SaltLevel, TARE_DENSITY, TareType } from '../data/constants';
+import { POT_MAX_FILL, PotType, TARE_DENSITY, TareType } from '../data/constants';
+import { ALL_SALT_LEVELS, ALL_STRENGTHS, salinityDisplayState, SaltLevel, STRENGTH_BANDS, Strength, TASTE_BANDS } from '../data/strength';
 import { REGIONS } from '../data/regions';
 
 const tareType = fc.constantFrom<TareType>('shoyu', 'shio', 'miso');
@@ -45,121 +46,129 @@ describe('salinity', () => {
     }));
   });
   it('niboshi: 0.2% at 50 g/L', () => expect(soupSalinityRange({ kind: 'niboshi', gPerL: 50 }).high).toBeCloseTo(0.2));
-  it('range check', () => {
-    expect(checkRange(0.8)).toBe('in');
-    expect(checkRange(1.2)).toBe('in');
-    expect(checkRange(1.3)).toBe('out');
-    expect(checkRange(0.5)).toBe('out');
+  it('expected range is ordered and both ends rise with tare', () => {
+    fc.assert(fc.property(fc.double({ min: 0, max: 0.5, noNaN: true }), fc.double({ min: 0.5, max: 2, noNaN: true }), fc.double({ min: 0, max: 60, noNaN: true }), fc.double({ min: 0.01, max: 30, noNaN: true }), (low, width, x, dx) => {
+      const broth = { low, high: low + width };
+      const a = finishedSalinityRange(x, 16, 350 - x, broth);
+      const b = finishedSalinityRange(x + dx, 16, 350 - x, broth);
+      return a.low <= a.high && b.low <= b.high && b.low > a.low && b.high > a.high;
+    }));
+  });
+  it('warning state starts at 2.0% only; no green state below 0.8%', () => {
+    expect(salinityDisplayState(0, 0.79, 'regular')).toBe('neutral');
+    expect(salinityDisplayState(0.8, 1.2, 'regular')).toBe('inside');
+    expect(salinityDisplayState(1.8, 1.999, 'strong')).not.toBe('warning');
+    expect(salinityDisplayState(1.8, 2.0, 'strong')).toBe('warning');
+    expect(salinityDisplayState(2.1, 2.2, 'regular')).toBe('warning');
   });
 });
 
-const HALF_G = (tare: TareType) => 2.5 * TARE_DENSITY[tare];
-const levelOf = (c: number): SaltLevel => (c < 0.1 ? 1 : c < 0.2 ? 2 : c < 0.5 ? 3 : c < 0.8 ? 4 : 5);
 function must<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
   if (!r.ok) throw new Error('expected a calculated result');
   return r as Extract<T, { ok: true }>;
 }
+const strengthArb = fc.constantFrom<Strength>('regular', 'firm', 'strong');
 
-describe('cast', () => {
-  it('first cast never exceeds 1.0% for any soup salinity within range', () => {
-    fc.assert(fc.property(tareType, fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }), fc.double({ min: 0, max: 0.88, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (tare, T, bowl, high, f) => {
-      const soup = high * f;
-      const c = must(firstCast({ bowlG: bowl, tarePct: T, soupHighPct: high, tare }));
-      return finishedSalinity(c.grams, T, bowl - c.grams, soup) <= 1.0 + 1e-9;
-    }));
-  });
-  it('a saltier soup never gets a larger first cast', () => {
-    fc.assert(fc.property(fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 0, max: 0.9, noNaN: true }), fc.double({ min: 0, max: 0.9, noNaN: true }), (T, a, b) => {
-      const [lo, hi] = a < b ? [a, b] : [b, a];
-      const f = (h: number) => must(firstCast({ bowlG: 350, tarePct: T, soupHighPct: h, tare: 'shoyu' })).grams;
-      return f(hi) <= f(lo);
-    }));
-  });
-  it('first cast is a half-wave multiple', () => {
-    const c = must(firstCast({ bowlG: 350, tarePct: 16, soupHighPct: 0, tare: 'shoyu' }));
-    expect(c.ml % 2.5).toBeCloseTo(0, 9);
-  });
-  it('returns not-calculated for impossible inputs', () => {
-    expect(firstCast({ bowlG: 350, tarePct: 0.5, soupHighPct: 0, tare: 'shoyu' }).ok).toBe(false);
-    expect(firstCast({ bowlG: 350, tarePct: 16, soupHighPct: 16, tare: 'shoyu' }).ok).toBe(false);
-    expect(firstCast({ bowlG: 350, tarePct: 0, soupHighPct: 0, tare: 'shoyu' }).ok).toBe(false);
-    expect(rawTopUpGrams(350, 0.8, 4).ok).toBe(false);
-    expect(rawTopUpGrams(350, 0.5, 1).ok).toBe(false);
-    expect(topUp({ bowlG: 350, firstTareG: 10, tarePct: 1.2, soupHighPct: 0, level: 3, tare: 'shoyu' }).ok).toBe(false);
-  });
-  it('raw top-up from anywhere in a band lands within 0.8%-1.2% (formula only)', () => {
-    const bands: [SaltLevel, number, number][] = [[1, 0, 0.2], [2, 0, 0.2], [3, 0.2, 0.5], [4, 0.5, 0.8]];
-    fc.assert(fc.property(fc.constantFrom(...bands), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }), ([lv, lo, hi], f, T, B) => {
-      const c = lo + (hi - lo) * f;
-      const x = must(rawTopUpGrams(B, T, lv)).grams;
-      const s = (c * B + x * T) / (B + x);
-      return s >= 0.8 - 1e-9 && s <= 1.2;
-    }));
-  });
-  it('top-up example: 350 g, 16% -> about 6 / 12 / 16 ml', () => {
-    const ml = (l: SaltLevel) => must(rawTopUpGrams(350, 16, l)).grams / TARE_DENSITY.shoyu;
-    expect(ml(4)).toBeGreaterThan(5); expect(ml(4)).toBeLessThan(7);
-    expect(ml(3)).toBeGreaterThan(10.5); expect(ml(3)).toBeLessThan(13);
-    expect(ml(1)).toBeGreaterThan(15); expect(ml(1)).toBeLessThan(17);
-  });
-
-  // The rounded output of topUp() is what the user sees.
-  it('after the first cast: the shown top-up never passes 1.2% for any soup salinity in [low, high]', () => {
+describe('v3 planned cast', () => {
+  it('the displayed half-wave plan keeps its upper end inside the chosen band whenever broth alone is below it', () => {
     fc.assert(fc.property(
-      tareType, fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
-      fc.double({ min: 0, max: 0.88, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
-      (tare, T, B, high, fLow, fSoup) => {
-        const low = high * fLow;
-        const s = low + (high - low) * fSoup; // true soup salinity inside the range
-        const fc1 = must(firstCast({ bowlG: B, tarePct: T, soupHighPct: high, tare }));
-        const soupG = B - fc1.grams;
-        const c = (fc1.grams * T + soupG * s) / B; // what the user tastes
-        const r = must(topUp({ bowlG: B, firstTareG: fc1.grams, tarePct: T, soupHighPct: high, level: levelOf(c), tare }));
-        const fin = ((fc1.grams + r.cast.grams) * T + soupG * s) / (B + r.cast.grams);
-        const finHigh = ((fc1.grams + r.cast.grams) * T + soupG * high) / (B + r.cast.grams);
-        return fin <= 1.2 + 1e-9 && finHigh <= 1.2 + 1e-9 && r.secondTopUpAllowed === false;
+      tareType, strengthArb, fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
+      fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+      (tare, strength, T, B, a, b) => {
+        const band = STRENGTH_BANDS[strength];
+        const high = Math.min(a * band.high * 0.999, band.high - 1e-6);
+        const low = high * b;
+        const r = firstCast({ bowlG: B, tarePct: T, soupLowPct: low, soupHighPct: high, tare, strength });
+        if (!r.ok) return r.reason === 'no-room-for-tare';
+        return r.ml > 0 && r.ml % 2.5 === 0 && r.expected.low <= r.expected.high && r.expected.high <= band.high + 1e-9;
+      }), { numRuns: 1000 });
+  });
+  it('aims inside each band for the v3 chicken example', () => {
+    const regular = must(firstCast({ bowlG: 350, tarePct: 16, soupLowPct: 0, soupHighPct: 0.1, tare: 'shoyu', strength: 'regular' }));
+    const firm = must(firstCast({ bowlG: 350, tarePct: 16, soupLowPct: 0, soupHighPct: 0.1, tare: 'shoyu', strength: 'firm' }));
+    expect(regular.expected.low).toBeGreaterThanOrEqual(0.8);
+    expect(regular.expected.high).toBeLessThanOrEqual(1.2);
+    expect(firm.expected.low).toBeGreaterThanOrEqual(1.2);
+    expect(firm.expected.high).toBeLessThanOrEqual(1.5);
+    // The brief's examples are checks of the range formula itself (22 g and 28 g, not the rounded recommendation).
+    expect(finishedSalinityRange(22, 16, 328, { low: 0, high: 0.1 })).toEqual({ low: expect.closeTo(1.0057, 3), high: expect.closeTo(1.0994, 3) });
+    expect(finishedSalinityRange(28, 16, 322, { low: 0, high: 0.1 })).toEqual({ low: expect.closeTo(1.28, 2), high: expect.closeTo(1.372, 3) });
+  });
+  it('a broth at the band upper edge reports no room for tare; it never instructs zero waves', () => {
+    for (const strength of ALL_STRENGTHS) {
+      const band = STRENGTH_BANDS[strength];
+      expect(firstCast({ bowlG: 350, tarePct: 16, soupLowPct: band.high, soupHighPct: band.high + 0.2, tare: 'shoyu', strength }))
+        .toEqual({ ok: false, reason: 'no-room-for-tare' });
+    }
+  });
+  it('rejects invalid or too-weak tare, never ordinary salty broth', () => {
+    expect(firstCast({ bowlG: 0, tarePct: 16, soupLowPct: 0, soupHighPct: 0.1, tare: 'shoyu' }).ok).toBe(false);
+    expect(firstCast({ bowlG: 350, tarePct: 0.7, soupLowPct: 0, soupHighPct: 0.1, tare: 'shoyu' })).toEqual({ ok: false, reason: 'tare-too-weak' });
+    expect(firstCast({ bowlG: 350, tarePct: 16, soupLowPct: 0.2, soupHighPct: 0.1, tare: 'shoyu' }).ok).toBe(false);
+    expect(firstCast({ bowlG: 350, tarePct: 16, soupLowPct: 2, soupHighPct: 4, tare: 'shoyu', strength: 'regular' })).toEqual({ ok: false, reason: 'no-room-for-tare' });
+  });
+});
+
+describe('v3 one top-up', () => {
+  it('raw formula raises the level lower edge to the strength lower edge', () => {
+    fc.assert(fc.property(
+      strengthArb, fc.constantFrom<SaltLevel>(1, 2, 3, 4, 5, 6, 7),
+      fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
+      (strength, level, T, B) => {
+        const r = must(rawTopUpGrams(B, T, level, strength));
+        const levelLow = TASTE_BANDS[level].low;
+        const target = STRENGTH_BANDS[strength].low;
+        if (levelLow >= target) return r.grams === 0;
+        const final = (B * levelLow + r.grams * T) / (B + r.grams);
+        return Math.abs(final - target) < 1e-9;
       }));
   });
-  it('from anywhere in a band, the rounded top-up stays <= 1.2% and reaches 0.8% unless capped or within one half-wave', () => {
-    const bands: [SaltLevel, number, number][] = [[1, 0, 0.2], [2, 0, 0.2], [3, 0.2, 0.5], [4, 0.5, 0.8]];
+  it('the displayed top-up upper estimate never reaches 2.0%, and there is never a second top-up', () => {
     fc.assert(fc.property(
-      fc.constantFrom(...bands), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
-      tareType, fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }), fc.double({ min: 0, max: 0.88, noNaN: true }),
-      ([lv, lo, hi], fc0, fs, tare, T, B, high) => {
-        const c = lo + (hi - lo) * fc0;
-        const s = Math.min(c, high) * fs; // soup salinity inside the range and not above c
-        const t1 = (B * (c - s)) / (T - s);
-        const r = must(topUp({ bowlG: B, firstTareG: t1, tarePct: T, soupHighPct: high, level: lv, tare }));
-        const soupG = B - t1;
-        const at = (x: number, soup: number) => ((t1 + x) * T + soupG * soup) / (B + x);
-        const baseHigh = at(0, high);
-        const okTop = at(r.cast.grams, high) <= 1.2 + 1e-9 || baseHigh > 1.2;
-        const okFloor = r.capped || at(r.cast.grams, s) >= 0.8 - 1e-9 || at(r.cast.grams + HALF_G(tare), s) >= 0.8 - 1e-9;
-        return okTop && okFloor;
-      }));
+      tareType, strengthArb, fc.constantFrom<SaltLevel>(1, 2, 3, 4, 5, 6, 7),
+      fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
+      fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+      (tare, strength, level, T, B, h, f) => {
+        const high = h * STRENGTH_BANDS[strength].low * 0.9;
+        const low = high * f;
+        const c = must(firstCast({ bowlG: B, tarePct: T, soupLowPct: low, soupHighPct: high, tare, strength }));
+        const u = must(topUp({ bowlG: B, firstTareG: c.grams, tarePct: T, soupHighPct: high, level, tare, strength }));
+        const resultHigh = finishedSalinity(c.grams + u.cast.grams, T, B - c.grams, high);
+        return resultHigh < 2.0 && u.cast.ml % 2.5 === 0 && u.secondTopUpAllowed === false;
+      }), { numRuns: 1000 });
   });
-  it('review example: bowl 250 g, tare 25%, level 4 from 0.5% is within one half-wave of 0.8%', () => {
-    const B = 250, T = 25, t1 = (B * 0.5) / T;
-    const r = must(topUp({ bowlG: B, firstTareG: t1, tarePct: T, soupHighPct: 0, level: 4, tare: 'shoyu' }));
-    const fin = ((t1 + r.cast.grams) * T) / (B + r.cast.grams);
-    expect(fin).toBeGreaterThan(0.75);
-    expect(((t1 + r.cast.grams + HALF_G('shoyu')) * T) / (B + r.cast.grams + HALF_G('shoyu'))).toBeGreaterThanOrEqual(0.8);
+  it('at 2.0% broth or above, the top-up is zero but input is not blocked', () => {
+    for (const strength of ALL_STRENGTHS) for (const level of ALL_SALT_LEVELS) {
+      const u = must(topUp({ bowlG: 350, firstTareG: 0, tarePct: 16, soupHighPct: 2, level, tare: 'shoyu', strength }));
+      expect(u.cast.ml).toBe(0);
+    }
   });
-  it('review example: shellfish at 0.44% never ends past 1.2%', () => {
-    const r = must(topUp({ bowlG: 350, firstTareG: 0, tarePct: 16, soupHighPct: 0.44, level: 1, tare: 'shoyu' }));
-    expect(((r.cast.grams) * 16 + 350 * 0.44) / (350 + r.cast.grams)).toBeLessThanOrEqual(1.2 + 1e-9);
+  it('levels 1 and 2 ask to check the tare page; levels in/above the band get no top-up', () => {
+    for (const strength of ALL_STRENGTHS) {
+      for (const level of ALL_SALT_LEVELS) {
+        const u = must(topUp({ bowlG: 350, firstTareG: 10, tarePct: 16, soupHighPct: 0.1, level, tare: 'shoyu', strength }));
+        expect(u.checkTarePage).toBe(level === 1 || level === 2);
+        if (TASTE_BANDS[level].low >= STRENGTH_BANDS[strength].low) expect(u.cast.ml).toBe(0);
+      }
+    }
   });
-  it('review example: chicken, 350 g, 16%: the shown cast is in half waves and stays under the cap', () => {
-    const fc1 = must(firstCast({ bowlG: 350, tarePct: 16, soupHighPct: 0, tare: 'shoyu' }));
-    const r = must(topUp({ bowlG: 350, firstTareG: fc1.grams, tarePct: 16, soupHighPct: 0, level: 1, tare: 'shoyu' }));
-    expect((r.cast.waves * 2) % 1).toBeCloseTo(0, 9);
-    const fin = ((fc1.grams + r.cast.grams) * 16) / (350 + r.cast.grams);
-    expect(fin).toBeLessThanOrEqual(1.2 + 1e-9);
-  });
-  it('flags check-tare-page for levels 1 and 2 only; level 5 adds nothing', () => {
-    const f = (lv: SaltLevel) => must(topUp({ bowlG: 350, firstTareG: 10, tarePct: 16, soupHighPct: 0, level: lv, tare: 'shoyu' }));
-    expect([1, 2, 3, 4, 5].map((l) => f(l as SaltLevel).checkTarePage)).toEqual([true, true, false, false, false]);
-    expect(f(5).cast.grams).toBe(0);
+  it('a saltier broth never gets a larger first cast or more tare in total', () => {
+    fc.assert(fc.property(
+      strengthArb, fc.constantFrom<SaltLevel>(1, 2, 3, 4, 5, 6, 7), fc.double({ min: 5, max: 25, noNaN: true }),
+      fc.double({ min: 250, max: 450, noNaN: true }), fc.double({ min: 0, max: 2.5, noNaN: true }), fc.double({ min: 0, max: 2.5, noNaN: true }),
+      (strength, level, T, B, a, b) => {
+        const [loHigh, hiHigh] = a < b ? [a, b] : [b, a];
+        const calc = (high: number) => {
+          const c = firstCast({ bowlG: B, tarePct: T, soupLowPct: Math.max(0, high - 0.1), soupHighPct: high, tare: 'shoyu', strength });
+          if (!c.ok) return null;
+          const u = must(topUp({ bowlG: B, firstTareG: c.grams, tarePct: T, soupHighPct: high, level, tare: 'shoyu', strength }));
+          return { first: c.ml, total: c.ml + u.cast.ml };
+        };
+        const x = calc(loHigh), y = calc(hiHigh);
+        if (!y) return true; // the saltier broth has no room, and no tare instruction
+        if (!x) return false;
+        return y.first <= x.first + 1e-9 && y.total <= x.total + 1e-9;
+      }), { numRuns: 1000 });
   });
 });
 
@@ -285,5 +294,68 @@ describe('plan', () => {
     const p = planBatch('katsuobushi', 'standard', 10, 350);
     expect(p.waterL).toBeCloseTo(3.5 / 0.86);
     expect(p.ingredient).toEqual({ kind: 'dashi', g: expect.closeTo(140, 9) });
+  });
+});
+
+describe('v3 audit regressions', () => {
+  it('a top-up is strictly below 2.0% when the exact cap is a half-wave boundary', () => {
+    for (const x of [
+      { bowlG: 300, tarePct: 8, soupHighPct: 1.31, expectedRawMl: 30 },
+      { bowlG: 350, tarePct: 16, soupHighPct: 1.31, expectedRawMl: 15 },
+    ]) {
+      const raw = must(rawTopUpGrams(x.bowlG, x.tarePct, 1, 'regular'));
+      expect(roundToHalfWaveMl(raw.grams / 1.15)).toBe(x.expectedRawMl);
+      const u = must(topUp({ ...x, firstTareG: 0, level: 1, tare: 'shoyu', strength: 'regular' }));
+      const high = finishedSalinity(u.cast.grams, x.tarePct, x.bowlG, x.soupHighPct);
+      expect(high).toBeLessThan(2);
+      expect(u.cast.ml).toBeLessThan(x.expectedRawMl);
+      expect(u.capped).toBe(true);
+    }
+  });
+  it('the adjacent rounding-boundary example gets no more total tare when broth gets saltier', () => {
+    const calc = (high: number) => {
+      const c = must(firstCast({ bowlG: 350, tarePct: 12, soupLowPct: Math.max(0, high - 0.1), soupHighPct: high, tare: 'shoyu', strength: 'firm' }));
+      const u = must(topUp({ bowlG: 350, firstTareG: c.grams, tarePct: 12, soupHighPct: high, level: 1, tare: 'shoyu', strength: 'firm' }));
+      return { first: c.ml, top: u.cast.ml, total: c.ml + u.cast.ml };
+    };
+    const a = calc(0.162), b = calc(0.164);
+    expect(b.first).toBeLessThanOrEqual(a.first);
+    expect(b.total).toBeLessThanOrEqual(a.total);
+  });
+  it('a low-power tare never becomes more grams than the bowl or reverses its range', () => {
+    const r = firstCast({ bowlG: 350, tarePct: 1.6, soupLowPct: 1.4, soupHighPct: 1.45, tare: 'shoyu', strength: 'strong' });
+    expect(!r.ok || (r.grams < 350 && r.expected.low <= r.expected.high)).toBe(true);
+    fc.assert(fc.property(
+      tareType, strengthArb, fc.double({ min: 2.01, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
+      fc.double({ min: 0, max: 1.9, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+      (tare, strength, T, B, high, f) => {
+        const x = firstCast({ bowlG: B, tarePct: T, soupLowPct: high * f, soupHighPct: high, tare, strength });
+        return !x.ok || (x.grams < B && x.expected.low <= x.expected.high);
+      }));
+  });
+  it('a tare at or below 2.0% cannot cause the warning and is not artificially capped', () => {
+    const u = must(topUp({ bowlG: 350, firstTareG: 0, tarePct: 1.9, soupHighPct: 0, level: 6, tare: 'shoyu', strength: 'strong' }));
+    expect(u.capped).toBe(false);
+  });
+});
+
+describe('adjacent salinity scan (review item 27)', () => {
+  it('first cast and total tare never grow from h to h + 0.002', () => {
+    for (const strength of ALL_STRENGTHS) for (const level of ALL_SALT_LEVELS)
+      for (const T of [8, 12, 16, 20]) for (const B of [300, 350, 400])
+        for (let h = 0; h < 1.998; h += 0.002) {
+          const calc = (high: number) => {
+            const c = firstCast({ bowlG: B, tarePct: T, soupLowPct: Math.max(0, high - 0.1), soupHighPct: high, tare: 'shoyu', strength });
+            if (!c.ok) return null;
+            const u = topUp({ bowlG: B, firstTareG: c.grams, tarePct: T, soupHighPct: high, level, tare: 'shoyu', strength });
+            if (!u.ok) return null;
+            return { first: c.ml, total: c.ml + u.cast.ml };
+          };
+          const a = calc(h), b = calc(h + 0.002);
+          if (!b) continue; // saltier broth leaves no room, so no amount is instructed
+          expect(a, `${strength}/${level}/${T}/${B}/${h.toFixed(3)}`).not.toBeNull();
+          expect(b.first).toBeLessThanOrEqual(a!.first);
+          expect(b.total).toBeLessThanOrEqual(a!.total);
+        }
   });
 });

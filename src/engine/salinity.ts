@@ -1,4 +1,3 @@
-import { SALINITY_MAX, SALINITY_MIN } from '../data/constants';
 
 export interface Range {
   low: number;
@@ -41,25 +40,27 @@ export function pointsPerWave(tareG1Wave: number, bowlG: number, tarePct: number
 const KATSUOBUSHI_BASE_G_PER_L = 40;
 
 export type SoupSalinityInput =
-  | { kind: 'zero' } // chicken, pork, kombu
+  | { kind: 'land' } // chicken, pork, beef: 0%-0.1% (brief v3.0 section 7.2)
+  | { kind: 'kombu' }
   | { kind: 'katsuobushi'; gPerL?: number }
   | { kind: 'niboshi'; gPerL: number }
   | { kind: 'shellfish'; shellKgPerL: number };
 
 /**
  * Soup salinity (brief 7.2).
- * OWNER REVIEW (brief 15, item 4): niboshi 0.04% per 10 g/L (0.2% at 50 g/L) and katsuobushi 0.1% are initial values.
+ * OWNER REVIEW (brief v3.0 section 15: broth salinity): niboshi 0.04% per 10 g/L (0.2% at 50 g/L) and katsuobushi 0.1% are initial values.
  * Brief 7.2: "When the user adds more niboshi, katsuobushi, or shellfish than the default, the soup salinity is
  * recalculated from the actual amount, so the first cast gets smaller." The brief gives no formula for katsuobushi.
- * Not in brief, owner review: the upper bound grows in proportion above 40 g/L (0.1% x g/L / 40), and never goes
- * below 0.1%. The lower bound stays 0.1%. The owner describes a rich katsuobushi broth as "mineral to slightly salty".
+ * Not in brief, owner review: the upper bound grows in proportion above 40 g/L (0.2% x g/L / 40), and never goes below 0.2%. The lower bound stays 0.1% (brief v3.0 review item 27, owner review). The owner describes a rich katsuobushi broth as "mineral to slightly salty".
  */
 export function soupSalinityRange(input: SoupSalinityInput): Range {
   switch (input.kind) {
-    case 'zero':
-      return { low: 0, high: 0 };
+    case 'land':
+      return { low: 0, high: 0.1 };
+    case 'kombu':
+      return { low: 0.1, high: 0.2 };
     case 'katsuobushi':
-      return { low: 0.1, high: Math.max(0.1, (0.1 * (input.gPerL ?? KATSUOBUSHI_BASE_G_PER_L)) / KATSUOBUSHI_BASE_G_PER_L) };
+      return { low: 0.1, high: Math.max(0.2, (0.2 * (input.gPerL ?? KATSUOBUSHI_BASE_G_PER_L)) / KATSUOBUSHI_BASE_G_PER_L) };
     case 'niboshi': {
       const v = 0.04 * (input.gPerL / 10);
       return { low: v, high: v };
@@ -79,10 +80,10 @@ export function combineSoupRanges(parts: { volume: number; range: Range }[]): Ra
   };
 }
 
-export type RangeStatus = 'in' | 'out';
-
-/** Warning only: out of range means the bowl glows green. Never auto-fixes. */
-export function checkRange(salinityPct: number): RangeStatus {
-  const eps = 1e-9;
-  return salinityPct >= SALINITY_MIN - eps && salinityPct <= SALINITY_MAX + eps ? 'in' : 'out';
+/** Expected soup-in-the-bowl salinity range from a tare amount and a broth range (brief 7.1). */
+export function finishedSalinityRange(tareG: number, tarePct: number, brothG: number, broth: Range): Range {
+  return {
+    low: finishedSalinity(tareG, tarePct, brothG, broth.low),
+    high: finishedSalinity(tareG, tarePct, brothG, broth.high),
+  };
 }

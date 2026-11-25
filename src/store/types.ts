@@ -1,4 +1,6 @@
-import { Richness, PotType, SaltLevel, TareType } from '../data/constants';
+import { Richness, PotType, TareType } from '../data/constants';
+import { SaltLevel, Strength } from '../data/strength';
+import { OilKind, OilMethod } from '../data/oils';
 import { RegionId } from '../data/regions';
 import { Lang } from '../i18n/strings';
 import { Assist } from '../engine/timeline';
@@ -11,6 +13,8 @@ export interface Settings {
   region: RegionId | null; // null until confirmed
   assist: Assist;
   theme: 'costume' | 'plain';
+  /** Brief v3.0 section 13: Regular (default), Firm or Strong. */
+  strength: Strength;
 }
 
 export interface PlanState {
@@ -70,6 +74,10 @@ export interface Session {
   tasteLevel: number | null;
   toppedUp: boolean | null;
   /** Brief 10: "a body note (too thin / just right / too heavy)". Optional: older records do not have it. */
+  /** Brief v3.0 section 10. */
+  strength?: Strength;
+  expectedLow?: number | null;
+  expectedHigh?: number | null;
   body?: BodyNote | null;
   /** Ingredient actually used per finished liter (kg/L for bones and shellfish, g/L for dashi). Older records: absent. */
   usedPerL?: number | null;
@@ -79,6 +87,15 @@ export interface Tools {
   spoons: { id: string; name: string; ml: number }[];
   staffMl: number | null;
   pots: { id: string; name: string; type: PotType; diameter: number; depth: number }[];
+}
+
+export interface OilPage {
+  id: string;
+  name: string;
+  kind: OilKind;
+  method: OilMethod;
+  /** Stored in ml (brief 11 rule 9). */
+  amountMl: number;
 }
 
 export interface ChashuPage {
@@ -99,6 +116,7 @@ export interface Book {
   sessions: Session[];
   tools: Tools;
   chashu: ChashuPage[];
+  oils: OilPage[];
   overrides: Record<string, number>;
 }
 
@@ -116,6 +134,9 @@ export interface BowlSnapshot {
   checkTarePage: boolean;
   soupLow: number;
   soupHigh: number;
+  strength?: Strength;
+  expectedLow?: number;
+  expectedHigh?: number;
 }
 
 /** The current bowl. Persisted. Once `level` is set, only the new-bowl action clears it (fixed rule 3). */
@@ -126,6 +147,11 @@ export interface BowlState {
   bowlG: number;
   level: SaltLevel | null;
   snapshot: BowlSnapshot | null;
+  oilId: string | null;
+  oilKind: OilKind;
+  oilMethod: OilMethod;
+  oilName: string;
+  oilMl: number;
 }
 
 export interface AppState {

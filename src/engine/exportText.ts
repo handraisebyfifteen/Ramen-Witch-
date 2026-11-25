@@ -2,7 +2,7 @@
 // information (no region name, no user name).
 import { SaltLevel, TARE_DENSITY } from '../data/constants';
 import { Strings } from '../i18n/strings';
-import { ChashuPage, Session, SoupPage, TarePage, Tools } from '../store/types';
+import { ChashuPage, OilPage, Session, SoupPage, TarePage, Tools } from '../store/types';
 import { MIN_TARGET_C } from './chashu';
 import { pointsPerWave, tareSalinity } from './salinity';
 
@@ -39,6 +39,8 @@ export function exportSession(s: Session, t: Strings): string {
     s.brix !== null ? `${t.ex.brix}: ${r(s.brix)}` : '',
     `${t.ex.waterType}: ${t.waterTypes[s.waterType]}${s.hardness !== null ? ` (${t.ex.hardness} ${s.hardness})` : ''}`,
     s.tasteLevel !== null ? `${t.ex.taste}: ${s.tasteLevel} (${t.levels[s.tasteLevel as SaltLevel]})` : '',
+    s.strength ? `${t.ex.strength}: ${t.strengths[s.strength]}` : '',
+    s.expectedLow !== null && s.expectedLow !== undefined && s.expectedHigh !== null && s.expectedHigh !== undefined ? `${t.ex.expected}: ${r(s.expectedLow, 2)}%-${r(s.expectedHigh, 2)}%` : '',
     s.toppedUp !== null ? `${t.ex.topped}: ${s.toppedUp ? t.yes : t.no}` : '',
     s.body ? `${t.ex.body}: ${t.bodyNames[s.body]}` : '',
   ].filter(Boolean).join('\n');
@@ -65,4 +67,8 @@ export function exportChashu(c: ChashuPage, t: Strings): string {
     c.note,
     t.ex.localRules,
   ].filter(Boolean).join('\n');
+}
+
+export function exportOil(o: OilPage, t: Strings): string {
+  return [`# ${o.name}`, `${t.oilKind}: ${t.oilKinds[o.kind]}`, `${t.oilMethod}: ${t.oilMethods[o.method]}`, `${t.oilAmount}: ${o.amountMl / 5} ${t.waves} (${o.amountMl} ml)`].join('\n');
 }

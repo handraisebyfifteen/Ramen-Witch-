@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { BONE_KG_PER_L, DASHI_G_PER_L, PotType, POT_MAX_FILL, SHELLFISH_KG_PER_L, TareType } from '../data/constants';
-import { exportChashu, exportSession, exportSoup, exportTare, exportTools, pageWaveRise, tarePageSalinity } from '../engine/exportText';
+import { exportChashu, exportOil, exportSession, exportSoup, exportTare, exportTools, pageWaveRise, tarePageSalinity } from '../engine/exportText';
+import { OilKind, OilMethod } from '../data/oils';
+import { parseOilWaves, validOilMl } from '../engine/oil';
 import { SOUP_KEYS, SoupKey } from '../engine/plan';
 import { Strings } from '../i18n/strings';
 import { setBowlInputs } from '../store/bowl';
 import { uid, update } from '../store/store';
 import { AppState, Book, SoupPage, TarePage } from '../store/types';
 import { ExportButtons } from './shared';
+import { NumberField } from './NumberField';
+import { parseDecimal, parseSaltPct } from '../engine/parseNumber';
+
+const parseGrams = (x: string) => { const v = parseDecimal(x); return v !== null && v >= 0 ? v : null; };
 
 const edit = (fn: (b: Book) => Book) => update((s) => ({ ...s, book: fn(s.book) }));
 
@@ -39,6 +45,7 @@ export function BookView({ t, state }: { t: Strings; state: AppState }) {
         ))}
       </details>
       <ToolsSection t={t} book={book} />
+      <OilSection t={t} book={book} />
       <details className="card">
         <summary>{t.chashuPages}</summary>
         {book.chashu.length === 0 && <p className="small">{t.noItems}</p>}
@@ -51,6 +58,34 @@ export function BookView({ t, state }: { t: Strings; state: AppState }) {
         ))}
       </details>
     </section>
+  );
+}
+
+function OilSection({ t, book }: { t: Strings; book: Book }) {
+  const [draft, setDraft] = useState<{ name: string; kind: OilKind; method: OilMethod; amountMl: number }>({ name: '', kind: 'animal', method: 'render', amountMl: 5 });
+  const add = () => {
+    if (!validOilMl(draft.amountMl)) return;
+    edit((b) => ({ ...b, oils: [{ id: uid(), ...draft, name: draft.name || t.oil }, ...b.oils] }));
+    setDraft({ name: '', kind: 'animal', method: 'render', amountMl: 5 });
+  };
+  return (
+    <details className="card">
+      <summary>{t.oilPages}</summary>
+      {book.oils.length === 0 && <p className="small">{t.noItems}</p>}
+      {book.oils.map((o) => <div className="item" key={o.id}>
+        <pre className="small">{exportOil(o, t)}</pre>
+        <ExportButtons t={t} text={exportOil(o, t)} name={`oil-${o.name}`} />
+        <button onClick={() => edit((b) => ({ ...b, oils: b.oils.filter((x) => x.id !== o.id) }))}>{t.delete}</button>
+      </div>)}
+      <h4>{t.addOil}</h4>
+      <label>{t.name}<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+      <label>{t.oilKind}<select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as OilKind })}>
+        {(['animal', 'aroma'] as const).map((x) => <option key={x} value={x}>{t.oilKinds[x]}</option>)}</select></label>
+      <label>{t.oilMethod}<select value={draft.method} onChange={(e) => setDraft({ ...draft, method: e.target.value as OilMethod })}>
+        {(['from-broth', 'render', 'render-75', 'infuse'] as const).map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
+      <label>{t.oilAmount} ({t.waves})<NumberField value={String(draft.amountMl / 5)} parse={parseOilWaves} onCommit={(amountMl) => setDraft({ ...draft, amountMl })} invalidHint={t.amountInvalid} /></label>
+      <button onClick={add}>{t.save}</button>
+    </details>
   );
 }
 
@@ -86,8 +121,9 @@ function TareSection({ t, book }: { t: Strings; book: Book }) {
       {draft.ingredients.map((r, i) => (
         <div className="row" key={i}>
           <input aria-label={t.ingredientRow} placeholder={t.ingredientRow} value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} />
-          <input aria-label={t.grams} placeholder={t.grams} type="number" min={0} value={r.grams} onChange={(e) => setRow(i, { grams: Math.max(0, +e.target.value) })} />
-          <input aria-label={t.saltPct} placeholder={t.saltPct} type="number" min={0} step="any" value={r.saltPct} onChange={(e) => setRow(i, { saltPct: Math.max(0, +e.target.value) })} />
+          <NumberField ariaLabel={t.grams} placeholder={t.grams} value={String(r.grams)} parse={parseGrams} onCommit={(v) => setRow(i, { grams: v })} />
+          {/* Salt % is finite and from 0 to 100 (review item 26). A typo such as 160 is never saved. */}
+          <NumberField ariaLabel={t.saltPct} placeholder={t.saltPct} value={String(r.saltPct)} parse={parseSaltPct} onCommit={(v) => setRow(i, { saltPct: v })} invalidHint={t.saltPctInvalid} />
         </div>
       ))}
       <button onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, { name: '', grams: 0, saltPct: 0 }] })}>{t.addRow}</button>

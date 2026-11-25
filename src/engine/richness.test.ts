@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { BONE_KG_PER_L } from '../data/constants';
 import { planCombo } from './combo';
-import { firstCast } from './cast';
+import { firstCast, topUp } from './cast';
+import { SaltLevel } from '../data/constants';
 import { planBatchL, requiredPotVolumeL, TYPEABLE } from './plan';
 import { fitsPot } from './pot';
 import { expectedBrix, LEVEL_ORDER, levelOf, suggestAfterThin } from './richness';
@@ -71,27 +72,63 @@ describe('more ingredients make a richer soup (brief 16)', () => {
 
 describe('broth salinity follows the actual amount (brief 7.2)', () => {
   it('niboshi, katsuobushi, shellfish', () => {
+    expect(planBatchL('chicken_chintan', 'standard', 1).soupSalinity).toEqual({ low: 0, high: 0.1 });
+    expect(planBatchL('pork', 'standard', 1).soupSalinity).toEqual({ low: 0, high: 0.1 });
+    expect(planBatchL('kombu', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
     expect(planBatchL('niboshi', 'standard', 1, { amountG: 100 }).soupSalinity).toEqual({ low: expect.closeTo(0.4), high: expect.closeTo(0.4) });
-    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 80 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.2) });
-    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 20 }).soupSalinity).toEqual({ low: 0.1, high: 0.1 });
-    expect(planBatchL('katsuobushi', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.1 });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 80 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.4) });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 20 }).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
+    expect(planBatchL('katsuobushi', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
     expect(planBatchL('shellfish', 'standard', 1, { amountG: 1000 }).soupSalinity.high).toBeCloseTo(0.88);
     fc.assert(fc.property(fc.double({ min: 0, max: 1000, noNaN: true }), (g) => {
       const r = soupSalinityRange({ kind: 'katsuobushi', gPerL: g });
       return r.high >= r.low && r.low === 0.1;
     }));
   });
-  it('more niboshi on the plan gives a smaller first cast on the bowl screen', () => {
-    const cast = (g?: number) => {
-      const s = defaultState();
-      s.plan.parts = [{ soup: 'niboshi', share: 1 }];
-      s.plan.bowls = 1; s.plan.bowlMl = 350;
-      if (g) s.plan.amountsG = { niboshi: g };
-      const r = firstCast({ bowlG: 350, tarePct: 16, soupHighPct: planFromState(s).soupSalinity.high, tare: 'shoyu' });
-      if (!r.ok) throw new Error('not calculated');
-      return r.ml;
-    };
-    expect(cast(35)).toBeLessThan(cast()); // 100 g/L vs 50 g/L
+  // Review item 22, brief 16: "A saltier soup never gets a larger first cast." Uses the values the bowl screen shows:
+  // the shared plan's broth range, the rounded first cast, and the rounded, capped top-up.
+  const bowl = (soup: 'shellfish' | 'niboshi' | 'katsuobushi', g: number, T: number, B: number, level: SaltLevel) => {
+    const s = defaultState();
+    s.plan.parts = [{ soup, share: 1 }];
+    s.plan.bowls = 1; s.plan.bowlMl = 350;
+    s.plan.amountsG = { [soup]: g };
+    const range = planFromState(s).soupSalinity;
+    const c = firstCast({ bowlG: B, tarePct: T, soupLowPct: range.low, soupHighPct: range.high, tare: 'shoyu', strength: 'regular' });
+    if (!c.ok) return null;
+    const u = topUp({ bowlG: B, firstTareG: c.grams, tarePct: T, soupHighPct: range.high, level, tare: 'shoyu', strength: 'regular' });
+    if (!u.ok) return null;
+    return { high: range.high, first: c, top: u.cast, capped: u.capped };
+  };
+  it('a larger amount never gives a larger first cast or more tare in total, and is always calculated (property)', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('shellfish', 'niboshi', 'katsuobushi' as const),
+      fc.double({ min: 1, max: 1e7, noNaN: true }), fc.double({ min: 1, max: 1e7, noNaN: true }),
+      fc.double({ min: 5, max: 25, noNaN: true }), fc.double({ min: 250, max: 450, noNaN: true }),
+      fc.constantFrom<SaltLevel>(1, 2, 3, 4, 5, 6, 7),
+      (soup, a, b, T, B, level) => {
+        const [lo, hi] = a < b ? [a, b] : [b, a];
+        const x = bowl(soup, lo, T, B, level);
+        const y = bowl(soup, hi, T, B, level);
+        if (!y) return true; // saltier broth has no room and receives no tare instruction
+        if (!x) return false;
+        if (y.first.ml > x.first.ml + 1e-9) return false;
+        if (y.first.ml + y.top.ml > x.first.ml + x.top.ml + 1e-9) return false;
+        // The bowl never reaches 2.0% at the broth's upper bound, unless the broth alone already does.
+        const fin = (r: NonNullable<typeof x>) => ((r.first.grams + r.top.grams) * T + (B - r.first.grams) * r.high) / (B + r.top.grams);
+        for (const r of [x, y]) {
+          if (r.high < 2 && fin(r) >= 2) return false;
+          if (r.high >= 2 && r.top.ml !== 0) return false;
+        }
+        return true;
+      }), { numRuns: 500 });
+  });
+  it("a broth at the selected band's upper edge reports no room, never zero waves", () => {
+    for (const [soup, g] of [['shellfish', 1400], ['niboshi', 300], ['katsuobushi', 240]] as const) {
+      expect(bowl(soup, g * 0.35, 16, 350, 3)).toBeNull();
+    }
+  });
+  it('more niboshi on the plan gives a smaller first cast (example)', () => {
+    expect(bowl('niboshi', 35, 16, 350, 5)!.first.ml).toBeLessThan(bowl('niboshi', 17.5, 16, 350, 5)!.first.ml);
   });
   it('the pot check uses the typed amount (brief 7.5)', () => {
     const base = planBatchL('pork', 'standard', 5);

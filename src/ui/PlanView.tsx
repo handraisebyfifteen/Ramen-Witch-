@@ -1,11 +1,13 @@
 import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
+import { STRENGTH_BANDS } from '../data/strength';
 import { comboName } from '../engine/combo';
 import { expectedBrix, levelOf, suggestAfterThin } from '../engine/richness';
 import { clampBowlMl, planFromState } from '../store/planFromState';
 import { fitsPot, maxFillMl, potCapacityMl } from '../engine/pot';
 import { boneKgPerL } from '../engine/batch';
-import { hasRichness, requiredPotVolumeL, SoupKey, TYPEABLE, witchOfSoup } from '../engine/plan';
-import { gToLb, gToOz, lbToG, ozToG } from '../engine/units';
+import { hasRichness, requiredPotVolumeL, SoupKey, TYPEABLE, validTypedAmount, witchOfSoup } from '../engine/plan';
+import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
+import { NumberField } from './NumberField';
 import { Witch6 } from '../engine/timeline';
 import { GroupImage, WitchImage } from './art';
 import { Strings } from '../i18n/strings';
@@ -26,6 +28,8 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
   const combo = planFromState(state);
   const finishedL = combo.finishedL;
   const hasKombu = plan.parts.some((p) => p.soup === 'kombu');
+  const hasInosinate = plan.parts.some((p) => ['chicken_chintan', 'chicken_paitan', 'pork', 'katsuobushi', 'niboshi'].includes(p.soup));
+  const noTareRoom = !hasInosinate && combo.soupSalinity.high >= STRENGTH_BANDS[settings.strength].high;
   const hasKatsuo = plan.parts.some((p) => p.soup === 'katsuobushi');
   const showRichness = plan.parts.some((p) => hasRichness(p.soup) || p.soup === 'shellfish');
   const onlyShellfishRich = !plan.parts.some((p) => hasRichness(p.soup));
@@ -89,8 +93,9 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
       )}
       {hasKombu && (
         <label>{t.kombuAmount}
-          <input type="number" min={0} value={plan.kombuGPerL ?? ''} placeholder={plan.parts.length > 1 ? '10' : '20'}
-            onChange={(e) => setPlan({ kombuGPerL: e.target.value === '' ? null : +e.target.value })} />
+          <NumberField value={validTypedAmount(plan.kombuGPerL) ? String(plan.kombuGPerL) : ''} placeholder={plan.parts.length > 1 ? '10' : '20'}
+            parse={(x) => parseAmountToGrams(x, 'g')} onCommit={(v) => setPlan({ kombuGPerL: v })} invalidHint={t.amountInvalid} />
+          {plan.kombuGPerL !== null && <button type="button" onClick={() => setPlan({ kombuGPerL: null })}>{t.resetAmount}</button>}
         </label>
       )}
       {hasKatsuo && (
@@ -130,6 +135,13 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         {combo.synergy === 'strong' && <p className="small">{t.synergyStrong}</p>}
         {combo.synergy === 'light' && <p className="small">{t.synergyLight}</p>}
         <p>{t.finished}: <b>{fmtVolumeL(finishedL, units)}</b></p>
+        {/* Owner decision 2026-11-24: plain guidance, never green and never "use less shellfish". */}
+        {noTareRoom && <div className="plain-note">
+          <p>{t.noTarePlan}</p>
+          <p className="small">{t.addInosinate}</p>
+          {!hasKombu && <p className="small">{t.addGlutamate}</p>}
+          <p className="small">{t.blendTip}</p>
+        </div>}
       </div>
 
       {combo.parts.map((part) => {
@@ -190,16 +202,10 @@ function AmountInput({ t, units, soup, grams, typed, onChange, onReset }: {
   t: Strings; units: 'metric' | 'us'; soup: SoupKey; grams: number; typed: boolean; onChange: (g: number) => void; onReset: () => void;
 }) {
   const heavy = isHeavy(soup);
-  const unit = units === 'us' ? (heavy ? 'lb' : 'oz') : heavy ? 'kg' : 'g';
-  const toShown = (g: number) => (units === 'us' ? (heavy ? gToLb(g) : gToOz(g)) : heavy ? g / 1000 : g);
-  const toG = (v: number) => (units === 'us' ? (heavy ? lbToG(v) : ozToG(v)) : heavy ? v * 1000 : v);
-  const shown = Math.round(toShown(grams) * 100) / 100;
+  const unit: AmountUnit = units === 'us' ? (heavy ? 'lb' : 'oz') : heavy ? 'kg' : 'g';
   return (
     <label>{t.amountLabel(unit)}
-      <input type="number" min={0} step="any" value={shown} onChange={(e) => {
-        const v = +e.target.value;
-        if (Number.isFinite(v) && v > 0) onChange(toG(v));
-      }} />
+      <NumberField value={gramsToUnitText(grams, unit)} parse={(x) => parseAmountToGrams(x, unit)} onCommit={onChange} invalidHint={t.amountInvalid} />
       <span className="small">{t.amountHint}</span>
       {typed && <button type="button" onClick={onReset}>{t.resetAmount}</button>}
     </label>

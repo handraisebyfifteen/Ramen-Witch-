@@ -9,7 +9,7 @@ No server. Your data stays in your browser. You can save a backup file wherever 
 ## What it does
 - **Plan:** pick one witch or a combo (Solo, Double, Coven Brew), the number of bowls, and your pot. It gives the ingredients, the starting water, the finished volume, and whether it fits the pot.
 - **Cook:** a step-by-step guide with timers, a ghost that reminds you about water top-ups and heat, and an extraction progress view. Record the result and the app proposes updated values for the owner to approve.
-- **Bowl:** the wand (tare) goes in the bowl first, then the soup. First cast in waves (1 wave = 5 ml), one taste on a five-level scale, one top-up. The bowl glows gold when the salinity is 0.8%-1.2%, and green when it is out of range.
+- **Bowl:** choose Regular (0.8%-1.2%), Firm (1.2%-1.5%), or Strong (1.5%-2.0%). Tare goes first, then broth, then required oil. Tare and oil are shown in waves (1 wave = 5 ml). Taste once on a seven-level scale and top up at most once. Gold means the expected range fits the chosen band; green appears only at the 2.0% warning line.
 - **Chashu:** nibuta, low-temperature, and yakibuta. Heating time comes from thickness. Pork heating rules follow the region you confirm.
 - **Recipe Book:** tare pages, soup pages, session records, tools, chashu pages. Export as text or an image.
 - **Guests:** noodles, chashu, seasoned egg and nori arrive in Halloween costumes.
@@ -26,7 +26,7 @@ Every Halloween effect does a job.
 | Ghost watching the pot | Reminders: water top-up, heat, when to stop topping up |
 | Bones turn whiter and emptier | Extraction progress |
 | Wand draws a magic circle in the bowl | Tare amount, in waves |
-| Gold or poisonous green glow | Salinity inside or outside 0.8%-1.2% (green is used for nothing else) |
+| Gold or poisonous green glow | Expected range inside the chosen strength band, or the 2.0% warning (green is used for nothing else) |
 | Witches cast a combined spell | Combo selection |
 | Toppings in costumes | Topping tips and the chashu guide |
 | The Recipe Book is a spell book | Saved pages and records |
@@ -45,7 +45,7 @@ npm run build    # static files in dist/
 - `.kiro/specs/review-fixes/tasks.md` tracks the fix requests from an independent review, and what was done for each.
 
 ## Safety rules the tests protect
-- Finished salinity range 0.8%-1.2% is fixed. The top-up is rounded to half waves and cut at a cap that holds at the soup's upper bound.
+- Strength bands are fixed: Regular 0.8%-1.2%, Firm 1.2%-1.5%, Strong 1.5%-2.0%. A top-up is rounded to half waves and cut so the upper estimate never reaches the 2.0% warning line.
 - After the taste check the bowl is locked. Only "New bowl" starts again, and the lock survives tab changes and reloads.
 - Pork is never heated below the region's rule, and never below 60°C. Rolled chashu uses the highest-temperature line of the region's table.
 - Pressure cooker: never above the maker's maximum line, never opened under pressure. Shown in the plan and in the cooking guide.
@@ -54,7 +54,7 @@ npm run build    # static files in dist/
 ## Not done, or placeholders
 - Witch dialogue is a placeholder. The owner writes the real lines.
 - Characters are simple placeholder SVGs.
-- Values marked "owner review" in the code (brief section 15) wait for the owner: the 1.2% upper limit, tare densities, chicken paitan standard, niboshi and katsuobushi salinity, the method and time table, the region list. Also the egg boil time, the thick-piece threshold, and the pot fill fractions.
+- Values marked "owner review" in the code (brief section 15) wait for the owner: the acid guide, ingredient table, tare densities, chicken paitan standard, broth salinity, method/time table, region list, default-tare details, and salt defaults. Also the egg boil time, the thick-piece threshold, and the pot fill fractions.
 - Rolled chashu: no region except Australia has a rolled rule on file. The app shows a notice.
 - The extraction picture runs on time, not on finished volume and yield.
 

@@ -6,7 +6,7 @@ import { AppState, BowlSnapshot, BowlState } from './types';
 
 export function setBowlInputs(
   s: AppState,
-  patch: Partial<Pick<BowlState, 'tareId' | 'tareType' | 'tarePct' | 'bowlG'>>,
+  patch: Partial<Pick<BowlState, 'tareId' | 'tareType' | 'tarePct' | 'bowlG' | 'oilId' | 'oilKind' | 'oilMethod' | 'oilName' | 'oilMl'>>,
 ): AppState {
   if (s.bowl.level !== null) return s;
   return { ...s, bowl: { ...s.bowl, ...patch } };

@@ -48,8 +48,45 @@ function collect(v: unknown, out: string[]): void {
   } else if (v && typeof v === 'object') for (const x of Object.values(v)) collect(x, out);
 }
 
+// Brief 11 rule 7: naming what an ingredient is made of is allowed (sodium on a label, brief 6.2); saying what it
+// does to the body is not. This includes salt: salt with minerals is recommended for taste only.
+// Words that also have a cooking meaning are banned only in their health phrases: "body" is the soup's body,
+// "heart" can be the heart of a bowl, 液体のため is "because it is a liquid", and からだ also ends a sentence ("...からだ").
+const banned = new RegExp(
+  [
+    'health', 'nutri', 'calor', 'diet', 'vitamin', 'wellness', 'detox', 'immun', 'protein',
+    'low[- ]?sodium', 'reduced[- ]?sodium', 'sodium[- ]?free', 'sodium intake', 'salt intake', 'blood pressure', 'hypertension',
+    '(good|better|kind|gentle|easy|bad|hard) (for|on|to) (you|your|the body|the heart)', 'for your body',
+    'heart (health|disease|attack)', 'your heart', 'kidney', 'bloat', 'water retention',
+    'ヘルシー', '栄養', 'カロリー', '健康', 'ダイエット', 'ビタミン', '免疫', 'たんぱく', 'タンパク', '減塩', '美容', 'デトックス',
+    '(?<![個液固気物全本主大立])(体|身体|カラダ)(に(良|いい|よい|よく|優し|やさし)|のため|が喜)', 'からだに(良|いい|よい|よく|優し|やさし)', 'カラダ',
+    '血圧', '塩分控えめ', '塩分を控え', '摂取', 'ミネラル補給', 'むくみ', 'むくむ', '生活習慣病', '腎臓', '心臓',
+  ].join('|'),
+  'i',
+);
+
+describe('the health-word list (fixed rule 6, brief 11 rule 7)', () => {
+  it('catches health reasons, including ones about salt types', () => {
+    for (const s of [
+      'Salt with minerals is better for your blood pressure.', 'A low-sodium tare', 'Watch your salt intake.',
+      'Sea salt is good for the body.', 'Kind to your heart', 'Less heart disease', 'Easy on the kidneys',
+      'No bloating the next day', 'A sodium-free seasoning', 'Good for the heart', 'Gentle on the heart', 'Easy on the body',
+      'ミネラル入りの塩は減塩になる', '血圧が気になる方に', '体にやさしい天然塩', 'ミネラル補給にも',
+      '体によい塩', 'カラダ想いのスープ', 'からだにいい塩', '体のための塩', '体が喜ぶ一杯',
+      'むくみにくい塩', '生活習慣病が気になる方に', '腎臓への負担', '心臓にやさしい',
+    ]) expect(banned.test(s), s).toBe(true);
+  });
+  it('allows naming what an ingredient is made of, and taste reasons', () => {
+    for (const s of [
+      'Salt with minerals (recommended for its taste)', 'Sodium (mg) × 2.54 = salt (g)', 'Salt equivalent: 16.0 g per 100 g',
+      'ミネラルを含む塩(味のためのおすすめ)', 'ナトリウム(mg) × 2.54 = 食塩相当量(g)', 'ミネラル感', '塩は感じるけど薄い',
+      'Body: too thin', 'Gelatin gives the soup its body.', 'The tare is the heart of a shio bowl.',
+      '液体のため、計量カップで量ります', '薄く感じるのは素材が足りないからだ', '煮干しは個体によって塩分が違います',
+    ]) expect(banned.test(s), s).toBe(false);
+  });
+});
+
 describe('no health or nutrition claims (fixed rule 6)', () => {
-  const banned = /health|nutri|calor|diet|vitamin|wellness|detox|immun|protein|sodium|ヘルシー|栄養|カロリー|健康|ダイエット|ビタミン|免疫|たんぱく|タンパク|減塩|体に(良|いい)|美容/i;
   for (const lang of ['en', 'ja'] as const) {
     it(`${lang}: no app string mentions them`, () => {
       const texts: string[] = [];
@@ -64,14 +101,15 @@ describe('no health or nutrition claims (fixed rule 6)', () => {
   }
 });
 
-describe('owner review marks (brief 15)', () => {
-  const marks: [number, string, string][] = [
-    [1, 'src/data/constants.ts', constantsSrc], [2, 'src/data/constants.ts', constantsSrc], [3, 'src/data/constants.ts', constantsSrc],
-    [4, 'src/engine/salinity.ts', salinitySrc], [5, 'src/data/methods.ts', methodsSrc], [6, 'src/data/regions.ts', regionsSrc],
+describe('owner review marks (brief v3.0 section 15)', () => {
+  const marks: [string, string, string][] = [
+    ['tare densities', 'src/data/constants.ts', constantsSrc],
+    ['chicken paitan standard', 'src/data/constants.ts', constantsSrc],
+    ['broth salinity', 'src/engine/salinity.ts', salinitySrc],
+    ['method and time table', 'src/data/methods.ts', methodsSrc],
+    ['list of regions', 'src/data/regions.ts', regionsSrc],
   ];
-  for (const [n, file, src] of marks) {
-    it(`item ${n} is tagged in ${file}`, () => {
-      expect(src).toContain(`OWNER REVIEW (brief 15, item ${n})`);
-    });
+  for (const [name, file, src] of marks) {
+    it(`${name} is tagged in ${file}`, () => expect(src).toContain(`OWNER REVIEW (brief v3.0 section 15: ${name})`));
   }
 });

@@ -12,7 +12,7 @@ function filled(): AppState {
   s.book.soups = [{ id: 's1', name: 'mine', soup: 'pork', richness: 'rich', perL: 1, note: 'n' }];
   s.book.sessions = [{
     id: 'e1', date: '2026-11-18', soup: 'niboshi', richness: 'standard', potName: 'big', plannedL: 3, actualL: 2.8, waterL: 3.5,
-    brix: null, waterType: 'soft', hardness: 40, tasteLevel: 4, toppedUp: true, body: 'thin', usedPerL: 55,
+    brix: null, waterType: 'soft', hardness: 40, tasteLevel: 4, toppedUp: true, strength: 'regular', expectedLow: null, expectedHigh: null, body: 'thin', usedPerL: 55,
   }];
   s.book.tools = { spoons: [{ id: 'p1', name: 'a', ml: 5 }], staffMl: 90, pots: [{ id: 'o1', name: 'p', type: 'pressure', diameter: 22, depth: 20 }] };
   s.book.chashu = [{ id: 'c1', name: 'c', method: 'lowtemp', shape: 'roll', thicknessCm: 3, targetC: 75, bathC: 76, totalMin: 51, note: '' }];
@@ -65,7 +65,7 @@ describe('backup', () => {
       (d) => { d.book.tares[0].type = 'soy'; },
       (d) => { d.book.tares[0].ingredients[0].grams = -1; },
       (d) => { d.book.tares[0].ingredients[0].saltPct = null; },
-      (d) => { d.book.sessions[0].tasteLevel = 7; },
+      (d) => { d.book.sessions[0].tasteLevel = 8; },
       (d) => { d.book.sessions[0].tasteLevel = 2.5; },
       (d) => { d.book.sessions[0].actualL = '3'; },
       (d) => { d.book.tools.pots[0].depth = 0; },
@@ -158,5 +158,37 @@ describe('chashu pages in a backup (brief 8.3 and 8.4)', () => {
       expect(text).not.toContain('46');
       expect(text.endsWith(t.ex.localRules)).toBe(true);
     }
+  });
+});
+
+describe('v3 strength backup migration', () => {
+  it('round-trips strength and defaults an old backup to Regular', () => {
+    const s = defaultState(); s.settings.strength = 'strong';
+    const r = parseBackup(createBackup(s));
+    expect(r.ok && r.data.settings.strength).toBe('strong');
+    const old = JSON.parse(createBackup(s)); delete old.data.settings.strength;
+    const migrated = parseBackup(JSON.stringify(old));
+    expect(migrated.ok && migrated.data.settings.strength).toBe('regular');
+  });
+  it('rejects an unknown strength', () => {
+    const s = defaultState(); const j = JSON.parse(createBackup(s)); j.data.settings.strength = 'extra';
+    expect(parseBackup(JSON.stringify(j)).ok).toBe(false);
+  });
+});
+
+describe('v3 session range validation', () => {
+  const edit = (fn: (session: Record<string, unknown>) => void) => {
+    const s = filled(); const j = JSON.parse(createBackup(s)); fn(j.data.book.sessions[0]); return parseBackup(JSON.stringify(j));
+  };
+  it('accepts taste levels 6 and 7, rejects 8', () => {
+    expect(edit((s) => { s.tasteLevel = 6; }).ok).toBe(true);
+    expect(edit((s) => { s.tasteLevel = 7; }).ok).toBe(true);
+    expect(edit((s) => { s.tasteLevel = 8; }).ok).toBe(false);
+  });
+  it('requires an ordered expected range as a pair', () => {
+    expect(edit((s) => { s.expectedLow = 1.2; s.expectedHigh = 1.5; }).ok).toBe(true);
+    expect(edit((s) => { s.expectedLow = 1.6; s.expectedHigh = 1.5; }).ok).toBe(false);
+    expect(edit((s) => { s.expectedLow = 1.2; s.expectedHigh = null; }).ok).toBe(false);
+    expect(edit((s) => { s.expectedLow = null; s.expectedHigh = 1.5; }).ok).toBe(false);
   });
 });
