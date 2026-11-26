@@ -5,9 +5,12 @@ import { OilKind, OilMethod } from '../data/oils';
 import { parseOilWaves, validOilMl } from '../engine/oil';
 import { SOUP_KEYS, SoupKey } from '../engine/plan';
 import { Strings } from '../i18n/strings';
-import { setBowlInputs } from '../store/bowl';
+import { selectTareForBowl } from '../store/bowl';
 import { uid, update } from '../store/store';
 import { AppState, Book, SoupPage, TarePage } from '../store/types';
+import { ALL_CRESTS, ALL_INGREDIENT_ROLES, Crest, enrichTareIngredient, IngredientRole, resolveIngredientMetadata, TareIngredient } from '../data/tareIngredients';
+import { effectiveTareType } from '../engine/circle';
+import { MagicCircle, safeCircleColor } from './MagicCircle';
 import { ExportButtons } from './shared';
 import { NumberField } from './NumberField';
 import { parseDecimal, parseSaltPct } from '../engine/parseNumber';
@@ -25,12 +28,12 @@ function defaultPerL(soup: SoupKey): number {
   return DASHI_G_PER_L[soup];
 }
 
-export function BookView({ t, state }: { t: Strings; state: AppState }) {
+export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: AppState; goBowl?: () => void }) {
   const { book } = state;
   return (
     <section>
       <h2>{t.bookTitle}</h2>
-      <TareSection t={t} book={book} />
+      <TareSection t={t} state={state} goBowl={goBowl} />
       <SoupSection t={t} book={book} />
       <details className="card" open>
         <summary>{t.sessionRecords}</summary>
@@ -89,49 +92,95 @@ function OilSection({ t, book }: { t: Strings; book: Book }) {
   );
 }
 
-function TareSection({ t, book }: { t: Strings; book: Book }) {
-  const [draft, setDraft] = useState<TarePage>({ id: '', name: '', type: 'shoyu', ingredients: [{ name: '', grams: 0, saltPct: 0 }], finalG: null });
-  const setRow = (i: number, patch: Partial<TarePage['ingredients'][number]>) =>
-    setDraft({ ...draft, ingredients: draft.ingredients.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+const emptyTareIngredient = (): TareIngredient => ({ name: '', grams: 0, saltPct: 0 });
+const emptyTarePage = (): TarePage => ({ id: '', name: '', type: 'shoyu', ingredients: [emptyTareIngredient()], finalG: null });
+
+function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl: () => void }) {
+  const { book, settings, plan, bowl } = state;
+  const pairedSoups = plan.parts.map((part) => part.soup);
+  const [draft, setDraft] = useState<TarePage>(emptyTarePage);
+  const setRow = (i: number, patch: Partial<TareIngredient>) => {
+    const ingredients = draft.ingredients.map((row, j) => (j === i ? { ...row, ...patch } : row));
+    setDraft({ ...draft, type: effectiveTareType(draft.type, ingredients), ingredients });
+  };
+  const normalized = (page: TarePage): TarePage => {
+    const ingredients = page.ingredients.map(enrichTareIngredient);
+    return { ...page, type: effectiveTareType(page.type, ingredients), ingredients };
+  };
   const add = () => {
-    edit((b) => ({ ...b, tares: [{ ...draft, id: uid(), name: draft.name || t.tare }, ...b.tares] }));
-    setDraft({ id: '', name: '', type: 'shoyu', ingredients: [{ name: '', grams: 0, saltPct: 0 }], finalG: null });
+    const page = normalized({ ...draft, id: uid(), name: draft.name || t.tare });
+    edit((b) => ({ ...b, tares: [page, ...b.tares] }));
+    setDraft(emptyTarePage());
+  };
+  const useForBowl = (page: TarePage) => {
+    update((s) => selectTareForBowl(s, page));
+    goBowl();
   };
   return (
     <details className="card" open>
       <summary>{t.tarePages}</summary>
       {book.tares.length === 0 && <p className="small">{t.noItems}</p>}
-      {book.tares.map((p) => (
-        <div key={p.id} className="item">
-          <b>{p.name}</b> ({t[p.type]})
-          <p className="small">{t.wandPower}: {tarePageSalinity(p).toFixed(2)}% / {t.riseOneWave} {pageWaveRise(p).toFixed(2)} {t.points}</p>
-          <pre className="small">{exportTare(p, t)}</pre>
-          <ExportButtons t={t} text={exportTare(p, t)} name={`tare-${p.name}`} />
-          <button onClick={() => update((s) => setBowlInputs(s, { tareId: p.id }))}>{t.useForBowl}</button>
-          <button onClick={() => edit((b) => ({ ...b, tares: b.tares.filter((x) => x.id !== p.id) }))}>{t.delete}</button>
+      {book.tares.map((page) => {
+        const effective = effectiveTareType(page.type, page.ingredients);
+        return <div key={page.id} className="item tare-page">
+          <h3>{page.name} ({t[effective]})</h3>
+          <MagicCircle page={page} strength={settings.strength} pairedSoups={pairedSoups} t={t} costume={settings.theme === 'costume'}
+            canSummon={bowl.level === null} onSummonComplete={() => useForBowl(page)} />
+          <p className="small">{t.wandPower}: {tarePageSalinity(page).toFixed(2)}% / {t.riseOneWave} {pageWaveRise(page).toFixed(2)} {t.points}</p>
+          <pre className="small">{exportTare(page, t)}</pre>
+          <ExportButtons t={t} text={exportTare(page, t)} name={`tare-${page.name}`} />
+          <button onClick={() => useForBowl(page)} disabled={bowl.level !== null}>{t.useForBowl}</button>
+          <button onClick={() => edit((b) => ({ ...b, tares: b.tares.filter((x) => x.id !== page.id) }))}>{t.delete}</button>
+        </div>;
+      })}
+      <h3>{t.addTare}</h3>
+      <div className="tare-builder">
+        <div className="tare-circle-preview">
+          <MagicCircle page={draft} strength={settings.strength} pairedSoups={pairedSoups} t={t} costume={settings.theme === 'costume'} />
+          <p className="small">{t.sweetGuide}</p>
+          <p className="small">{t.wandPower}: {tarePageSalinity(draft).toFixed(2)}%</p>
         </div>
-      ))}
-      <h4>{t.addTare}</h4>
-      <label>{t.name}<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-      <label>{t.type}
-        <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as TareType })}>
-          {(['shoyu', 'shio', 'miso'] as const).map((k) => <option key={k} value={k}>{t[k]}</option>)}
-        </select>
-      </label>
-      {draft.ingredients.map((r, i) => (
-        <div className="row" key={i}>
-          <input aria-label={t.ingredientRow} placeholder={t.ingredientRow} value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} />
-          <NumberField ariaLabel={t.grams} placeholder={t.grams} value={String(r.grams)} parse={parseGrams} onCommit={(v) => setRow(i, { grams: v })} />
-          {/* Salt % is finite and from 0 to 100 (review item 26). A typo such as 160 is never saved. */}
-          <NumberField ariaLabel={t.saltPct} placeholder={t.saltPct} value={String(r.saltPct)} parse={parseSaltPct} onCommit={(v) => setRow(i, { saltPct: v })} invalidHint={t.saltPctInvalid} />
+        <div className="tare-side-panel">
+          <label>{t.name}<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+          <label>{t.type}
+            <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: effectiveTareType(e.target.value as TareType, draft.ingredients) })}>
+              {(['shoyu', 'shio', 'miso'] as const).map((key) => <option key={key} value={key}>{t[key]}</option>)}
+            </select>
+          </label>
+          {draft.ingredients.map((row, index) => <TareIngredientEditor key={index} ingredient={row} t={t} onChange={(patch) => setRow(index, patch)} />)}
+          <button onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, emptyTareIngredient()] })}>{t.addRow}</button>
+          <label>{t.finalWeight}<input type="number" min={0} value={draft.finalG ?? ''} onChange={(e) => setDraft({ ...draft, finalG: e.target.value === '' ? null : +e.target.value })} /></label>
+          <button onClick={add}>{t.save}</button>
         </div>
-      ))}
-      <button onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, { name: '', grams: 0, saltPct: 0 }] })}>{t.addRow}</button>
-      <label>{t.finalWeight}<input type="number" min={0} value={draft.finalG ?? ''} onChange={(e) => setDraft({ ...draft, finalG: e.target.value === '' ? null : +e.target.value })} /></label>
-      <p className="small">{t.wandPower}: {tarePageSalinity(draft).toFixed(2)}%</p>
-      <button onClick={add}>{t.save}</button>
+      </div>
     </details>
   );
+}
+
+function TareIngredientEditor({ ingredient, t, onChange }: { ingredient: TareIngredient; t: Strings; onChange: (patch: Partial<TareIngredient>) => void }) {
+  const meta = resolveIngredientMetadata(ingredient);
+  const roles = ingredient.roles ?? meta.roles;
+  const toggleRole = (role: IngredientRole) => {
+    const next = roles.includes(role) ? roles.filter((item) => item !== role) : [...roles, role];
+    onChange({ roles: next, crest: next.includes('extract') ? (ingredient.crest ?? meta.crest ?? 'unknown') : undefined });
+  };
+  return <fieldset className="tare-ingredient-editor">
+    <legend>{ingredient.name || t.ingredientRow}</legend>
+    <input aria-label={t.ingredientRow} placeholder={t.ingredientRow} value={ingredient.name} onChange={(e) => onChange({ name: e.target.value })} />
+    <div className="row">
+      <NumberField ariaLabel={t.grams} placeholder={t.grams} value={String(ingredient.grams)} parse={parseGrams} onCommit={(grams) => onChange({ grams })} />
+      <NumberField ariaLabel={t.saltPct} placeholder={t.saltPct} value={String(ingredient.saltPct)} parse={parseSaltPct} onCommit={(saltPct) => onChange({ saltPct })} invalidHint={t.saltPctInvalid} />
+    </div>
+    <span className="small">{t.roles}</span>
+    <div className="circle-role-options">{ALL_INGREDIENT_ROLES.map((role) => <label className="check" key={role}>
+      <input type="checkbox" checked={roles.includes(role)} onChange={() => toggleRole(role)} /> {t.circleRoles[role]}
+    </label>)}</div>
+    {roles.includes('extract') && <label>{t.crest}<select value={ingredient.crest ?? meta.crest ?? 'unknown'} onChange={(e) => onChange({ crest: e.target.value as Crest })}>
+      {ALL_CRESTS.map((crest) => <option key={crest} value={crest}>{t.crestNames[crest]}</option>)}
+    </select></label>}
+    <label>{t.ingredientColor}<input type="color" value={safeCircleColor(ingredient.color ?? meta.color)} onChange={(e) => onChange({ color: safeCircleColor(e.target.value) })} /></label>
+    <button type="button" onClick={() => onChange({ roles: undefined, crest: undefined, color: undefined })}>{t.inferFromName}</button>
+  </fieldset>;
 }
 
 function SoupSection({ t, book }: { t: Strings; book: Book }) {

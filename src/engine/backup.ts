@@ -7,6 +7,8 @@ import { validOilMl } from './oil';
 import { MIN_TARGET_C } from './chashu';
 import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
+import { ALL_CRESTS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor, TareIngredient } from '../data/tareIngredients';
+import { resolveCircle } from './circle';
 
 export const BACKUP_APP = 'ramen-witch';
 export const BACKUP_VERSION = 1;
@@ -54,12 +56,18 @@ const POT_TYPES = Object.keys(POT_MAX_FILL) as (keyof typeof POT_MAX_FILL)[];
 
 function tare(v: unknown): TarePage {
   const o = obj(v);
+  const tareType = oneOf(o.type, TARE_TYPES);
+  const ingredients = arr(o.ingredients).map((r): TareIngredient => {
+    const i = obj(r);
+    const roles = i.roles === undefined ? undefined : [...new Set(arr(i.roles).map((x) => oneOf(x, ALL_INGREDIENT_ROLES)))];
+    const crest = i.crest === undefined ? undefined : oneOf(i.crest, ALL_CRESTS);
+    const color = i.color === undefined ? undefined : isIngredientColor(i.color) ? i.color : bad();
+    return enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color });
+  });
+  const core = resolveCircle({ tareType, ingredients, strength: 'regular' });
   return {
-    id: str(o.id, 64), name: str(o.name), type: oneOf(o.type, TARE_TYPES),
-    ingredients: arr(o.ingredients).map((r) => {
-      const i = obj(r);
-      return { name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100) };
-    }),
+    id: str(o.id, 64), name: str(o.name), type: core.coreType,
+    ingredients,
     finalG: numOrNull(o.finalG, 0, 1e6),
   };
 }

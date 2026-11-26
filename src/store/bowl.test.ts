@@ -33,3 +33,33 @@ describe('bowl lock (fixed rule 3)', () => {
     expect(setBowlInputs(reloaded, { tarePct: 5 }).bowl.tarePct).toBe(16);
   });
 });
+
+import { migrateTarePage } from './store';
+describe('local tare-page circle migration', () => {
+  it('fills old generic metadata without changing salinity inputs', () => {
+    const old = { id: 'a', name: 'old', type: 'shio' as const, ingredients: [
+      { name: 'soy sauce', grams: 100, saltPct: 16 },
+      { name: 'white sugar', grams: 25, saltPct: 0 },
+    ], finalG: 125 };
+    expect(migrateTarePage(old)).toEqual({
+      ...old, type: 'shoyu', ingredients: [
+        { name: 'soy sauce', grams: 100, saltPct: 16, roles: ['salt', 'extract'], crest: 'glutamate', color: '#7a3528' },
+        { name: 'white sugar', grams: 25, saltPct: 0, roles: ['sweet'], crest: undefined, color: '#fff4dd' },
+      ],
+    });
+  });
+});
+
+import { selectTareForBowl } from './bowl';
+describe('Summon / Use in Bowl selection', () => {
+  it('selects the normalized one-core tare for an unlocked bowl', () => {
+    const s = defaultState();
+    const page = { id: 't', name: 't', type: 'shio' as const, ingredients: [{ name: 'soy sauce', grams: 100, saltPct: 16 }], finalG: null };
+    expect(selectTareForBowl(s, page).bowl).toMatchObject({ tareId: 't', tareType: 'shoyu' });
+  });
+  it('cannot replace the tare in a locked bowl', () => {
+    const locked = pickLevel(defaultState(), 5, snap);
+    const page = { id: 't', name: 't', type: 'shoyu' as const, ingredients: [], finalG: null };
+    expect(selectTareForBowl(locked, page)).toBe(locked);
+  });
+});

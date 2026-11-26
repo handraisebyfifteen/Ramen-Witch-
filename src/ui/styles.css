@@ -65,3 +65,72 @@ html[data-theme='plain'] .witch-card { font-size: .85rem; }
 
 /* Green is used only for the 2.0% warning, including a broth that leaves no room for tare. */
 .salinity-warning { border: 2px solid var(--poison); box-shadow: 0 0 20px var(--poison); }
+
+/* Tare magic circle. Green is intentionally absent: it remains reserved for the 2.0% bowl warning. */
+.magic-circle-wrap { position: relative; max-width: 440px; margin: 12px auto; text-align: center; }
+.magic-circle-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.circle-outer, .circle-sweet-band, .core-line { fill: none; stroke: var(--gold); vector-effect: non-scaling-stroke; }
+.circle-outer { stroke-width: 3; filter: drop-shadow(0 0 6px #f2c14e88); }
+.circle-sweet-band { stroke: #d8cfea; stroke-width: 8; }
+.sweet-bead { stroke: #fff9; stroke-width: 1.5; }
+.sweet-bead-mark { fill: #211b49; font-size: 13px; font-weight: 800; }
+.extract-crest { stroke: var(--ghost); stroke-width: 2; filter: drop-shadow(0 0 5px #f4f1ff88); }
+.extract-crest-mark { fill: #17132f; font-size: 12px; font-weight: 900; }
+.core-line { stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px #f2c14e88); }
+.core-triquetra-under { fill: none; stroke: var(--navy); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.core-miso { stroke-width: 4; }
+.circle-core { transform-origin: 200px 200px; } /* Stationary by owner decision: never animate transform. */
+.circle-core-boom { animation: circleCoreBoom .48s ease-out both; }
+.magic-circle-svg.acid-glow { filter: drop-shadow(0 0 11px #f2c14ebb) brightness(1.12); }
+.magic-circle-wrap[data-complete='false'] .circle-outer { stroke-dasharray: 7 7; opacity: .7; }
+.circle-status { display: grid; gap: 2px; margin: 6px auto 10px; font-size: .82rem; }
+.circle-status span { opacity: .82; }
+.summon-caster { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 8px 0; }
+.summon-button { border-color: var(--gold); color: var(--gold); font-weight: 800; }
+.summon-rays { stroke: var(--gold); stroke-width: 6; opacity: .7; transform-origin: 200px 200px; animation: circleRareRays 1.5s ease-out forwards; }
+.summon-shock { fill: none; stroke: var(--ghost); stroke-width: 5; transform-origin: 200px 200px; animation: circleShock .75s ease-out forwards; }
+.summoned-bowl { fill: #2a2354; stroke: var(--ghost); stroke-width: 4; transform-origin: 200px 220px; animation: circleBowlPop .7s cubic-bezier(.12,1.55,.3,1) .25s both; }
+.summon-veil { position: fixed; inset: 0; z-index: 1000; pointer-events: none; background: radial-gradient(circle at center,#fffdf1 0%,#f4e5b5 48%,#d9cfee 100%); animation: circleVeil 1.2s ease-in-out forwards; }
+.magic-circle-wrap.idle.costume .circle-sweet-rotor { transform-origin: 200px 200px; animation: circleIdle 30s linear infinite; }
+.magic-circle-wrap.idle.costume .circle-extract-rotor { transform-origin: 200px 200px; animation: circleIdle 10s linear infinite; }
+.magic-circle-wrap.summoning.costume .circle-sweet-rotor,
+.magic-circle-wrap.charging.costume .circle-sweet-rotor { transform-origin: 200px 200px; animation: none; }
+.magic-circle-wrap.summoning.costume .circle-extract-rotor,
+.magic-circle-wrap.charging.costume .circle-extract-rotor { transform-origin: 200px 200px; animation: none; }
+.magic-circle-wrap.charging.costume .circle-outer,
+.magic-circle-wrap.charging.costume .circle-core { animation: circleCharge 2s ease-in forwards; }
+.magic-circle-wrap.reveal .circle-outer,
+.magic-circle-wrap.complete .circle-outer { filter: drop-shadow(0 0 18px var(--gold)) drop-shadow(0 0 30px var(--ghost)); }
+@keyframes circleIdle { to { transform: rotate(360deg); } }
+@keyframes circleCoreBoom { 0%{opacity:0;filter:brightness(3) drop-shadow(0 0 24px var(--ghost))} 55%{opacity:1;filter:brightness(1.8) drop-shadow(0 0 18px var(--gold))} 100%{opacity:1;filter:brightness(1)} }
+/* Integrated angles: 0-2s 1x, 2-5s to 3x, 5-8s to 10x, 8-10s at 10x. */
+@keyframes circleSweetSummon { 0%{transform:rotate(0)} 20%{transform:rotate(24deg)} 50%{transform:rotate(96deg)} 80%{transform:rotate(330deg)} 100%{transform:rotate(570deg)} }
+@keyframes circleExtractSummon { 0%{transform:rotate(0)} 20%{transform:rotate(72deg)} 50%{transform:rotate(288deg)} 80%{transform:rotate(990deg)} 100%{transform:rotate(1710deg)} }
+@keyframes circleCharge { from{filter:brightness(1)} to{filter:brightness(1.65) drop-shadow(0 0 18px var(--gold))} }
+@keyframes circleVeil { 0%{opacity:0} 18%{opacity:.58} 42%{opacity:.58} 100%{opacity:0} }
+@keyframes circleRareRays { from{opacity:0;transform:scale(.15) rotate(0)} 35%{opacity:1} to{opacity:.25;transform:scale(1.7) rotate(35deg)} }
+@keyframes circleShock { from{opacity:1;transform:scale(.25)} to{opacity:0;transform:scale(4)} }
+.summon-particles circle { opacity:0; animation:circleParticle .8s ease-out forwards; }
+.particle-gold { fill:var(--gold); } .particle-white { fill:var(--ghost); }
+@keyframes circleParticle { 0%{opacity:0;transform:scale(.2)} 25%{opacity:1} 100%{opacity:0;transform:scale(1.8)} }
+@keyframes circleBowlPop { from{opacity:0;transform:scale(.05) translateY(70px);filter:brightness(4)} 55%{opacity:1;transform:scale(1.12) translateY(-6px);filter:brightness(2.5)} to{opacity:1;transform:scale(1);filter:brightness(1)} }
+html[data-theme='plain'] .magic-circle-wrap .circle-sweet-rotor,
+html[data-theme='plain'] .magic-circle-wrap .circle-extract-rotor { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .magic-circle-wrap * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
+  .summon-veil { display: none; }
+}
+
+/* Recipe Book tare builder */
+.tare-builder { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
+.tare-circle-preview { position: sticky; top: 8px; }
+.tare-side-panel { min-width: 0; }
+.tare-ingredient-editor { border: 1px solid #6a57a0; border-radius: 10px; padding: 10px; margin: 10px 0; min-width: 0; }
+.tare-ingredient-editor legend { padding: 0 5px; color: var(--gold); }
+.circle-role-options { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.tare-page { padding-top: 12px; }
+.plain-note { border-left: 3px solid var(--gold); padding-left: 9px; }
+@media (max-width: 720px) {
+  .tare-builder { grid-template-columns: 1fr; }
+  .tare-circle-preview { position: static; }
+}

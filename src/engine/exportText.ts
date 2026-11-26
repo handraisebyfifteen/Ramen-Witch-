@@ -5,6 +5,8 @@ import { Strings } from '../i18n/strings';
 import { ChashuPage, OilPage, Session, SoupPage, TarePage, Tools } from '../store/types';
 import { MIN_TARGET_C } from './chashu';
 import { pointsPerWave, tareSalinity } from './salinity';
+import { resolveIngredientMetadata } from '../data/tareIngredients';
+import { effectiveTareType } from './circle';
 
 const r = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
@@ -18,8 +20,13 @@ export function pageWaveRise(p: TarePage, soupPct = 0, bowlG = 350): number {
 
 export function exportTare(p: TarePage, t: Strings): string {
   return [
-    `# ${p.name} (${t[p.type]})`,
-    ...p.ingredients.map((i) => `- ${i.name}: ${r(i.grams)} g, ${t.ex.salt} ${r(i.saltPct)}%`),
+    `# ${p.name} (${t[effectiveTareType(p.type, p.ingredients)]})`,
+    ...p.ingredients.map((i) => {
+      const meta = resolveIngredientMetadata(i);
+      const roles = meta.roles.map((role) => t.circleRoles[role]).join(' + ');
+      const crest = meta.crest ? `, ${t.crest}: ${t.crestNames[meta.crest]}` : '';
+      return `- ${i.name}: ${r(i.grams)} g, ${t.ex.salt} ${r(i.saltPct)}%, ${t.roles}: ${roles}${crest}`;
+    }),
     p.finalG ? `${t.ex.finalWeight}: ${r(p.finalG)} g` : '',
     `${t.ex.power}: ${r(tarePageSalinity(p), 2)}%`,
     t.ex.wave(r(pageWaveRise(p), 2)),

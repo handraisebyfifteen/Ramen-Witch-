@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { guessRegion } from '../data/regions';
-import { AppState } from './types';
+import { AppState, TarePage } from './types';
+import { enrichTareIngredient } from '../data/tareIngredients';
+import { resolveCircle } from '../engine/circle';
 
 const KEY = 'ramen-witch:v1';
 
@@ -42,11 +44,22 @@ export function merge<T>(base: T, saved: unknown): T {
   return out as T;
 }
 
+
+/** Migrate pre-circle pages without changing their grams, salt %, final weight or calculated power. */
+export function migrateTarePage(page: TarePage): TarePage {
+  const ingredients = page.ingredients.map(enrichTareIngredient);
+  const core = resolveCircle({ tareType: page.type, ingredients, strength: 'regular' });
+  return { ...page, type: core.coreType, ingredients };
+}
+
+function migrateState(s: AppState): AppState {
+  return { ...s, book: { ...s.book, tares: s.book.tares.map(migrateTarePage) } };
+}
 function load(): AppState {
   const base = defaultState();
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? merge(base, JSON.parse(raw)) : base;
+    return raw ? migrateState(merge(base, JSON.parse(raw))) : base;
   } catch {
     return base;
   }

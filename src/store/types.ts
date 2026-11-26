@@ -1,6 +1,7 @@
 import { Richness, PotType, TareType } from '../data/constants';
 import { SaltLevel, Strength } from '../data/strength';
 import { OilKind, OilMethod } from '../data/oils';
+import { TareIngredient } from '../data/tareIngredients';
 import { RegionId } from '../data/regions';
 import { Lang } from '../i18n/strings';
 import { Assist } from '../engine/timeline';
@@ -43,7 +44,7 @@ export interface TarePage {
   id: string;
   name: string;
   type: TareType;
-  ingredients: { name: string; grams: number; saltPct: number }[];
+  ingredients: TareIngredient[];
   finalG: number | null;
 }
 

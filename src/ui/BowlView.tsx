@@ -6,6 +6,7 @@ import { NumberField } from './NumberField';
 import { ALL_SALT_LEVELS, ALL_STRENGTHS, salinityDisplayState, SaltLevel, Strength } from '../data/strength';
 import { firstCast, topUp } from '../engine/cast';
 import { planFromState } from '../store/planFromState';
+import { effectiveTareType } from '../engine/circle';
 import { tarePageSalinity } from '../engine/exportText';
 import { finishedSalinity } from '../engine/salinity';
 import { Strings } from '../i18n/strings';
@@ -28,7 +29,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
 
   const locked = b.level !== null && b.snapshot !== null; // one taste, one top-up
   const page = b.tareId ? book.tares.find((p) => p.id === b.tareId) ?? null : null;
-  const liveType = page ? page.type : b.tareType;
+  const liveType = page ? effectiveTareType(page.type, page.ingredients) : b.tareType;
   const livePct = page ? tarePageSalinity(page) : b.tarePct;
   const liveBowl = Math.min(BOWL_MAX_G, Math.max(BOWL_MIN_G, b.bowlG));
 

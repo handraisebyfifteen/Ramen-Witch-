@@ -39,7 +39,7 @@ export function App() {
       {tab === 'cook' && <CookView t={t} state={state} />}
       {tab === 'bowl' && <BowlView t={t} state={state} />}
       {tab === 'chashu' && <ChashuView t={t} state={state} />}
-      {tab === 'book' && <BookView t={t} state={state} />}
+      {tab === 'book' && <BookView t={t} state={state} goBowl={() => setTab('bowl')} />}
       {tab === 'guests' && <GuestsView t={t} />}
       {tab === 'settings' && <SettingsView t={t} state={state} />}
     </main>

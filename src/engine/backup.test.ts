@@ -8,7 +8,7 @@ import { AppState } from '../store/types';
 function filled(): AppState {
   const s = defaultState();
   s.settings.region = 'JP';
-  s.book.tares = [{ id: 't1', name: 'shoyu', type: 'shoyu', ingredients: [{ name: 'x', grams: 100, saltPct: 16 }], finalG: 90 }];
+  s.book.tares = [{ id: 't1', name: 'shoyu', type: 'shoyu', ingredients: [{ name: 'x', grams: 100, saltPct: 16, roles: ['salt', 'sweet', 'extract'], crest: 'guanylate', color: '#123456' }], finalG: 90 }];
   s.book.soups = [{ id: 's1', name: 'mine', soup: 'pork', richness: 'rich', perL: 1, note: 'n' }];
   s.book.sessions = [{
     id: 'e1', date: '2026-11-18', soup: 'niboshi', richness: 'standard', potName: 'big', plannedL: 3, actualL: 2.8, waterL: 3.5,
@@ -31,6 +31,30 @@ describe('backup', () => {
     expect(r.data.book).toEqual(s.book);
     expect(r.data.plan).toEqual(s.plan);
     expect(r.data.settings.lang).toBe('ja');
+  });
+  it('migrates an old tare ingredient by generic name, and unmatched becomes a nameless crest', () => {
+    const old = JSON.parse(createBackup(filled()));
+    old.data.book.tares[0].ingredients = [
+      { name: 'mirin', grams: 25, saltPct: 0 },
+      { name: 'regional secret', grams: 10, saltPct: 0 },
+    ];
+    const r = parseBackup(JSON.stringify(old));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.book.tares[0].ingredients).toEqual([
+      { name: 'mirin', grams: 25, saltPct: 0, roles: ['sweet', 'extract'], crest: 'unknown', color: '#7f1d3f' },
+      { name: 'regional secret', grams: 10, saltPct: 0, roles: ['extract'], crest: 'unknown', color: '#d8c9a7' },
+    ]);
+  });
+  it('rejects invalid circle metadata', () => {
+    const bad = (patch: Record<string, unknown>) => {
+      const j = JSON.parse(createBackup(filled()));
+      Object.assign(j.data.book.tares[0].ingredients[0], patch);
+      return parseBackup(JSON.stringify(j));
+    };
+    expect(bad({ roles: ['magic'] }).ok).toBe(false);
+    expect(bad({ crest: 'sixth-taste' }).ok).toBe(false);
+    expect(bad({ color: 'green' }).ok).toBe(false);
   });
   it('never writes the region or other location data', () => {
     const text = createBackup(filled());
@@ -89,7 +113,7 @@ describe('backup', () => {
     const text = JSON.stringify(good).replace('"app"', '"__proto__":{"polluted":true},"app"');
     const r = parseBackup(text);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(JSON.stringify(r.data)).not.toContain('extra');
+    if (r.ok) expect('extra' in r.data.book.tares[0]).toBe(false);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
   it('arbitrary JSON never throws and is either rejected or fully valid', () => {
