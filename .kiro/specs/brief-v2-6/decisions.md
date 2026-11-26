@@ -115,3 +115,9 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - With two alternating sweeteners, an odd closed ring mathematically has one same-type join. Put that join at the bottom of the circle so it is unobtrusive, unless the owner later chooses another ordering.
 - The salt core/furnace stays fixed in position, orientation, and size through the whole summon. It never rotates, shakes, shrinks, or grows. Its light and glow may strengthen.
 - The approved summon prototype is kept as a design reference at `docs/prototypes/magic-circle-summon-demo.html`. It is not imported by the app and does not ship in `dist/`.
+
+### Extract crest rotation, layout, and one core per tare (owner, 2026-11-26)
+- Extract crests turn clockwise, the same direction as the inner sweet ring (still 3x its speed: 10 seconds/revolution).
+- Extract crests are icons. They are not packed like the sweet-ring beads: each extract ingredient appears as exactly 2 icons, placed symmetrically (opposite each other) between the inner and outer rings.
+- One tare has one salt core. A shoyu tare and a shio tare never take miso.
+- Miso (and other paste seasonings) is the special case: soy sauce and salt can be added to a miso tare. When they are, they do not become a second core; they appear as extract crests around the miso triquetra.
