@@ -141,6 +141,14 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
   }
 }
 
+/**
+ * The recommended amount per finished liter: the level's starting value or the approved override, as the plan uses
+ * it when nothing is typed (kg/L for bones and shellfish, g/L for dashi).
+ */
+export function recommendedPerL(soup: SoupKey, richness: Richness, overrides?: Overrides, isCombo = false): number {
+  return planBatchL(soup, richness, 1, { overrides, isCombo }).perL;
+}
+
 /** Pot volume needed in L: water plus the space the ingredients take (INGREDIENT_L_PER_KG, owner review). */
 export function requiredPotVolumeL(plan: Plan): number {
   const kg = plan.ingredient.kind === 'dashi' ? plan.ingredient.g / 1000 : plan.ingredient.kg;

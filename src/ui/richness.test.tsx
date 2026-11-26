@@ -36,15 +36,27 @@ describe('plan screen', () => {
       expect(html).toContain(esc(t.expectedBrixText((3 / 0.12).toFixed(1))));
       expect(html).toContain(esc(t.resetAmount));
     });
-    it(`${lang}: after a "too thin" record, suggests more per liter`, () => {
+    it(`${lang}: after a "too thin" record below the recommended amount, suggests going back to it`, () => {
       const s = defaultState();
       s.plan.parts = [{ soup: 'niboshi', share: 1 }];
       s.book.sessions = [{
         id: 'a', date: '2026-11-21', soup: 'niboshi', richness: 'standard', potName: '', plannedL: 1, actualL: 1, waterL: 1.1,
-        brix: null, waterType: 'tap', hardness: null, tasteLevel: 5, toppedUp: false, body: 'thin', usedPerL: 50,
+        brix: null, waterType: 'tap', hardness: null, tasteLevel: 5, toppedUp: false, body: 'thin', usedPerL: 40,
       }];
       const html = renderToString(<PlanView t={t} state={s} go={() => {}} />);
-      expect(html).toContain(esc(t.thinLastTime('60 g')));
+      expect(html).toContain(esc(t.thinLastTime('40 g', '50 g')));
+      expect(html).toContain(esc(t.useSuggestion));
+      // An approved override is the recommended amount.
+      s.book.overrides = { 'dashi:niboshi': 70 };
+      s.book.sessions[0].usedPerL = 60;
+      expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).toContain(esc(t.thinLastTime('60 g', '70 g')));
+      s.book.overrides = {};
+      // At or above the recommended amount: no amount suggestion (owner decision 2026-11-26).
+      for (const used of [50, 60]) {
+        s.book.sessions[0].usedPerL = used;
+        expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).not.toContain(esc(t.useSuggestion));
+      }
+      s.book.sessions[0].usedPerL = 40;
       s.book.sessions[0].body = 'right';
       expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).not.toContain(esc(t.useSuggestion));
     });

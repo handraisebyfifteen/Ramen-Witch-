@@ -42,7 +42,7 @@ Item 21, more ingredients make a richer soup (spec `more-ingredients`):
 - typed amounts live in `plan.amountsG`, not in overrides, with no cap;
 - broth salinity follows the typed amount, and Plan, Cook, and Bowl share one plan (`planFromState`);
 - the core tip, the body note, the "too thin" suggestion, "salt is not richness" after level 5, and rule 3a.
-- Owner review: the +20% step and the katsuobushi model (proportional above 40 g/L).
+- Decided by the owner on 2026-11-26 (`decisions.md`): the +20% step is removed (after "too thin", go back to the recommended amount only when less was used), and the katsuobushi upper bound is 0.1% × g/L ÷ 40 above 40 g/L, never above 0.2%.
 
 Item 22, a salty broth (9239573):
 - When the broth's upper bound is 1.0% or more, the first cast is zero waves, the bowl screen says so, and the taste check follows. Nothing returns "not calculated" for a typed amount.

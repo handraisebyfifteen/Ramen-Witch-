@@ -4,7 +4,7 @@ import { BONE_KG_PER_L } from '../data/constants';
 import { planCombo } from './combo';
 import { firstCast, topUp } from './cast';
 import { SaltLevel } from '../data/constants';
-import { planBatchL, requiredPotVolumeL, TYPEABLE } from './plan';
+import { planBatchL, recommendedPerL, requiredPotVolumeL, TYPEABLE } from './plan';
 import { fitsPot } from './pot';
 import { expectedBrix, LEVEL_ORDER, levelOf, suggestAfterThin } from './richness';
 import { soupSalinityRange } from './salinity';
@@ -76,13 +76,19 @@ describe('broth salinity follows the actual amount (brief 7.2)', () => {
     expect(planBatchL('pork', 'standard', 1).soupSalinity).toEqual({ low: 0, high: 0.1 });
     expect(planBatchL('kombu', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
     expect(planBatchL('niboshi', 'standard', 1, { amountG: 100 }).soupSalinity).toEqual({ low: expect.closeTo(0.4), high: expect.closeTo(0.4) });
-    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 80 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.4) });
-    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 20 }).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
-    expect(planBatchL('katsuobushi', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
+    // Katsuobushi (owner decision 2026-11-26): 0.1% x g/L / 40 above 40 g/L, never above the mineral range (0.2%).
+    expect(planBatchL('katsuobushi', 'standard', 1).soupSalinity).toEqual({ low: 0.1, high: 0.1 });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 20 }).soupSalinity).toEqual({ low: 0.1, high: 0.1 });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 60 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.15) });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 80 }).soupSalinity).toEqual({ low: 0.1, high: expect.closeTo(0.2) });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 400 }).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
+    expect(planBatchL('katsuobushi', 'standard', 1, { amountG: 1e7 }).soupSalinity).toEqual({ low: 0.1, high: 0.2 });
     expect(planBatchL('shellfish', 'standard', 1, { amountG: 1000 }).soupSalinity.high).toBeCloseTo(0.88);
-    fc.assert(fc.property(fc.double({ min: 0, max: 1000, noNaN: true }), (g) => {
-      const r = soupSalinityRange({ kind: 'katsuobushi', gPerL: g });
-      return r.high >= r.low && r.low === 0.1;
+    fc.assert(fc.property(fc.double({ min: 0, max: 1e6, noNaN: true }), fc.double({ min: 0, max: 1e6, noNaN: true }), (a, b) => {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      const x = soupSalinityRange({ kind: 'katsuobushi', gPerL: lo });
+      const y = soupSalinityRange({ kind: 'katsuobushi', gPerL: hi });
+      return x.low === 0.1 && x.high >= x.low && x.high <= 0.2 && y.high >= x.high;
     }));
   });
   // Review item 22, brief 16: "A saltier soup never gets a larger first cast." Uses the values the bowl screen shows:
@@ -123,9 +129,12 @@ describe('broth salinity follows the actual amount (brief 7.2)', () => {
       }), { numRuns: 500 });
   });
   it("a broth at the selected band's upper edge reports no room, never zero waves", () => {
-    for (const [soup, g] of [['shellfish', 1400], ['niboshi', 300], ['katsuobushi', 240]] as const) {
+    for (const [soup, g] of [['shellfish', 1400], ['niboshi', 300]] as const) {
       expect(bowl(soup, g * 0.35, 16, 350, 3)).toBeNull();
     }
+  });
+  it('katsuobushi stays in the mineral range, so any amount leaves room for tare (owner decision 2026-11-26)', () => {
+    for (const g of [40, 240, 1e5]) expect(bowl('katsuobushi', g * 0.35, 16, 350, 3)?.high).toBeCloseTo(Math.min(0.2, Math.max(0.1, (0.1 * g) / 40)), 12);
   });
   it('more niboshi on the plan gives a smaller first cast (example)', () => {
     expect(bowl('niboshi', 35, 16, 350, 5)!.first.ml).toBeLessThan(bowl('niboshi', 17.5, 16, 350, 5)!.first.ml);
@@ -140,11 +149,25 @@ describe('broth salinity follows the actual amount (brief 7.2)', () => {
   });
 });
 
-describe('too thin: more ingredients next time', () => {
-  it('suggests more per liter, never less', () => {
-    fc.assert(fc.property(fc.double({ min: 0.001, max: 1e5, noNaN: true }), (x) => (suggestAfterThin(x) ?? 0) > x));
-    expect(suggestAfterThin(0)).toBeNull();
-    expect(suggestAfterThin(NaN)).toBeNull();
+describe('too thin: back to the recommended amount (owner decision 2026-11-26)', () => {
+  it('suggests the recommended amount only when less was used, and never less than was used', () => {
+    expect(suggestAfterThin(40, 50)).toBe(50);
+    expect(suggestAfterThin(50, 50)).toBeNull();
+    expect(suggestAfterThin(60, 50)).toBeNull();
+    expect(suggestAfterThin(0, 50)).toBeNull();
+    expect(suggestAfterThin(NaN, 50)).toBeNull();
+    expect(suggestAfterThin(40, NaN)).toBeNull();
+    fc.assert(fc.property(fc.double({ min: 0.001, max: 1e5, noNaN: true }), fc.double({ min: 0.001, max: 1e5, noNaN: true }), (used, rec) => {
+      const next = suggestAfterThin(used, rec);
+      return used < rec * (1 - 1e-9) ? next === rec && next > used : next === null;
+    }));
+  });
+  it('the recommended amount is the level value or the approved override', () => {
+    expect(recommendedPerL('niboshi', 'standard')).toBe(50);
+    expect(recommendedPerL('niboshi', 'standard', { 'dashi:niboshi': 70 })).toBe(70);
+    expect(recommendedPerL('pork', 'rich')).toBeCloseTo(BONE_KG_PER_L.pork.rich);
+    expect(recommendedPerL('shellfish', 'light')).toBe(0.3);
+    expect(recommendedPerL('shellfish', 'standard')).toBe(0.5);
   });
 });
 

@@ -5,7 +5,7 @@ import { expectedBrix, levelOf, suggestAfterThin } from '../engine/richness';
 import { clampBowlMl, planFromState } from '../store/planFromState';
 import { fitsPot, maxFillMl, potCapacityMl } from '../engine/pot';
 import { boneKgPerL } from '../engine/batch';
-import { hasRichness, requiredPotVolumeL, SoupKey, TYPEABLE, validTypedAmount, witchOfSoup } from '../engine/plan';
+import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, validTypedAmount, witchOfSoup } from '../engine/plan';
 import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
 import { Witch6 } from '../engine/timeline';
@@ -166,12 +166,13 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             )}
             {(() => {
               const last = book.sessions.find((x) => x.soup === part.soup);
-              const next = last?.body === 'thin' && last.usedPerL ? suggestAfterThin(last.usedPerL) : null;
-              if (!next || !TYPEABLE.includes(part.soup)) return null;
-              const perLText = ing.kind === 'dashi' ? fmtWeightG(next, units) : fmtWeightG(next * 1000, units);
+              const recommended = recommendedPerL(part.soup, plan.richness, book.overrides, plan.parts.length > 1);
+              const next = last?.body === 'thin' && last.usedPerL ? suggestAfterThin(last.usedPerL, recommended) : null;
+              if (!next || !last?.usedPerL || !TYPEABLE.includes(part.soup)) return null;
+              const perLText = (v: number) => (ing.kind === 'dashi' ? fmtWeightG(v, units) : fmtWeightG(v * 1000, units));
               return (
                 <div className="card">
-                  <p className="small">{t.thinLastTime(perLText)}</p>
+                  <p className="small">{t.thinLastTime(perLText(last.usedPerL), perLText(next))}</p>
                   <button onClick={() => setPlan({ amountsG: { ...(plan.amountsG ?? {}), [part.soup]: next * part.finishedL * (ing.kind === 'dashi' ? 1 : 1000) } })}>{t.useSuggestion}</button>
                 </div>
               );

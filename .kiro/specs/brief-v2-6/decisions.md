@@ -10,7 +10,7 @@
 ## Open
 - Magic circle (6.1): design not decided. Nothing is built until the owner decides, including a text-only screen.
 - Oil: not decided. Not built.
-- Katsuobushi broth salinity: proportional to the amount (0.1% at 40 g/L) is the starting model. Waiting for the owner's usual g/L for a rich katsuobushi broth.
+- Katsuobushi broth salinity: proportional to the amount (0.1% at 40 g/L) is the starting model. Waiting for the owner's usual g/L for a rich katsuobushi broth. **Decided 2026-11-26:** see "Thin suggestion and katsuobushi salinity" below.
 - Tare amount: the app computes it from the bowl size, the broth salinity range and the tare's power. 30-60 ml stays a small guide, never a pass-or-fail. This needs the labeled salt % of each tare ingredient; the default tare pages stay empty until the owner gives them.
 
 ## Oil (owner, 2026-11-21, provisional; superseded by brief v3.0 section 7.6)
@@ -123,3 +123,19 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Miso (and other paste seasonings) is the special case: soy sauce and salt can be added to a miso tare. When they are, they do not become a second core; they appear as extract crests around the miso triquetra.
 - What leads in each tare: in a shio tare the extract is the star and salt supports it. In a shoyu or miso tare the seasoning itself is the star and the extract supports it. This is why the shio core is the Seed of Life that grows toward the Flower of Life as extracts are added, while the shoyu and miso cores stay their own figure and the crests sit around them.
 - Salt added to a shoyu tare keeps the shoyu core. The salt only adds to the salinity and gets no extract crest, because plain salt carries no extract. (Soy sauce or salt added to a miso tare still appear as extract crests, as recorded above.)
+
+## Thin suggestion and katsuobushi salinity (owner, 2026-11-26)
+
+### 1. The +20% "too thin" step is removed
+- The ingredients must always stay just covered by the water (hitahita). The pot cannot simply take 20% more, so the recommended amount per liter is the practical maximum.
+- After a "too thin" record, the plan card compares the amount used per finished liter with that soup's recommended amount (the level's value or the approved override).
+  - Used less than recommended: suggest going back to the recommended amount, with a button that sets it.
+  - Used the recommended amount or more: no amount suggestion.
+- The app still never caps the amount the user types. "Too thin" never suggests a tare change (brief 11 rule 4).
+- The recommended amount is taken at the plan's current level (`recommendedPerL` in `src/engine/plan.ts`), because the button sets the amount on that plan.
+
+### 2. Katsuobushi broth salinity stays in the mineral range
+- The owner: a katsuobushi broth reads as mineral, not salty.
+- Lower bound: 0.1%. Upper bound: 0.1% × g/L ÷ 40 above 40 g/L, never above 0.2%. Below 40 g/L the upper bound equals the lower bound.
+  - 40 g/L: 0.1%-0.1%. 60 g/L: 0.1%-0.15%. 80 g/L or more: 0.1%-0.2%.
+- This replaces the v3.0 review model (upper bound from 0.2%, growing without limit). Brief 7.2 lists katsuobushi as 0.1%-0.2%; at the standard 40 g/L this decision gives 0.1%-0.1%.

@@ -22,7 +22,7 @@ Source: `docs/brief/ramen-witch-brief.md`, version 3.0. This spec covers review 
 4. [7.3, 11 rule 3] One adjustment only; level 1/2 asks the user to check the tare page.
 
 ## R4 Broth salinity and chintan heat
-1. [7.2] Land animals 0%-0.1%; kombu 0.1%-0.2%; katsuobushi 0.1%-0.2%; niboshi 0.04% per 10 g/L; shellfish low 0.1%, high 0.88% × shell-on kg/L. Katsuobushi above 40 g/L: upper = max(0.2%, 0.2% × g/L ÷ 40), lower 0.1% (not in brief, owner review; requested by review item 27).
+1. [7.2] Land animals 0%-0.1%; kombu 0.1%-0.2%; katsuobushi 0.1%-0.2%; niboshi 0.04% per 10 g/L; shellfish low 0.1%, high 0.88% × shell-on kg/L. Katsuobushi (owner decision 2026-11-26, replaces the review item 27 model): lower 0.1%; upper = 0.1% × g/L ÷ 40 above 40 g/L, never above 0.2%.
 2. [7.4] Chicken chintan "About 85°C, 93°C at most; never a rolling boil."
 
 ## R5 Oil

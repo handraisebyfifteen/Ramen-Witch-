@@ -38,6 +38,8 @@ export function pointsPerWave(tareG1Wave: number, bowlG: number, tarePct: number
 
 /** The katsuobushi amount at which the brief's 0.1% applies (brief 7.4 table: 40 g per finished liter). */
 const KATSUOBUSHI_BASE_G_PER_L = 40;
+/** Owner decision 2026-11-26: the mineral range. A katsuobushi broth never counts as saltier than this. */
+const KATSUOBUSHI_MAX_PCT = 0.2;
 
 export type SoupSalinityInput =
   | { kind: 'land' } // chicken, pork, beef: 0%-0.1% (brief v3.0 section 7.2)
@@ -51,7 +53,8 @@ export type SoupSalinityInput =
  * OWNER REVIEW (brief v3.0 section 15: broth salinity): niboshi 0.04% per 10 g/L (0.2% at 50 g/L) and katsuobushi 0.1% are initial values.
  * Brief 7.2: "When the user adds more niboshi, katsuobushi, or shellfish than the default, the soup salinity is
  * recalculated from the actual amount, so the first cast gets smaller." The brief gives no formula for katsuobushi.
- * Not in brief, owner review: the upper bound grows in proportion above 40 g/L (0.2% x g/L / 40), and never goes below 0.2%. The lower bound stays 0.1% (brief v3.0 review item 27, owner review). The owner describes a rich katsuobushi broth as "mineral to slightly salty".
+ * Owner decision 2026-11-26: a katsuobushi broth reads as mineral, not salty. The lower bound stays 0.1%. The upper bound
+ * grows with the amount above 40 g/L (0.1% x g/L / 40), never below the lower bound and never above 0.2%.
  */
 export function soupSalinityRange(input: SoupSalinityInput): Range {
   switch (input.kind) {
@@ -60,7 +63,7 @@ export function soupSalinityRange(input: SoupSalinityInput): Range {
     case 'kombu':
       return { low: 0.1, high: 0.2 };
     case 'katsuobushi':
-      return { low: 0.1, high: Math.max(0.2, (0.2 * (input.gPerL ?? KATSUOBUSHI_BASE_G_PER_L)) / KATSUOBUSHI_BASE_G_PER_L) };
+      return { low: 0.1, high: Math.min(KATSUOBUSHI_MAX_PCT, Math.max(0.1, (0.1 * (input.gPerL ?? KATSUOBUSHI_BASE_G_PER_L)) / KATSUOBUSHI_BASE_G_PER_L)) };
     case 'niboshi': {
       const v = 0.04 * (input.gPerL / 10);
       return { low: v, high: v };

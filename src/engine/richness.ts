@@ -40,9 +40,12 @@ export function levelOf(soup: SoupKey, perL: number): Level | null {
 
 /**
  * Brief 10: "When the body note is 'too thin', the next suggestion for that soup page is more ingredients per liter."
- * The step is +20% of what was actually used (not in brief, owner review). Never a tare change (brief 11 rule 4).
+ * Owner decision 2026-11-26: the ingredients must always stay just covered by the water (hitahita), so the pot cannot
+ * simply take more. The recommended amount per liter (the level's value or the approved override) is the practical
+ * maximum. After a "too thin" record, suggest going back to it only when less than that was used; at or above it,
+ * no amount is suggested. Never a tare change (brief 11 rule 4), and never a cap on what the user types.
  */
-export const THIN_STEP = 1.2;
-export function suggestAfterThin(usedPerL: number): number | null {
-  return Number.isFinite(usedPerL) && usedPerL > 0 ? usedPerL * THIN_STEP : null;
+export function suggestAfterThin(usedPerL: number, recommendedPerL: number): number | null {
+  if (![usedPerL, recommendedPerL].every(Number.isFinite) || usedPerL <= 0 || recommendedPerL <= 0) return null;
+  return usedPerL < recommendedPerL * (1 - 1e-9) ? recommendedPerL : null;
 }

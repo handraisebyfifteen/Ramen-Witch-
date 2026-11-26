@@ -21,7 +21,8 @@ describe('combo', () => {
     const p = planCombo([{ soup: 'katsuobushi', share: 1 }, { soup: 'chicken_chintan', share: 3 }], 'standard', 4);
     expect(p.parts[0].finishedL).toBeCloseTo(1);
     expect(p.soupSalinity.low).toBeCloseTo(0.025);
-    expect(p.soupSalinity.high).toBeCloseTo(0.125);
+    // Katsuobushi 0.1%-0.1% at 40 g/L (owner decision 2026-11-26) and chicken 0%-0.1%, 1 : 3 by volume.
+    expect(p.soupSalinity.high).toBeCloseTo(0.1);
   });
   it('kombu uses 10 g/L in a combo, 20 solo, and warns past the limits', () => {
     const c = planCombo([{ soup: 'kombu', share: 1 }, { soup: 'katsuobushi', share: 1 }], 'standard', 2);
