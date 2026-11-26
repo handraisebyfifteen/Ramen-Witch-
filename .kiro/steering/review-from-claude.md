@@ -20,7 +20,7 @@ What v3.0 changes from v2.7 (the owner rewrote the tare chapter and the salt rul
 - Section 11: new fixed rules 2, 13, 14 (bands, the only warning is 2.0% and above, upright pentagram). Section 15 lists all decisions.
 
 ## Fixed and checked
-Items 0-28 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
+Items 0-29 are all fixed and checked. This includes the two owner decisions from 2026-11-18:
 - the top-up cap stays at the soup's upper bound;
 - rolled chashu uses the highest-temperature line of the region's own table.
 
@@ -101,9 +101,7 @@ Owner decisions from 2026-11-24. They stay in force; build on them:
 
 ## Open
 
-### 29. Remove the unused zero-wave string
-`brothSalty` in `src/i18n/strings2.ts` (en and ja) is no longer used anywhere. It still says "The first cast will be small or zero waves; taste first" / 「最初の一振りは少なめか0振りになります。まず味見を。」, which is the washoku logic the owner ruled out on 2026-11-24. Delete it from both languages.
-Optional: add a render test that the bowl screen shows `tareTooWeak` for a tare at or below the band's lower edge. The engine test covers the reason, but no screen test does yet.
+No open fix requests right now. Item 29 (the unused `brothSalty` zero-wave strings) was removed in 82561e3 and checked on 2026-11-26; the weak-tare screen test is in `src/ui/strength.test.tsx`.
 
 ### Who does what (owner decision, 2026-11-23)
 The owner lets Claude Code fix some items itself, split from yours by file. Each split is written here before work starts. Until then, every open item is yours.
