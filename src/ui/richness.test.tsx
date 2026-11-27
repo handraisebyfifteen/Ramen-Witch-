@@ -98,13 +98,13 @@ describe('broth leaves no room for tare (owner decision 2026-11-24)', () => {
       expect(html).toContain(esc(t.niboshiWarning));
       expect(html).not.toContain(esc(t.wavesOf('0', t.shoyu)));
     });
-    it(`${lang}: Plan recommends missing inosinate and glutamate and shows the 3:1 tip, never green or less shellfish`, () => {
+    it(`${lang}: Plan recommends missing inosinate and glutamate and shows no fixed-ratio guidance, never green or less shellfish`, () => {
       const s = shellfish();
       const html = renderToString(<PlanView t={t} state={s} go={() => {}} />);
       expect(html).toContain(esc(t.noTarePlan));
       expect(html).toContain(esc(t.addInosinate));
       expect(html).toContain(esc(t.addGlutamate));
-      expect(html).toContain(esc(t.blendTip));
+      expect(html).not.toMatch(/3\s*[:：]\s*1/);
       expect(html).not.toMatch(/poison|green|緑/);
       expect(html).not.toMatch(/less shellfish|貝を減ら/);
       // Niboshi carries inosinate, so even a salty niboshi broth does not get this composition note.

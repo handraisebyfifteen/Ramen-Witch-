@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { THICK_PIECE_CM } from '../data/methods';
 import { HeatLine, REGIONS, regionRule, RegionId } from '../data/regions';
-import { heatingMinutes, lineMet, regionLines, Shape, waterBathPlan } from '../engine/chashu';
+import { heatingMinutes, lineMet, Shape } from '../engine/chashu';
+import { BeefPreparation, meatRegionLines, meatWaterBathPlan, normalizeBeefStyle } from '../engine/meatChashu';
+import { BeefStyle, Meat } from '../data/meatRegions';
 import { Strings } from '../i18n/strings';
 import { regionGuess, uid, update } from '../store/store';
 import { AppState, ChashuPage, TarePage } from '../store/types';
@@ -12,22 +14,25 @@ import { TareType } from '../data/constants';
 type Method = ChashuPage['method'];
 const REST_REGIONS: RegionId[] = ['US', 'AU'];
 
-function fmtLine(l: HeatLine, region: string, t: Strings, us: boolean): string {
+function fmtLine(l: HeatLine, t: Strings, us: boolean, rest: boolean): string {
   const temp = us ? `${cToF(l.tempC).toFixed(0)}°F (${l.tempC}°C)` : `${l.tempC}°C`;
   if (l.holdSec === 0) return temp;
   const dur = l.holdSec >= 60 ? `${l.holdSec / 60} ${t.minutes}` : `${l.holdSec} ${t.sec}`;
-  return REST_REGIONS.includes(region as RegionId) ? `${temp}, ${t.restNote} ${dur}` : `${temp} ${dur}`;
+  return rest ? `${temp}, ${t.restNote} ${dur}` : `${temp} ${dur}`;
 }
 
-export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
+export function ChashuView({ t, state, initialMeat = 'pork', initialBeefStyle = 'roast' }: { t: Strings; state: AppState; initialMeat?: Meat; initialBeefStyle?: BeefStyle }) {
   const { settings } = state;
   const us = settings.units === 'us';
   const [pick, setPick] = useState<RegionId>(regionGuess());
+  const [meat, setMeat] = useState<Meat>(initialMeat);
+  const [beefStyle, setBeefStyle] = useState<BeefStyle>(initialBeefStyle);
+  const [beefPreparation, setBeefPreparation] = useState<BeefPreparation>({ intactWholeMuscle: true, surfaceHeatedFirst: true });
   const [method, setMethod] = useState<Method>('lowtemp');
   const [shape, setShape] = useState<Shape>('block');
   const [cm, setCm] = useState(3);
   const [fridge, setFridge] = useState(true);
-  const [hasBath, setHasBath] = useState(false);
+  const [hasBath, setHasBath] = useState(!!state.book.tools.circulatingBath);
   const [coreNow, setCoreNow] = useState(0);
   const [heldMin, setHeldMin] = useState(0);
   const [name, setName] = useState('');
@@ -49,19 +54,22 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
 
   const region = settings.region;
   const rule = regionRule(region);
-  const lines = regionLines(region, shape);
+  const normalizedBeefStyle = normalizeBeefStyle(beefStyle, { ...beefPreparation, rolled: shape === 'roll' || method === 'nibuta' });
+  const lines = meatRegionLines(meat, region, shape, normalizedBeefStyle, beefPreparation);
   const thick = cm >= THICK_PIECE_CM;
-  const bath = waterBathPlan(region, shape, cm);
+  const bath = meatWaterBathPlan({ meat, regionId: region, shape, thicknessCm: cm, beefStyle: normalizedBeefStyle, beefPreparation });
   const heat = heatingMinutes(shape, cm);
   const met = lineMet(lines, coreNow, heldMin * 60);
 
   const save = () => {
+    const targetLine = method === 'lowtemp' && bath.ok ? bath.plan.targetLine : met ?? lines[0];
     const page: ChashuPage = {
-      id: uid(), name: name || t.chashuTitle, method, shape, thicknessCm: cm,
-      targetC: method === 'lowtemp' && bath.ok ? bath.plan.targetC : null,
+      id: uid(), name: name || t.chashuTitle, meat, beefStyle: meat === 'beef' ? normalizedBeefStyle : undefined,
+      beefRoastConfirmed: meat === 'beef' && normalizedBeefStyle === 'roast' ? true : undefined,
+      method, shape, thicknessCm: cm, targetC: targetLine?.tempC ?? null,
       bathC: method === 'lowtemp' && bath.ok ? bath.plan.bathC : null,
       totalMin: method === 'lowtemp' && bath.ok ? bath.plan.totalMinutes : null,
-      note: '',
+      holdSec: targetLine?.holdSec ?? null, note: '',
     };
     update((s) => ({ ...s, book: { ...s.book, chashu: [page, ...s.book.chashu] } }));
     setSavedMsg(true);
@@ -78,6 +86,25 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
   return (
     <section>
       <p className="small">{t.regions[region]}. {t.rulesChange}</p>
+      <label>{t.meat}<select value={meat} onChange={(e) => setMeat(e.target.value as Meat)}>
+        {(['pork', 'chicken', 'beef'] as const).map((item) => <option key={item} value={item}>{t.meats[item]}</option>)}
+      </select></label>
+      {meat === 'beef' && <div className="card">
+        <label>{t.beefStyle}<select value={beefStyle} onChange={(e) => setBeefStyle(e.target.value as BeefStyle)}>
+          {(['roast', 'full'] as const).map((item) => <option key={item} value={item}>{t.beefStyles[item]}</option>)}
+        </select></label>
+        {beefStyle === 'roast' && <>
+          <label className="check"><input type="checkbox" checked={beefPreparation.intactWholeMuscle !== false} onChange={(e) => setBeefPreparation({ ...beefPreparation, intactWholeMuscle: e.target.checked })} /> {t.beefIntact}</label>
+          <label className="check"><input type="checkbox" checked={beefPreparation.surfaceHeatedFirst !== false} onChange={(e) => setBeefPreparation({ ...beefPreparation, surfaceHeatedFirst: e.target.checked })} /> {t.beefSurfaceFirst}</label>
+          <label className="check"><input type="checkbox" checked={!!beefPreparation.tied} onChange={(e) => setBeefPreparation({ ...beefPreparation, tied: e.target.checked })} /> {t.beefTied}</label>
+          <label className="check"><input type="checkbox" checked={!!beefPreparation.tenderized} onChange={(e) => setBeefPreparation({ ...beefPreparation, tenderized: e.target.checked })} /> {t.beefTenderized}</label>
+          <label className="check"><input type="checkbox" checked={!!beefPreparation.injected} onChange={(e) => setBeefPreparation({ ...beefPreparation, injected: e.target.checked })} /> {t.beefInjected}</label>
+          <label className="check"><input type="checkbox" checked={!!beefPreparation.preMarinated} onChange={(e) => setBeefPreparation({ ...beefPreparation, preMarinated: e.target.checked })} /> {t.beefPreMarinated}</label>
+          {normalizedBeefStyle === 'full' && <p>{t.beefStyleChanged}</p>}
+        </>}
+        <p className="small">{t.beefCoreRule}</p>
+      </div>}
+      {meat === 'chicken' && <p className="card">{t.chickenCoreRule}</p>}
       <label>{t.method}
         <select value={method} onChange={(e) => setMethod(e.target.value as Method)}>
           <option value="nibuta">{t.nibuta}</option>
@@ -93,20 +120,20 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
       </label>
       <label>{t.thickness}<input type="number" min={0} step={0.5} value={cm} onChange={(e) => setCm(+e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={fridge} onChange={(e) => setFridge(e.target.checked)} /> {t.fromFridge}</label>
-      {shape === 'roll' && (
+      {meat === 'pork' && shape === 'roll' && (
         <p className="small">{rule.rolledLines ? t.rolledAU : rule.rolledNeedsOwnerReview ? t.rolledReview : ''}</p>
       )}
 
       <div className="card">
         <h3>{t.lines}</h3>
-        <ul>{lines.map((l) => <li key={l.tempC}>{fmtLine(l, region, t, us)}</li>)}</ul>
+        <ul>{lines.map((l) => <li key={l.tempC}>{fmtLine(l, t, us, (meat === 'pork' || (meat === 'beef' && normalizedBeefStyle === 'full')) && REST_REGIONS.includes(region as RegionId))}</li>)}</ul>
         <p className="small">{t.holdAfterCore}</p>
       </div>
 
       {method === 'nibuta' && (
         <div className="card">
           <p>{t.braiseTemp}</p>
-          {thick && <p>{t.braiseCheck}</p>}
+          {(thick || meat === 'chicken') && <p>{meat === 'chicken' ? t.chickenEveryPiece : t.braiseCheck}</p>}
           <h3>{t.saveLiquid}</h3>
           <label>{t.type}
             <select value={liq.type} onChange={(e) => setLiq({ ...liq, type: e.target.value as TareType })}>
@@ -148,6 +175,7 @@ export function ChashuView({ t, state }: { t: Strings; state: AppState }) {
         </div>
       )}
 
+      <p className="card">{t.chashuCool}</p>
       <label>{t.name}<input value={name} onChange={(e) => { setName(e.target.value); setSavedMsg(false); }} /></label>
       <button disabled={savedMsg} onClick={save}>{savedMsg ? t.saved : t.saveChashu}</button>
     </section>

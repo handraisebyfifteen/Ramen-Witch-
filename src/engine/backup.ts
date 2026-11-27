@@ -5,6 +5,7 @@ import { POT_MAX_FILL } from '../data/constants';
 import { AppState, Book, ChashuPage, OilPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
 import { validOilMl } from './oil';
 import { MIN_TARGET_C } from './chashu';
+import { BEEF_ROAST_REGIONS, BeefStyle, Meat } from '../data/meatRegions';
 import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
 import { ALL_CRESTS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor, TareIngredient } from '../data/tareIngredients';
@@ -62,7 +63,8 @@ function tare(v: unknown): TarePage {
     const roles = i.roles === undefined ? undefined : [...new Set(arr(i.roles).map((x) => oneOf(x, ALL_INGREDIENT_ROLES)))];
     const crest = i.crest === undefined ? undefined : oneOf(i.crest, ALL_CRESTS);
     const color = i.color === undefined ? undefined : isIngredientColor(i.color) ? i.color : bad();
-    return enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color });
+    const carrierLiquidMl = i.carrierLiquidMl === undefined ? undefined : num(i.carrierLiquidMl, 0, 1e6);
+    return enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color, carrierLiquidMl });
   });
   const core = resolveCircle({ tareType, ingredients, strength: 'regular' });
   return {
@@ -106,6 +108,7 @@ function tools(v: unknown): Tools {
   return {
     spoons: uniqueIds(arr(o.spoons).map((x) => { const s = obj(x); return { id: str(s.id, 64), name: str(s.name), ml: num(s.ml, 0.1, 1000) }; })),
     staffMl: numOrNull(o.staffMl, 0.1, 5000),
+    circulatingBath: o.circulatingBath === undefined ? false : bool(o.circulatingBath),
     pots: uniqueIds(arr(o.pots).map((x) => {
       const p = obj(x);
       return { id: str(p.id, 64), name: str(p.name), type: oneOf(p.type, POT_TYPES), diameter: num(p.diameter, 1, 200), depth: num(p.depth, 1, 200) };
@@ -119,25 +122,36 @@ function oil(v: unknown): OilPage {
   if (!validOilMl(amountMl)) bad();
   return {
     id: str(o.id, 64), name: str(o.name), kind: oneOf(o.kind, ['animal', 'aroma'] as const),
-    method: oneOf(o.method, ['from-broth', 'render', 'render-75', 'infuse'] as const), amountMl: amountMl as number,
+    method: oneOf(o.method, ['from-broth', 'render', 'render-75', 'same-day-skim', 'water-clear', 'slow-infusion', 'infuse'] as const), amountMl: amountMl as number,
+    finish: o.finish === undefined ? 'floated' : oneOf(o.finish, ['mixed', 'floated'] as const),
   };
 }
 
 function chashu(v: unknown): ChashuPage {
   const o = obj(v);
+  const meat = o.meat === undefined ? 'pork' : oneOf<Meat>(o.meat, ['pork', 'chicken', 'beef']);
+  const beefStyle = o.beefStyle === undefined ? undefined : oneOf<BeefStyle>(o.beefStyle, ['roast', 'full']);
+  const beefRoastConfirmed = o.beefRoastConfirmed === undefined ? false : bool(o.beefRoastConfirmed);
+  const method = oneOf(o.method, ['nibuta', 'lowtemp', 'yakibuta'] as const);
+  const shape = oneOf(o.shape, ['block', 'roll'] as const);
   const targetC = numOrNull(o.targetC, 0, 150);
   const bathC = numOrNull(o.bathC, 0, 150);
-  // Brief 8.4: never below 60°C. Brief 8.3: bath = target + 1°C. Target and bath come as a pair.
-  if (targetC !== null && targetC < MIN_TARGET_C) bad();
-  if ((targetC === null) !== (bathC === null)) bad();
-  if (targetC !== null && bathC !== null && Math.abs(bathC - (targetC + 1)) > 1e-9) bad();
+  const totalMin = numOrNull(o.totalMin, 0, 1e5);
+  const holdSec = o.holdSec === undefined || o.holdSec === null ? null : num(o.holdSec, 0, 1e6);
+  if (method === 'lowtemp') {
+    if ((targetC === null) !== (bathC === null)) bad();
+    if (targetC !== null && bathC !== null && Math.abs(bathC - (targetC + 1)) > 1e-9) bad();
+    if (targetC !== null && (totalMin === null || totalMin <= 0)) bad();
+  } else if (bathC !== null) bad();
+  if (targetC !== null && targetC < MIN_TARGET_C) {
+    const usRoast = BEEF_ROAST_REGIONS.US?.lines.some((line) => line.tempC === targetC && line.holdSec === holdSec) ?? false;
+    if (!(meat === 'beef' && beefStyle === 'roast' && beefRoastConfirmed && shape === 'block' && method !== 'nibuta' && usRoast)) bad();
+  }
   return {
-    id: str(o.id, 64), name: str(o.name), method: oneOf(o.method, ['nibuta', 'lowtemp', 'yakibuta'] as const),
-    shape: oneOf(o.shape, ['block', 'roll'] as const), thicknessCm: num(o.thicknessCm, 0, 100),
-    targetC, bathC, totalMin: numOrNull(o.totalMin, 0, 1e5), note: str(o.note, 2000),
+    id: str(o.id, 64), name: str(o.name), meat, beefStyle, beefRoastConfirmed,
+    method, shape, thicknessCm: num(o.thicknessCm, 0, 100), targetC, bathC, totalMin, holdSec, note: str(o.note, 2000),
   };
 }
-
 function overrides(v: unknown): Record<string, number> {
   const o = obj(v);
   const out: Record<string, number> = {};
@@ -166,16 +180,34 @@ function typedAmounts(v: unknown): PlanState['amountsG'] {
   return out;
 }
 
+function advancedPlan(v: unknown): PlanState['advanced'] {
+  if (v === undefined) return undefined;
+  const o = obj(v);
+  const parts = arr(o.porkParts).map((x) => oneOf(x, ['leg', 'head', 'chicken-feet', 'back-bones', 'niboshi'] as const));
+  return {
+    chintanPrewarm: bool(o.chintanPrewarm), skimScum: oneOf(o.skimScum, ['skim', 'leave'] as const),
+    porkParts: [...new Set(parts)], porkFinishAtMin: num(o.porkFinishAtMin, 0, 1e6), legHeadHours: num(o.legHeadHours, 10, 14),
+    handBlenderFinish: bool(o.handBlenderFinish), katsuMethod: o.katsuMethod === undefined ? 'owner' : oneOf(o.katsuMethod, ['owner', 'simmer40'] as const), niboshiSoak: oneOf(o.niboshiSoak, ['30-minutes', 'overnight-in-fridge'] as const),
+    niboshiStrength: oneOf(o.niboshiStrength, ['light', 'strong'] as const), niboshiSecondG: num(o.niboshiSecondG, 0, 1e8),
+    kombuReplacementAmountsG: arr(o.kombuReplacementAmountsG).map((x) => num(x, 0.000001, 1e8)),
+  };
+}
+
 function plan(v: unknown): PlanState {
   const o = obj(v);
   const parts = arr(o.parts).map((x) => { const p = obj(x); return { soup: oneOf(p.soup, SOUP_KEYS), share: num(p.share, 0.001, 1e6) }; });
   if (parts.length < 1 || parts.length > SOUP_KEYS.length || new Set(parts.map((p) => p.soup)).size !== parts.length) bad();
   const pot = obj(o.pot);
+  const amountsG = typedAmounts(o.amountsG);
+  const advanced = advancedPlan(o.advanced);
+  if (advanced && advanced.porkParts.length === 0) bad();
+  if (advanced && advanced.niboshiSecondG > 0 && amountsG.niboshi !== undefined && advanced.niboshiSecondG >= amountsG.niboshi) bad();
   return {
     parts, richness: oneOf(o.richness, RICHNESS), bowls: num(o.bowls, 1, 1e4), bowlMl: num(o.bowlMl, 100, 2000),
     pot: { type: oneOf(pot.type, POT_TYPES), diameter: num(pot.diameter, 1, 200), depth: num(pot.depth, 1, 200), makerLineMl: numOrNull(pot.makerLineMl, 0, 1e6) },
     kombuGPerL: o.kombuGPerL === null ? null : validTypedAmount(o.kombuGPerL) && o.kombuGPerL < 1e9 ? o.kombuGPerL : bad(), thickCut: bool(o.thickCut),
-    amountsG: typedAmounts(o.amountsG),
+    amountsG,
+    advanced,
   };
 }
 
@@ -185,6 +217,7 @@ function settings(v: unknown): BackupData['settings'] {
     lang: oneOf(o.lang, ['ja', 'en'] as const), units: oneOf(o.units, ['metric', 'us'] as const),
     assist: oneOf(o.assist, ['full', 'standard', 'minimal'] as const), theme: oneOf(o.theme, ['costume', 'plain'] as const),
     strength: o.strength === undefined ? DEFAULT_STRENGTH : oneOf(o.strength, ['regular', 'firm', 'strong'] as const),
+    useUmamiProducts: o.useUmamiProducts === undefined ? true : bool(o.useUmamiProducts),
   };
 }
 

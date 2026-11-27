@@ -11,9 +11,11 @@ export const clampBowlMl = (ml: number) => Math.min(400, Math.max(300, ml));
 export function planFromState(s: AppState) {
   const { plan, book } = s;
   const finishedL = (Math.max(1, Math.round(plan.bowls)) * clampBowlMl(plan.bowlMl)) / 1000;
-  return planCombo(plan.parts, plan.richness, finishedL, {
-    overrides: book.overrides,
-    kombuGPerL: plan.kombuGPerL ?? undefined,
-    amountsG: plan.amountsG ?? {},
-  });
+  const options = { overrides: book.overrides, kombuGPerL: plan.kombuGPerL ?? undefined, amountsG: plan.amountsG ?? {} };
+  const base = planCombo(plan.parts, plan.richness, finishedL, options);
+  const replacements = plan.advanced?.kombuReplacementAmountsG ?? [];
+  const kombu = base.parts.find((part) => part.soup === 'kombu');
+  if (!kombu || replacements.length === 0) return base;
+  const replacementPerL = replacements.reduce((sum, amount) => sum + amount, 0) / kombu.finishedL;
+  return planCombo(plan.parts, plan.richness, finishedL, { ...options, kombuGPerL: kombu.plan.perL + replacementPerL });
 }

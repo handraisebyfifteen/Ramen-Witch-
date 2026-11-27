@@ -10,7 +10,6 @@ import { GuestsView } from './GuestsView';
 import { PlanView } from './PlanView';
 import { SettingsView } from './SettingsView';
 import { SOUP_KEYS } from '../engine/plan';
-import { buildTimeline } from '../engine/timeline';
 
 describe('views render without crashing (both languages, every soup)', () => {
   for (const lang of ['en', 'ja'] as const) {
@@ -23,7 +22,7 @@ describe('views render without crashing (both languages, every soup)', () => {
         s.cook = { soup, index: 0, timerStartedAt: null };
         expect(renderToString(<PlanView t={t} state={s} go={() => {}} />)).toContain('card');
         expect(renderToString(<CookView t={t} state={s} />).length).toBeGreaterThan(50);
-        s.cook.index = buildTimeline(soup).length;
+        s.cook.index = Number.MAX_SAFE_INTEGER;
         expect(renderToString(<CookView t={t} state={s} />)).toContain(t.record);
         expect(renderToString(<BowlView t={t} state={s} />).length).toBeGreaterThan(50);
       }

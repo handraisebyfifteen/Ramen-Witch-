@@ -1,0 +1,78 @@
+import { Strings } from '../i18n/strings';
+import { AppState, AdvancedBatchState } from '../store/types';
+import { update } from '../store/store';
+import { planFromState } from '../store/planFromState';
+import { chickenChintanPlan, kombuReplacementPlan, niboshiStagePlan, PorkPart, porkReverseSchedule, thickCutKatsuobushiCooling } from '../engine/advancedBatch';
+
+const defaultAdvanced = (): AdvancedBatchState => ({
+  chintanPrewarm: false, skimScum: 'skim', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12,
+  handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [],
+});
+const allPorkParts: PorkPart[] = ['leg', 'head', 'chicken-feet', 'back-bones', 'niboshi'];
+const timeText = (min: number) => {
+  const day = Math.floor(min / 1440);
+  const value = ((min % 1440) + 1440) % 1440;
+  const text = `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+  return day === 0 ? text : `${day > 0 ? '+' : ''}${day}d ${text}`;
+};
+
+export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings; state: AppState; editable?: boolean }) {
+  const a = state.plan.advanced ?? defaultAdvanced();
+  const combo = planFromState(state);
+  const soups = state.plan.parts.map((p) => p.soup);
+  const set = (patch: Partial<AdvancedBatchState>, planPatch: Partial<AppState['plan']> = {}) => update((s) => ({
+    ...s, plan: { ...s.plan, ...planPatch, advanced: { ...(s.plan.advanced ?? defaultAdvanced()), ...patch } },
+  }));
+  const pork = porkReverseSchedule({ parts: a.porkParts, finishAtMin: a.porkFinishAtMin, legHeadHours: a.legHeadHours, handBlenderFinish: a.handBlenderFinish });
+  const niboshiPart = combo.parts.find((p) => p.soup === 'niboshi');
+  const niboshiTotal = niboshiPart?.plan.ingredient.kind === 'dashi' ? niboshiPart.plan.ingredient.g : 0;
+  const niboshiFirst = Math.max(0.001, niboshiTotal - a.niboshiSecondG);
+  const niboshi = niboshiPart ? niboshiStagePlan({ finishedL: niboshiPart.finishedL, firstStageG: niboshiFirst, secondStageG: a.niboshiSecondG, soak: a.niboshiSoak, strength: a.niboshiStrength }) : null;
+  const kombuPart = combo.parts.find((p) => p.soup === 'kombu');
+  const replacementG = a.kombuReplacementAmountsG.reduce((sum, x) => sum + x, 0);
+  const kombuTotal = kombuPart?.plan.ingredient.kind === 'dashi' ? kombuPart.plan.ingredient.g : 0;
+  const kombuInitial = Math.max(0.001, kombuTotal - replacementG);
+  const kombu = kombuPart ? kombuReplacementPlan(kombuInitial, a.kombuReplacementAmountsG, kombuPart.finishedL, state.plan.parts.length > 1) : null;
+  const katsu = combo.parts.find((p) => p.soup === 'katsuobushi');
+  const cooling = katsu && state.plan.thickCut ? thickCutKatsuobushiCooling(katsu.finishedL) : null;
+  const chintan = chickenChintanPlan(a.chintanPrewarm);
+
+  if (!soups.some((soup) => ['chicken_chintan', 'pork', 'niboshi', 'kombu', 'katsuobushi'].includes(soup))) return null;
+  return <details className="card" open={!editable}>
+    <summary>{t.advancedBatch}</summary>
+    {soups.includes('chicken_chintan') && <div className="item">
+      <label className="check"><input disabled={!editable} type="checkbox" checked={a.chintanPrewarm} onChange={(e) => set({ chintanPrewarm: e.target.checked })} /> {t.optionalPrewarm}</label>
+      <label>{t.skimChoice}<select disabled={!editable} value={a.skimScum} onChange={(e) => set({ skimScum: e.target.value as AdvancedBatchState['skimScum'] })}><option value="skim">{t.skimChoices.skim}</option><option value="leave">{t.skimChoices.leave}</option></select></label>
+      <p className="small">{t.totalCookTime(`${chintan.totalDurationMin / 60} h`)}</p>
+    </div>}
+    {soups.includes('pork') && <div className="item">
+      <h4>{t.porkParts}</h4>
+      <div className="circle-role-options">{allPorkParts.map((part) => <label className="check" key={part}><input disabled={!editable} type="checkbox" checked={a.porkParts.includes(part)} onChange={() => {
+        if (a.porkParts.includes(part) && a.porkParts.length === 1) return;
+        set({ porkParts: a.porkParts.includes(part) ? a.porkParts.filter((x) => x !== part) : [...a.porkParts, part] });
+      }} /> {t.porkPartNames[part]}</label>)}</div>
+      <label>{t.finishTime}<input disabled={!editable} type="time" value={timeText(a.porkFinishAtMin).slice(-5)} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (Number.isFinite(h + m)) set({ porkFinishAtMin: h * 60 + m }); }} /></label>
+      <label>10–14 h<input disabled={!editable} type="number" min={10} max={14} step={1} value={a.legHeadHours} onChange={(e) => set({ legHeadHours: +e.target.value })} /></label>
+      {pork.calculated && <><p className="small">{t.totalCookTime(`${pork.totalDurationMin / 60} h`)}</p><ul>{pork.additions.map((x) => <li key={x.part}>{t.addAt(t.porkPartNames[x.part], timeText(x.startAtMin))}</li>)}</ul></>}
+      <label className="check"><input disabled={!editable} type="checkbox" checked={a.handBlenderFinish} onChange={(e) => set({ handBlenderFinish: e.target.checked })} /> {t.handBlenderFinish}</label>
+      {a.handBlenderFinish && <p>{t.hotSplashWarning}</p>}
+    </div>}
+    {niboshiPart && <div className="item">
+      <label>{t.niboshiSoak}<select disabled={!editable} value={a.niboshiSoak} onChange={(e) => set({ niboshiSoak: e.target.value as AdvancedBatchState['niboshiSoak'] })}><option value="30-minutes">{t.soak30}</option><option value="overnight-in-fridge">{t.soakFridge}</option></select></label>
+      <label>{t.niboshiExtraction}<select disabled={!editable} value={a.niboshiStrength} onChange={(e) => set({ niboshiStrength: e.target.value as AdvancedBatchState['niboshiStrength'] })}><option value="light">{t.niboshiLight}</option><option value="strong">{t.niboshiStrong}</option></select></label>
+      <label>{t.secondNiboshi}<input disabled={!editable} type="number" min={0} value={a.niboshiSecondG} onChange={(e) => { const second = Math.max(0, +e.target.value); const first = Math.max(0, niboshiTotal - a.niboshiSecondG); set({ niboshiSecondG: second }, { amountsG: { ...state.plan.amountsG, niboshi: first + second } }); }} /></label>
+      {a.niboshiSecondG > 0 && <p>{t.secondNiboshiGuide}</p>}
+      {niboshi?.calculated && <p className="small">{niboshi.totalG.toFixed(0)} g / {niboshi.gPerL.toFixed(0)} g/L / {niboshi.salinityPct.toFixed(2)}%</p>}
+    </div>}
+    {kombuPart && <div className="item">
+      <h4>{t.kombuReplacement}</h4>
+      {a.kombuReplacementAmountsG.map((amount, index) => <label key={index}>{t.replacementAt(index + 1, (index + 1) * 90)}<input disabled={!editable} type="number" min={0.1} value={amount} onChange={(e) => { const values = [...a.kombuReplacementAmountsG]; values[index] = Math.max(.1, +e.target.value); set({ kombuReplacementAmountsG: values }); }} /></label>)}
+      {editable && <button onClick={() => {
+        const values = [...a.kombuReplacementAmountsG, 10];
+        set({ kombuReplacementAmountsG: values });
+      }}>{t.addReplacement}</button>}
+      {kombu?.calculated && <><p className="small">{t.totalKombu(`${kombu.totalG.toFixed(0)} g / ${kombu.gPerL.toFixed(1)} g/L`)}</p>{kombu.tooStrong && <p>{t.kombuWarn}</p>}</>}
+    </div>}
+    {katsu && state.plan.thickCut && <div className="item"><label>{t.katsuMethod}<select disabled={!editable} value={a.katsuMethod} onChange={(e) => set({ katsuMethod: e.target.value as AdvancedBatchState['katsuMethod'] })}><option value="owner">{t.katsuMethods.owner}</option><option value="simmer40">{t.katsuMethods.simmer40}</option></select></label>{a.katsuMethod === 'owner' && cooling?.calculated && <p>{cooling.cooling.method === 'room-temperature-while-steeping' ? t.coolingRoomKatsu : t.coolingActive}</p>}</div>}
+  </details>;
+}

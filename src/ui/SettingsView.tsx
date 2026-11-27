@@ -35,6 +35,12 @@ export function SettingsView({ t, state }: { t: Strings; state: AppState }) {
           {ALL_STRENGTHS.map((x) => <option key={x} value={x}>{t.strengths[x]} ({t.strengthBands[x]})</option>)}
         </select>
       </label>
+      <label>{t.umamiProducts}
+        <select value={s.useUmamiProducts ? 'use' : 'avoid'} onChange={(e) => set({ useUmamiProducts: e.target.value === 'use' })}>
+          <option value="use">{t.useUmamiProducts}</option><option value="avoid">{t.avoidUmamiProducts}</option>
+        </select>
+      </label>
+      {!s.useUmamiProducts && <p className="small">{t.noUmamiProductsNote}</p>}
       <label>{t.assist}
         <select value={s.assist} onChange={(e) => set({ assist: e.target.value as Assist })}>
           <option value="full">{t.assistFull}</option><option value="standard">{t.assistStandard}</option><option value="minimal">{t.assistMinimal}</option>

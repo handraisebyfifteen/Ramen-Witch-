@@ -1,4 +1,4 @@
-import { TareType } from '../data/constants';
+import { TARE_DENSITY, TareType } from '../data/constants';
 import { Strength } from '../data/strength';
 import {
   Crest,
@@ -38,6 +38,7 @@ export interface CirclePoint extends Point {
 
 export interface CircleIngredientInput extends TareIngredientMetadata {
   name: string;
+  grams?: number;
 }
 
 export interface ResolvedCircleIngredient extends ResolvedIngredientMetadata {
@@ -89,6 +90,8 @@ export interface CircleInput {
   ingredients: readonly CircleIngredientInput[];
   strength: Strength;
   pairedSoups?: readonly SoupKey[];
+  /** Final tare weight after reduction/dilution; same denominator used by tare salinity when present. */
+  finalG?: number | null;
 }
 
 export interface ResolvedCircle {
@@ -106,6 +109,11 @@ export interface ResolvedCircle {
   extractContributions: ExtractContribution[];
   pairedBrothCrests: ExtractContribution[];
   shioCircleCount: number;
+  saltShare: number;
+  /** Static 0.45-0.85 drawn scale; never animated. Owner decision 2026-11-27. */
+  coreScale: number;
+  /** Shio only: sweet amount divided by carrier-liquid ml. Guide only, never judged. */
+  sweetRatioPct: number | null;
 }
 
 const BROTH_CRESTS: Record<SoupKey, Crest> = {
@@ -297,6 +305,15 @@ export function resolveCircle(input: CircleInput): ResolvedCircle {
   };
   const crests = new Set(extractContributions.map((contribution) => contribution.crest));
   const acidGlow = crests.has('acid');
+  const ingredientTotalG = input.ingredients.reduce((sum, ingredient) => sum + (Number.isFinite((ingredient as { grams?: number }).grams) ? Math.max(0, (ingredient as { grams?: number }).grams ?? 0) : 0), 0);
+  const totalG = input.finalG !== null && input.finalG !== undefined && Number.isFinite(input.finalG) && input.finalG > 0 ? input.finalG : ingredientTotalG;
+  const saltG = ingredients.reduce((sum, ingredient) => sum + (ingredient.roles.includes('salt') ? Math.max(0, (input.ingredients[ingredient.index] as { grams?: number }).grams ?? 0) : 0), 0);
+  const saltShare = totalG > 0 ? Math.min(1, saltG / totalG) : 0;
+  const coreScale = 0.45 + saltShare * 0.4;
+  const carrierMl = input.ingredients.reduce((sum, ingredient) => sum + (Number.isFinite(ingredient.carrierLiquidMl) ? Math.max(0, ingredient.carrierLiquidMl ?? 0) : 0), 0);
+  const sweetAmount = ingredients.reduce((sum, ingredient) => sum + (ingredient.roles.includes('sweet') ? Math.max(0, (input.ingredients[ingredient.index] as { grams?: number }).grams ?? 0) : 0), 0);
+  const coreLiquidMl = coreType === 'shio' ? carrierMl : saltG / TARE_DENSITY[coreType];
+  const sweetRatioPct = coreLiquidMl > 0 ? sweetAmount / coreLiquidMl * 100 : null;
   const shioCircleCount = Math.min(SHIO_MAX_CIRCLES, SHIO_MIN_CIRCLES + 2 * extractContributions.length);
   const core = makeCore(coreType, shioCircleCount);
   return {
@@ -314,6 +331,7 @@ export function resolveCircle(input: CircleInput): ResolvedCircle {
     extractContributions,
     pairedBrothCrests,
     shioCircleCount,
+    saltShare, coreScale, sweetRatioPct,
   };
 }
 

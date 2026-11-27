@@ -9,6 +9,8 @@ export interface TareIngredientMetadata {
   roles?: IngredientRole[];
   crest?: Crest;
   color?: string;
+  /** Shio tare: ml of the liquid that carries dissolved salt (brief v3.3 6.3). */
+  carrierLiquidMl?: number;
 }
 
 /** Shared shape for Recipe Book ingredients once store types adopt the optional metadata. */
@@ -197,4 +199,9 @@ export const ALL_CRESTS: Crest[] = ['glutamate', 'inosinate', 'guanylate', 'succ
 
 export function isIngredientColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+/** Side-panel catalog. Existing pages remain visible regardless of this preference. */
+export function availableTareIngredients(useUmamiProducts: boolean): readonly TareIngredientDefinition[] {
+  return useUmamiProducts ? TARE_INGREDIENTS : TARE_INGREDIENTS.filter((item) => item.key !== 'msg' && item.key !== 'dashi-pack');
 }

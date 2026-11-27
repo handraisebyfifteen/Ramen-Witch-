@@ -5,6 +5,7 @@ import { Strings } from '../i18n/strings';
 import { ChashuPage, OilPage, Session, SoupPage, TarePage, Tools } from '../store/types';
 import { MIN_TARGET_C } from './chashu';
 import { pointsPerWave, tareSalinity } from './salinity';
+import { BEEF_ROAST_REGIONS } from '../data/meatRegions';
 import { resolveIngredientMetadata } from '../data/tareIngredients';
 import { effectiveTareType } from './circle';
 
@@ -58,18 +59,29 @@ export function exportTools(tools: Tools, t: Strings): string {
     `# ${t.ex.tools}`,
     ...tools.spoons.map((s) => `- ${t.ex.wand} ${s.name}: ${r(s.ml)} ml`),
     tools.staffMl ? `- ${t.ex.staff}: ${r(tools.staffMl)} ml` : '',
+    tools.circulatingBath ? `- ${t.circulatingBathTool}` : '',
     ...tools.pots.map((p) => `- ${t.ex.pot} ${p.name}: ${t[p.type]}, ${p.diameter} x ${p.depth} cm`),
   ].filter(Boolean).join('\n');
 }
 
+
+function safeChashuTarget(c: ChashuPage): boolean {
+  if (c.targetC === null) return false;
+  if (c.targetC >= MIN_TARGET_C) return true;
+  return c.meat === 'beef' && c.beefStyle === 'roast' && c.beefRoastConfirmed === true && c.shape === 'block' && c.method !== 'nibuta'
+    && BEEF_ROAST_REGIONS.US?.lines.some((line) => line.tempC === c.targetC && line.holdSec === c.holdSec) === true;
+}
 /** Every chashu export ends with the local-rules line. */
 export function exportChashu(c: ChashuPage, t: Strings): string {
   return [
     `# ${c.name}`,
+    `${t.meat}: ${t.meats[c.meat ?? 'pork']}`,
+    c.meat === 'beef' && c.beefStyle ? `${t.beefStyle}: ${t.beefStyles[c.beefStyle]}` : '',
     `${t.ex.method}: ${t[c.method]}, ${t[c.shape]}, ${r(c.thicknessCm)} cm`,
     // Guard for pages already in storage: never print a core or bath temperature below the minimum.
-    c.targetC !== null && c.targetC >= MIN_TARGET_C ? `${t.ex.core}: ${r(c.targetC)}°C` : '',
-    c.bathC !== null && c.bathC >= MIN_TARGET_C ? `${t.ex.bath}: ${r(c.bathC)}°C` : '',
+    safeChashuTarget(c) ? `${t.ex.core}: ${r(c.targetC as number)}°C` : '',
+    c.holdSec !== null && c.holdSec !== undefined ? `${t.holdTime}: ${r(c.holdSec / 60, 1)} ${t.minutes}` : '',
+    safeChashuTarget(c) && c.bathC !== null && c.bathC === (c.targetC ?? 0) + 1 ? `${t.ex.bath}: ${r(c.bathC)}°C` : '',
     c.totalMin !== null ? `${t.ex.total}: ${Math.round(c.totalMin)} ${t.minutes}` : '',
     c.note,
     t.ex.localRules,
@@ -77,5 +89,5 @@ export function exportChashu(c: ChashuPage, t: Strings): string {
 }
 
 export function exportOil(o: OilPage, t: Strings): string {
-  return [`# ${o.name}`, `${t.oilKind}: ${t.oilKinds[o.kind]}`, `${t.oilMethod}: ${t.oilMethods[o.method]}`, `${t.oilAmount}: ${o.amountMl / 5} ${t.waves} (${o.amountMl} ml)`].join('\n');
+  return [`# ${o.name}`, `${t.oilKind}: ${t.oilKinds[o.kind]}`, `${t.oilMethod}: ${t.oilMethods[o.method]}`, `${t.oilAmount}: ${o.amountMl / 5} ${t.waves} (${o.amountMl} ml)`, `${t.oilFinish}: ${t.oilFinishes[o.finish ?? 'floated']}`].join('\n');
 }

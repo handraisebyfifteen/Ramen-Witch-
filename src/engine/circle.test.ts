@@ -303,3 +303,48 @@ describe('empty side-panel row', () => {
     expect(circle.complete).toBe(false);
   });
 });
+
+describe('v3.3 salt share and shio sweet guide', () => {
+  it('core scale rises linearly from 45% to 85%, clamps, and never changes the outer frame', () => {
+    const noSalt = resolveCircle({ tareType: 'shoyu', strength: 'firm', ingredients: [{ name: 'white sugar', grams: 100 }] });
+    const half = resolveCircle({ tareType: 'shoyu', strength: 'firm', ingredients: [{ name: 'soy sauce', grams: 50 }, { name: 'white sugar', grams: 50 }] });
+    const allSalt = resolveCircle({ tareType: 'shoyu', strength: 'firm', ingredients: [{ name: 'soy sauce', grams: 100 }] });
+    expect(noSalt.coreScale).toBeCloseTo(0.45);
+    expect(half).toMatchObject({ saltShare: 0.5, coreScale: 0.65 });
+    expect(allSalt.saltShare).toBe(1);
+    expect(allSalt.coreScale).toBeCloseTo(0.85);
+    expect([noSalt.outerRadius, half.outerRadius, allSalt.outerRadius]).toEqual([180, 180, 180]);
+  });
+  it('shio sweet ratio uses carrier-liquid ml and is descriptive outside the guide', () => {
+    const circle = resolveCircle({ tareType: 'shio', strength: 'regular', ingredients: [
+      { name: 'clam stock', grams: 300, carrierLiquidMl: 300 },
+      { name: 'table salt', grams: 20 },
+      { name: 'mirin', grams: 100 },
+    ] });
+    expect(circle.sweetRatioPct).toBeCloseTo(33.333, 2);
+    const high = resolveCircle({ tareType: 'shio', strength: 'regular', ingredients: [
+      { name: 'water', grams: 100, carrierLiquidMl: 100, roles: [] }, { name: 'white sugar', grams: 190 },
+    ] });
+    expect(high.sweetRatioPct).toBe(190); // accepted; no pass/fail field exists
+    expect(high.complete).toBe(false);
+  });
+  it('shoyu and miso ratios use the salt-core amount converted by the hidden tare density', () => {
+    expect(resolveCircle({ tareType: 'shoyu', strength: 'regular', ingredients: [
+      { name: 'soy sauce', grams: 115 }, { name: 'mirin', grams: 25 },
+    ] }).sweetRatioPct).toBeCloseTo(25);
+    expect(resolveCircle({ tareType: 'miso', strength: 'regular', ingredients: [
+      { name: 'miso', grams: 120 }, { name: 'white sugar', grams: 20 },
+    ] }).sweetRatioPct).toBeCloseTo(20);
+  });
+});
+
+describe('v3.3 final-weight core share', () => {
+  it('uses the same final-weight denominator as tare salinity when present', () => {
+    const ordinary = resolveCircle({ tareType: 'shoyu', strength: 'regular', ingredients: [{ name: 'soy sauce', grams: 50 }, { name: 'mirin', grams: 50 }] });
+    const reduced = resolveCircle({ tareType: 'shoyu', strength: 'regular', finalG: 80, ingredients: [{ name: 'soy sauce', grams: 50 }, { name: 'mirin', grams: 50 }] });
+    expect(ordinary.saltShare).toBeCloseTo(.5);
+    expect(reduced.saltShare).toBeCloseTo(.625);
+    expect(reduced.coreScale).toBeGreaterThan(ordinary.coreScale);
+    expect(reduced.outerRadius).toBe(ordinary.outerRadius);
+  });
+});

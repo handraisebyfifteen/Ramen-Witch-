@@ -45,7 +45,7 @@ function useReducedMotion(): boolean {
 }
 
 export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon = true, onSummonComplete }: Props) {
-  const circle = useMemo(() => resolveCircle({ tareType: page.type, ingredients: page.ingredients, strength, pairedSoups }), [page, strength, pairedSoups]);
+  const circle = useMemo(() => resolveCircle({ tareType: page.type, ingredients: page.ingredients, strength, pairedSoups, finalG: page.finalG }), [page, strength, pairedSoups]);
   const [phase, setPhase] = useState<CirclePhase>('idle');
   const timers = useRef<number[]>([]);
   const frame = useRef<number | null>(null);
@@ -121,7 +121,7 @@ export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon
             </g>,
           ))}
         </g>
-        {circle.roles.salt && <g className="circle-core circle-core-boom" data-core={circle.coreType} aria-hidden="true">
+        {circle.roles.salt && <g className="circle-core circle-core-boom" data-core={circle.coreType} aria-hidden="true" transform={`translate(200 200) scale(${circle.coreScale}) translate(-200 -200)`}>
           {circle.core.type === 'shoyu' && <polyline className="core-line core-shoyu" points={circle.core.points.map((point) => `${point.x},${point.y}`).join(' ')} />}
           {circle.core.type === 'shio' && circle.core.circles.map((item, index) => <circle key={index} className="core-line core-shio" cx={item.x} cy={item.y} r={item.radius} />)}
           {circle.core.type === 'miso' && <>
@@ -144,6 +144,7 @@ export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon
         {!circle.complete && <span>{t.missingCircleParts(missing.map((role) => t.circleRoles[role]).join(', '))}</span>}
         {circle.umamiPair && <span>{t.umamiPair}</span>}
         {circle.acidGlow && <span>{t.acidGlow}</span>}
+        {circle.sweetRatioPct !== null && <span>{t.shioSweetRatio(circle.sweetRatioPct.toFixed(0))}</span>}
       </div>
       {(phase === 'summoning' || phase === 'charging' || phase === 'reveal') && <div className="summon-caster">
         <WitchImage witch={caster} t={t} costume={costume} mode="figure" size={88} />

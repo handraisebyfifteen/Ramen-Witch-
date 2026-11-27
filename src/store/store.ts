@@ -15,6 +15,7 @@ export function defaultState(): AppState {
       assist: 'standard',
       theme: 'costume',
       strength: 'regular',
+      useUmamiProducts: true,
     },
     plan: {
       parts: [{ soup: 'chicken_chintan', share: 1 }],
@@ -25,10 +26,11 @@ export function defaultState(): AppState {
       kombuGPerL: null,
       thickCut: false,
       amountsG: {},
+      advanced: { chintanPrewarm: false, skimScum: 'skim', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12, handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [] },
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
     book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {} },
-    bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5 },
+    bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5, oilFinish: 'floated' },
   };
 }
 

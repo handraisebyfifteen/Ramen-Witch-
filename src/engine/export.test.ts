@@ -53,3 +53,13 @@ describe('localDate', () => {
     expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 });
+
+describe('v3.3 below-60 beef export guard', () => {
+  const beef = { id: 'b', name: 'beef', meat: 'beef' as const, beefStyle: 'roast' as const, method: 'lowtemp' as const, shape: 'block' as const, thicknessCm: 3, targetC: 54.4, bathC: 55.4, holdSec: 112 * 60, totalMin: 202, note: '' };
+  it('prints a confirmed US roast line and omits an unconfirmed/tied/braised one', () => {
+    expect(exportChashu({ ...beef, beefRoastConfirmed: true }, STRINGS.en)).toContain('54.4°C');
+    expect(exportChashu({ ...beef, beefRoastConfirmed: false }, STRINGS.en)).not.toContain('54.4°C');
+    expect(exportChashu({ ...beef, beefRoastConfirmed: true, shape: 'roll' }, STRINGS.en)).not.toContain('54.4°C');
+    expect(exportChashu({ ...beef, beefRoastConfirmed: true, method: 'nibuta' }, STRINGS.en)).not.toContain('54.4°C');
+  });
+});

@@ -4,10 +4,11 @@ import { SoupKey } from './plan';
 export type StepKey =
   | 'bonesSetup' | 'heat85' | 'heatBoil' | 'holdChintan' | 'boilTopup' | 'stopTopping' | 'boilReduce'
   | 'blanch' | 'discardBlanch'
-  | 'kfHeat' | 'kfSteep' | 'kfStrain'
-  | 'kbSoak' | 'kbRemove'
+  | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
+  | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
   | 'shCold' | 'shOpen' | 'shHold' | 'shPull'
-  | 'nbPrep' | 'nbSoak' | 'nbSimmer' | 'nbStrain'
+  | 'nbPrep' | 'nbSoak' | 'nbSoakFridge' | 'nbSimmer' | 'nbCool' | 'nbSecondRest' | 'nbSecondHeat' | 'nbStrain'
+  | 'chintanPrewarm'
   | 'strain';
 
 export type Witch6 = 'katsuobushi' | 'chicken' | 'pork' | 'kombu' | 'shellfish' | 'niboshi';
@@ -22,12 +23,21 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number };
+  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean };
   final?: boolean;
 }
 
 export interface TimelineOpts {
   thickCutKatsuobushi?: boolean;
+  thickCutMethod?: 'owner' | 'simmer40';
+  finishedL?: number;
+  chintanPrewarm?: boolean;
+  porkTotalMin?: number;
+  niboshiSoak?: '30-minutes' | 'overnight-in-fridge';
+  niboshiStrength?: 'light' | 'strong';
+  niboshiSecondG?: number;
+  skimScum?: 'skim' | 'leave';
+  kombuReplacementAmountsG?: readonly number[];
 }
 
 function segments(
@@ -39,6 +49,12 @@ function segments(
   }));
 }
 
+function durationSegments(prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined, offsetMin: number, totalMin: number): Step[] {
+  return Array.from({ length: Math.ceil(durationMin / 60) }, (_, index) => {
+    const timerMin = Math.min(60, durationMin - index * 60);
+    return { id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost, params: { n: Math.floor((offsetMin + index * 60) / 60) + 1, of: Math.ceil(totalMin / 60) } };
+  });
+}
 /** Sequential step list. Each step is confirmed by hand; timer steps count down. */
 export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
   const M = METHOD;
@@ -47,7 +63,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
     case 'chicken_chintan':
       steps = [
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
-        { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC, maxC: M.chintan.maxC } },
+        ...(opts.chintanPrewarm ? [{ id: 'prewarm', key: 'chintanPrewarm' as const, witch: 'chicken' as const, important: true, timerMin: 60, params: { tempC: 50, min: 60 } }] : []),
+        { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC, maxC: M.chintan.maxC, skim: opts.skimScum !== 'leave' } },
         ...segments('hold', 'holdChintan', 'chicken', M.chintan.minutes / 60, 'topup'),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
@@ -66,25 +83,33 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
       break;
     }
     case 'pork': {
-      const hours = (M.pork.minutes) / 60;
-      const half = hours / 2;
+      const totalMin = opts.porkTotalMin ?? M.pork.minutes;
+      const halfMin = totalMin / 2;
       steps = [
         { id: 'setup', key: 'bonesSetup', witch: 'pork', important: true },
         { id: 'blanch', key: 'blanch', witch: 'pork', important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
         { id: 'discard', key: 'discardBlanch', witch: 'pork', important: true },
         { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
-        ...segments('top', 'boilTopup', 'pork', half, 'topup', 0, hours),
+        ...durationSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin),
         { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
-        ...segments('red', 'boilReduce', 'pork', half, undefined, half, hours),
+        ...durationSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin),
         { id: 'strain', key: 'strain', witch: 'pork', important: true },
       ];
       break;
     }
     case 'katsuobushi': {
-      const min = opts.thickCutKatsuobushi ? M.katsuobushi.thickMin : M.katsuobushi.thinMin;
-      steps = [
+      steps = opts.thickCutKatsuobushi ? (opts.thickCutMethod === 'simmer40' ? [
+        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat' },
+        { id: 'alt', key: 'kfThickAlt', witch: 'katsuobushi', important: true, timerMin: M.katsuobushi.thickAltMin, params: { min: M.katsuobushi.thickAltMin } },
+        { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
+      ] : [
+        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat' },
+        { id: 'low', key: 'kfThickLow', witch: 'katsuobushi', important: true, timerMin: M.katsuobushi.thickLowMin, params: { min: M.katsuobushi.thickLowMin } },
+        { id: 'cool', key: opts.finishedL !== undefined && opts.finishedL <= 3 ? 'kfCoolSmall' : 'kfCoolLarge', witch: 'katsuobushi', important: true },
+        { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
+      ]) : [
         { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat', params: { tempC: M.katsuobushi.tempC } },
-        { id: 'steep', key: 'kfSteep', witch: 'katsuobushi', important: true, timerMin: min, params: { min } },
+        { id: 'steep', key: 'kfSteep', witch: 'katsuobushi', important: true, timerMin: M.katsuobushi.thinMin, params: { min: M.katsuobushi.thinMin } },
         { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
       ];
       break;
@@ -93,6 +118,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
       steps = [
         { id: 'soak', key: 'kbSoak', witch: 'kombu', important: true, timerMin: M.kombu.minutes, ghost: 'heat', params: { tempC: M.kombu.tempC, min: M.kombu.minutes } },
         { id: 'remove', key: 'kbRemove', witch: 'kombu', important: true },
+        ...(opts.kombuReplacementAmountsG ?? []).map((amount, index) => ({ id: `replace-${index + 1}`, key: 'kbReplace' as const, witch: 'kombu' as const, important: true, timerMin: 90, params: { n: index + 1, min: 90, grams: amount } })),
+        { id: 'cool', key: 'kbStrainCool', witch: 'kombu', important: true },
       ];
       break;
     case 'shellfish':
@@ -103,14 +130,23 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         { id: 'pull', key: 'shPull', witch: 'shellfish', important: true },
       ];
       break;
-    case 'niboshi':
+    case 'niboshi': {
+      const strong = opts.niboshiStrength === 'strong';
       steps = [
         { id: 'prep', key: 'nbPrep', witch: 'niboshi', important: true },
-        { id: 'soak', key: 'nbSoak', witch: 'niboshi', important: true, timerMin: M.niboshi.soakMin, params: { min: M.niboshi.soakMin } },
-        { id: 'simmer', key: 'nbSimmer', witch: 'niboshi', important: true, timerMin: M.niboshi.simmerMin, params: { min: M.niboshi.simmerMin } },
+        opts.niboshiSoak === 'overnight-in-fridge'
+          ? { id: 'soak', key: 'nbSoakFridge', witch: 'niboshi', important: true }
+          : { id: 'soak', key: 'nbSoak', witch: 'niboshi', important: true, timerMin: M.niboshi.soakMin, params: { min: M.niboshi.soakMin } },
+        { id: 'simmer', key: 'nbSimmer', witch: 'niboshi', important: true, timerMin: strong ? 20 : M.niboshi.simmerMin, params: { min: strong ? 20 : M.niboshi.simmerMin, tempC: strong ? 95 : undefined } },
+        ...(opts.niboshiSecondG && opts.niboshiSecondG > 0 ? [
+          { id: 'cool', key: 'nbCool' as const, witch: 'niboshi' as const, important: true },
+          { id: 'second-rest', key: 'nbSecondRest' as const, witch: 'niboshi' as const, important: true },
+          { id: 'second-heat', key: 'nbSecondHeat' as const, witch: 'niboshi' as const, important: true, timerMin: 10, params: { min: 10, tempC: 95 } },
+        ] : []),
         { id: 'strain', key: 'nbStrain', witch: 'niboshi', important: true },
       ];
       break;
+    }
   }
   steps[steps.length - 1].final = true;
   return steps;

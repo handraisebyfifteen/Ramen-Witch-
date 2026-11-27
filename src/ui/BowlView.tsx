@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TareType } from '../data/constants';
-import { OilKind, OilMethod, OIL_CHOICES } from '../data/oils';
+import { OilFinish, OilKind, OilMethod, OIL_CHOICES } from '../data/oils';
 import { oilGuide, parseOilWaves } from '../engine/oil';
 import { NumberField } from './NumberField';
 import { ALL_SALT_LEVELS, ALL_STRENGTHS, salinityDisplayState, SaltLevel, Strength } from '../data/strength';
@@ -199,7 +199,7 @@ function OilStep({ t, state, locked, oilMl, guide, set }: {
   const kind = page?.kind ?? b.oilKind;
   const canTakeToday = state.plan.parts.some((p) => p.soup === 'chicken_chintan' || p.soup === 'chicken_paitan' || p.soup === 'pork');
   const method = page?.method ?? (b.oilMethod === 'from-broth' && !canTakeToday ? 'render' : b.oilMethod);
-  const methods: OilMethod[] = canTakeToday ? ['from-broth', 'render', 'render-75', 'infuse'] : ['render', 'render-75', 'infuse'];
+  const methods: OilMethod[] = canTakeToday ? ['from-broth', 'render', 'render-75', 'same-day-skim', 'water-clear', 'slow-infusion', 'infuse'] : ['render', 'render-75', 'water-clear', 'slow-infusion', 'infuse'];
   return (
     <div className="card oil-step">
       <h3>{t.oil}</h3>
@@ -221,6 +221,7 @@ function OilStep({ t, state, locked, oilMl, guide, set }: {
         <label>{t.oilMethod}<select disabled={locked} value={method} onChange={(e) => set({ oilMethod: e.target.value as OilMethod })}>
           {methods.map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
       </>}
+      <label>{t.oilFinish}<select disabled={locked || !!page} value={page?.finish ?? b.oilFinish} onChange={(e) => set({ oilFinish: e.target.value as OilFinish })}>{(['mixed', 'floated'] as const).map((x) => <option key={x} value={x}>{t.oilFinishes[x]}</option>)}</select></label>
       <label>{t.oilAmount} ({t.waves})
         <NumberField disabled={locked || !!page} value={String(oilMl / 5)} parse={parseOilWaves} onCommit={(ml) => set({ oilMl: ml })} invalidHint={t.amountInvalid} />
       </label>

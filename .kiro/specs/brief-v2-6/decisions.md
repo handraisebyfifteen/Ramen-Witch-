@@ -139,3 +139,10 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Lower bound: 0.1%. Upper bound: 0.1% × g/L ÷ 40 above 40 g/L, never above 0.2%. Below 40 g/L the upper bound equals the lower bound.
   - 40 g/L: 0.1%-0.1%. 60 g/L: 0.1%-0.15%. 80 g/L or more: 0.1%-0.2%.
 - This replaces the v3.0 review model (upper bound from 0.2%, growing without limit). Brief 7.2 lists katsuobushi as 0.1%-0.2%; at the standard 40 g/L this decision gives 0.1%-0.1%.
+
+
+## Brief v3.3 implementation decisions (owner, 2026-11-27)
+- Core drawn scale maps salt share linearly: 0% salt share = 45% of the base core size; 100% = 85%; clamp between them. The strength outer frame never changes.
+- Shio tare ingredient rows can mark the liquid that carries dissolved salt and enter its ml. Sweet ratio uses total sweet amount divided by total marked carrier-liquid ml. This is a guide only.
+- MSG and dashi packs are supported. A neutral Use / Do not use setting controls whether the side-panel catalog offers them; existing/manual pages remain valid. The app makes no judgment.
+- Broad terminology rename, salt-label conversions and photo OCR remain on hold.

@@ -14,8 +14,8 @@ function filled(): AppState {
     id: 'e1', date: '2026-11-18', soup: 'niboshi', richness: 'standard', potName: 'big', plannedL: 3, actualL: 2.8, waterL: 3.5,
     brix: null, waterType: 'soft', hardness: 40, tasteLevel: 4, toppedUp: true, strength: 'regular', expectedLow: null, expectedHigh: null, body: 'thin', usedPerL: 55,
   }];
-  s.book.tools = { spoons: [{ id: 'p1', name: 'a', ml: 5 }], staffMl: 90, pots: [{ id: 'o1', name: 'p', type: 'pressure', diameter: 22, depth: 20 }] };
-  s.book.chashu = [{ id: 'c1', name: 'c', method: 'lowtemp', shape: 'roll', thicknessCm: 3, targetC: 75, bathC: 76, totalMin: 51, note: '' }];
+  s.book.tools = { spoons: [{ id: 'p1', name: 'a', ml: 5 }], staffMl: 90, circulatingBath: false, pots: [{ id: 'o1', name: 'p', type: 'pressure', diameter: 22, depth: 20 }] };
+  s.book.chashu = [{ id: 'c1', name: 'c', meat: 'pork', beefStyle: undefined, beefRoastConfirmed: false, method: 'lowtemp', shape: 'roll', thicknessCm: 3, targetC: 75, bathC: 76, totalMin: 51, holdSec: null, note: '' }];
   s.book.overrides = { 'bone:pork:rich': 1.1, 'dashi:kombu:solo': 18 };
   s.plan.parts = [{ soup: 'kombu', share: 1 }, { soup: 'katsuobushi', share: 2 }];
   s.settings.lang = 'ja';
@@ -214,5 +214,40 @@ describe('v3 session range validation', () => {
     expect(edit((s) => { s.expectedLow = 1.6; s.expectedHigh = 1.5; }).ok).toBe(false);
     expect(edit((s) => { s.expectedLow = 1.2; s.expectedHigh = null; }).ok).toBe(false);
     expect(edit((s) => { s.expectedLow = null; s.expectedHigh = 1.5; }).ok).toBe(false);
+  });
+});
+
+describe('v3.3 meat chashu backup safety', () => {
+  const page = (patch: Record<string, unknown>) => {
+    const s = defaultState();
+    s.book.chashu = [{ id: 'm', name: 'm', meat: 'beef', beefStyle: 'roast', beefRoastConfirmed: true, method: 'lowtemp', shape: 'block', thicknessCm: 3, targetC: 54.4, bathC: 55.4, totalMin: 202, holdSec: 112 * 60, note: '', ...patch } as never];
+    return parseBackup(createBackup(s));
+  };
+  it('accepts the US roast minimum but rejects it for full beef/chicken/pork', () => {
+    expect(page({}).ok).toBe(true);
+    expect(page({ beefStyle: 'full' }).ok).toBe(false);
+    expect(page({ meat: 'chicken', beefStyle: undefined }).ok).toBe(false);
+    expect(page({ meat: 'pork', beefStyle: undefined }).ok).toBe(false);
+    expect(page({ targetC: 54.3, bathC: 55.3 }).ok).toBe(false);
+  });
+});
+
+describe('v3.3 carrier liquid and MSG-setting backup', () => {
+  it('round-trips carrier ml and the neutral setting; old backups default to Use', () => {
+    const s = defaultState();
+    s.settings.useUmamiProducts = false;
+    s.book.tares = [{ id: 's', name: 'shio', type: 'shio', ingredients: [{ name: 'clam stock', grams: 300, saltPct: 0, roles: ['extract'], crest: 'succinate', color: '#75a7c8', carrierLiquidMl: 300 }], finalG: null }];
+    const r = parseBackup(createBackup(s));
+    expect(r.ok && r.data.settings.useUmamiProducts).toBe(false);
+    expect(r.ok && r.data.book.tares[0].ingredients[0].carrierLiquidMl).toBe(300);
+    const old = JSON.parse(createBackup(s)); delete old.data.settings.useUmamiProducts;
+    const migrated = parseBackup(JSON.stringify(old));
+    expect(migrated.ok && migrated.data.settings.useUmamiProducts).toBe(true);
+  });
+  it('rejects negative or nonnumeric carrier ml', () => {
+    for (const bad of [-1, '300']) {
+      const s = defaultState(); s.book.tares = [{ id: 's', name: 's', type: 'shio', ingredients: [{ name: 'water', grams: 300, saltPct: 0, carrierLiquidMl: bad as never }], finalG: null }];
+      expect(parseBackup(createBackup(s)).ok).toBe(false);
+    }
   });
 });

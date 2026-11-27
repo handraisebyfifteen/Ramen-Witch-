@@ -10,6 +10,7 @@ import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parse
 import { NumberField } from './NumberField';
 import { Witch6 } from '../engine/timeline';
 import { GroupImage, WitchImage } from './art';
+import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { Strings } from '../i18n/strings';
 import { update } from '../store/store';
 import { AppState, PlanState } from '../store/types';
@@ -139,8 +140,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         {noTareRoom && <div className="plain-note">
           <p>{t.noTarePlan}</p>
           <p className="small">{t.addInosinate}</p>
-          {!hasKombu && <p className="small">{t.addGlutamate}</p>}
-          <p className="small">{t.blendTip}</p>
+          {!hasKombu && <p className="small">{settings.useUmamiProducts ? t.addGlutamate : t.addGlutamateDried}</p>}
         </div>}
       </div>
 
@@ -158,7 +158,10 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             {TYPEABLE.includes(part.soup) && (
               <AmountInput t={t} units={units} soup={part.soup} grams={ing.kind === 'dashi' ? ing.g : ing.kg * 1000} typed={part.plan.typed}
                 onChange={(g) => setPlan({ amountsG: { ...(plan.amountsG ?? {}), [part.soup]: g } })}
-                onReset={() => { const next = { ...(plan.amountsG ?? {}) }; delete next[part.soup]; setPlan({ amountsG: next }); }} />
+                onReset={() => {
+                  const next = { ...(plan.amountsG ?? {}) }; delete next[part.soup];
+                  setPlan({ amountsG: next, ...(part.soup === 'niboshi' && plan.advanced ? { advanced: { ...plan.advanced, niboshiSecondG: 0 } } : {}), ...(part.soup === 'kombu' && plan.advanced ? { advanced: { ...plan.advanced, kombuReplacementAmountsG: [] } } : {}) });
+                }} />
             )}
             {TYPEABLE.includes(part.soup) && (
               <RichnessInfo t={t} units={units} soup={part.soup} perL={part.plan.perL} kg={ing.kind === 'dashi' ? null : ing.kg}
@@ -189,7 +192,8 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         );
       })}
       {plan.pot.type === 'pressure' && <p className="small">{t.pressureNote}</p>}
-      {plan.parts.length > 1 && <><p className="small">{t.blendTip}</p><p className="small">{t.comboWays}</p></>}
+      {plan.parts.length > 1 && <><p className="small">{t.noFixedRatio}</p><p className="small">{t.comboWays}</p></>}
+      <AdvancedBatchOptions t={t} state={state} />
       <p className="small">{t.tip}</p>
     </section>
   );

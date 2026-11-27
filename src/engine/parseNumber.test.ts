@@ -88,3 +88,14 @@ describe('braising liquid lines (review item 26)', () => {
     }));
   });
 });
+
+import { availableTareIngredients } from '../data/tareIngredients';
+describe('MSG and dashi-pack setting', () => {
+  it('offers both in Use mode and neither in Do-not-use mode, while dried alternatives remain', () => {
+    expect(availableTareIngredients(true).map((x) => x.key)).toEqual(expect.arrayContaining(['msg', 'dashi-pack']));
+    const avoid = availableTareIngredients(false).map((x) => x.key);
+    expect(avoid).not.toContain('msg');
+    expect(avoid).not.toContain('dashi-pack');
+    expect(avoid).toEqual(expect.arrayContaining(['kombu', 'dried-mushroom', 'katsuobushi', 'niboshi']));
+  });
+});

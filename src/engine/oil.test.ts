@@ -35,7 +35,7 @@ describe('oil (brief v3.0 section 7.6)', () => {
   });
   it('oil pages round-trip in backup; old backups without oils load with an empty list', () => {
     const s = defaultState();
-    s.book.oils = [{ id: 'o1', name: 'oil', kind: 'animal', method: 'render-75', amountMl: 15 }];
+    s.book.oils = [{ id: 'o1', name: 'oil', kind: 'animal', method: 'render-75', amountMl: 15, finish: 'floated' }];
     const r = parseBackup(createBackup(s));
     expect(r.ok && r.data.book.oils).toEqual(s.book.oils);
     const old = JSON.parse(createBackup(s));

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { BONE_KG_PER_L, DASHI_G_PER_L, PotType, POT_MAX_FILL, SHELLFISH_KG_PER_L, TareType } from '../data/constants';
 import { exportChashu, exportOil, exportSession, exportSoup, exportTare, exportTools, pageWaveRise, tarePageSalinity } from '../engine/exportText';
-import { OilKind, OilMethod } from '../data/oils';
+import { OilFinish, OilKind, OilMethod } from '../data/oils';
 import { parseOilWaves, validOilMl } from '../engine/oil';
 import { SOUP_KEYS, SoupKey } from '../engine/plan';
 import { Strings } from '../i18n/strings';
 import { selectTareForBowl } from '../store/bowl';
 import { uid, update } from '../store/store';
 import { AppState, Book, SoupPage, TarePage } from '../store/types';
-import { ALL_CRESTS, ALL_INGREDIENT_ROLES, Crest, enrichTareIngredient, IngredientRole, resolveIngredientMetadata, TareIngredient } from '../data/tareIngredients';
+import { ALL_CRESTS, ALL_INGREDIENT_ROLES, availableTareIngredients, Crest, enrichTareIngredient, IngredientRole, resolveIngredientMetadata, TareIngredient, TareIngredientKey } from '../data/tareIngredients';
 import { effectiveTareType } from '../engine/circle';
 import { MagicCircle, safeCircleColor } from './MagicCircle';
 import { ExportButtons } from './shared';
@@ -65,11 +65,11 @@ export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: A
 }
 
 function OilSection({ t, book }: { t: Strings; book: Book }) {
-  const [draft, setDraft] = useState<{ name: string; kind: OilKind; method: OilMethod; amountMl: number }>({ name: '', kind: 'animal', method: 'render', amountMl: 5 });
+  const [draft, setDraft] = useState<{ name: string; kind: OilKind; method: OilMethod; amountMl: number; finish: OilFinish }>({ name: '', kind: 'animal', method: 'render', amountMl: 5, finish: 'floated' });
   const add = () => {
     if (!validOilMl(draft.amountMl)) return;
     edit((b) => ({ ...b, oils: [{ id: uid(), ...draft, name: draft.name || t.oil }, ...b.oils] }));
-    setDraft({ name: '', kind: 'animal', method: 'render', amountMl: 5 });
+    setDraft({ name: '', kind: 'animal', method: 'render', amountMl: 5, finish: 'floated' });
   };
   return (
     <details className="card">
@@ -85,7 +85,8 @@ function OilSection({ t, book }: { t: Strings; book: Book }) {
       <label>{t.oilKind}<select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as OilKind })}>
         {(['animal', 'aroma'] as const).map((x) => <option key={x} value={x}>{t.oilKinds[x]}</option>)}</select></label>
       <label>{t.oilMethod}<select value={draft.method} onChange={(e) => setDraft({ ...draft, method: e.target.value as OilMethod })}>
-        {(['from-broth', 'render', 'render-75', 'infuse'] as const).map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
+        {(['from-broth', 'render', 'render-75', 'same-day-skim', 'water-clear', 'slow-infusion', 'infuse'] as const).map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
+      <label>{t.oilFinish}<select value={draft.finish} onChange={(e) => setDraft({ ...draft, finish: e.target.value as OilFinish })}>{(['mixed', 'floated'] as const).map((x) => <option key={x} value={x}>{t.oilFinishes[x]}</option>)}</select></label>
       <label>{t.oilAmount} ({t.waves})<NumberField value={String(draft.amountMl / 5)} parse={parseOilWaves} onCommit={(amountMl) => setDraft({ ...draft, amountMl })} invalidHint={t.amountInvalid} /></label>
       <button onClick={add}>{t.save}</button>
     </details>
@@ -99,6 +100,8 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
   const { book, settings, plan, bowl } = state;
   const pairedSoups = plan.parts.map((part) => part.soup);
   const [draft, setDraft] = useState<TarePage>(emptyTarePage);
+  const available = availableTareIngredients(settings.useUmamiProducts);
+  const [catalogKey, setCatalogKey] = useState<TareIngredientKey>('table-salt');
   const setRow = (i: number, patch: Partial<TareIngredient>) => {
     const ingredients = draft.ingredients.map((row, j) => (j === i ? { ...row, ...patch } : row));
     setDraft({ ...draft, type: effectiveTareType(draft.type, ingredients), ingredients });
@@ -147,7 +150,18 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
               {(['shoyu', 'shio', 'miso'] as const).map((key) => <option key={key} value={key}>{t[key]}</option>)}
             </select>
           </label>
-          {draft.ingredients.map((row, index) => <TareIngredientEditor key={index} ingredient={row} t={t} onChange={(patch) => setRow(index, patch)} />)}
+          <label>{t.ingredientCatalog}<select value={catalogKey} onChange={(e) => setCatalogKey(e.target.value as TareIngredientKey)}>
+            {available.map((item) => <option key={item.key} value={item.key}>{t.ingredientNames[item.key]}</option>)}
+          </select></label>
+          <button type="button" onClick={() => {
+            const item = available.find((candidate) => candidate.key === catalogKey) ?? available[0];
+            if (!item) return;
+            const ingredient: TareIngredient = { name: item.aliases[0], grams: 0, saltPct: 0, roles: [...item.roles], crest: item.crest, color: item.color };
+            const ingredients = [...draft.ingredients.filter((row) => row.name.trim() !== ''), ingredient];
+            setDraft({ ...draft, type: effectiveTareType(draft.type, ingredients), ingredients });
+          }}>{t.addFromCatalog}</button>
+          {!settings.useUmamiProducts && <p className="small">{t.noUmamiProductsNote}</p>}
+          {draft.ingredients.map((row, index) => <TareIngredientEditor key={index} ingredient={row} tareType={effectiveTareType(draft.type, draft.ingredients)} t={t} onChange={(patch) => setRow(index, patch)} />)}
           <button onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, emptyTareIngredient()] })}>{t.addRow}</button>
           <label>{t.finalWeight}<input type="number" min={0} value={draft.finalG ?? ''} onChange={(e) => setDraft({ ...draft, finalG: e.target.value === '' ? null : +e.target.value })} /></label>
           <button onClick={add}>{t.save}</button>
@@ -157,7 +171,7 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
   );
 }
 
-function TareIngredientEditor({ ingredient, t, onChange }: { ingredient: TareIngredient; t: Strings; onChange: (patch: Partial<TareIngredient>) => void }) {
+function TareIngredientEditor({ ingredient, tareType, t, onChange }: { ingredient: TareIngredient; tareType: TareType; t: Strings; onChange: (patch: Partial<TareIngredient>) => void }) {
   const meta = resolveIngredientMetadata(ingredient);
   const roles = ingredient.roles ?? meta.roles;
   const toggleRole = (role: IngredientRole) => {
@@ -179,6 +193,10 @@ function TareIngredientEditor({ ingredient, t, onChange }: { ingredient: TareIng
       {ALL_CRESTS.map((crest) => <option key={crest} value={crest}>{t.crestNames[crest]}</option>)}
     </select></label>}
     <label>{t.ingredientColor}<input type="color" value={safeCircleColor(ingredient.color ?? meta.color)} onChange={(e) => onChange({ color: safeCircleColor(e.target.value) })} /></label>
+    {tareType === 'shio' && <>
+      <label className="check"><input type="checkbox" checked={ingredient.carrierLiquidMl !== undefined} onChange={(e) => onChange({ carrierLiquidMl: e.target.checked ? 0 : undefined })} /> {t.shioCarrier}</label>
+      {ingredient.carrierLiquidMl !== undefined && <label>{t.carrierLiquidMl}<input type="number" min={0} step="any" value={ingredient.carrierLiquidMl} onChange={(e) => onChange({ carrierLiquidMl: Math.max(0, +e.target.value) })} /></label>}
+    </>}
     <button type="button" onClick={() => onChange({ roles: undefined, crest: undefined, color: undefined })}>{t.inferFromName}</button>
   </fieldset>;
 }
@@ -230,6 +248,7 @@ function ToolsSection({ t, book }: { t: Strings; book: Book }) {
         <button onClick={() => { if (spoon.ml > 0) edit((b) => ({ ...b, tools: { ...b.tools, spoons: [...b.tools.spoons, { id: uid(), ...spoon }] } })); }}>{t.addSpoon}</button>
       </div>
       <label>{t.staff}<input type="number" min={0} value={tools.staffMl ?? ''} onChange={(e) => edit((b) => ({ ...b, tools: { ...b.tools, staffMl: e.target.value === '' ? null : +e.target.value } }))} /></label>
+      <label className="check"><input type="checkbox" checked={!!tools.circulatingBath} onChange={(e) => edit((b) => ({ ...b, tools: { ...b.tools, circulatingBath: e.target.checked } }))} /> {t.circulatingBathTool}</label>
       <h4>{t.pots}</h4>
       {tools.pots.map((p) => (
         <div key={p.id} className="row">{p.name}: {t[p.type]} {p.diameter} x {p.depth} cm

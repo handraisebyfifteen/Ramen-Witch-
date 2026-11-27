@@ -1,6 +1,7 @@
 import { Richness, PotType, TareType } from '../data/constants';
 import { SaltLevel, Strength } from '../data/strength';
-import { OilKind, OilMethod } from '../data/oils';
+import { OilFinish, OilKind, OilMethod } from '../data/oils';
+import { BeefStyle, Meat } from '../data/meatRegions';
 import { TareIngredient } from '../data/tareIngredients';
 import { RegionId } from '../data/regions';
 import { Lang } from '../i18n/strings';
@@ -16,6 +17,22 @@ export interface Settings {
   theme: 'costume' | 'plain';
   /** Brief v3.0 section 13: Regular (default), Firm or Strong. */
   strength: Strength;
+  /** Neutral choice from brief v3.3 section 13. */
+  useUmamiProducts: boolean;
+}
+
+export interface AdvancedBatchState {
+  chintanPrewarm: boolean;
+  skimScum: 'skim' | 'leave';
+  porkParts: ('leg' | 'head' | 'chicken-feet' | 'back-bones' | 'niboshi')[];
+  porkFinishAtMin: number;
+  legHeadHours: number;
+  handBlenderFinish: boolean;
+  katsuMethod: 'owner' | 'simmer40';
+  niboshiSoak: '30-minutes' | 'overnight-in-fridge';
+  niboshiStrength: 'light' | 'strong';
+  niboshiSecondG: number;
+  kombuReplacementAmountsG: number[];
 }
 
 export interface PlanState {
@@ -31,6 +48,7 @@ export interface PlanState {
    * Not capped (only finite and > 0 is used).
    */
   amountsG: Partial<Record<SoupKey, number>>;
+  advanced?: AdvancedBatchState;
 }
 
 export interface CookState {
@@ -87,6 +105,7 @@ export interface Session {
 export interface Tools {
   spoons: { id: string; name: string; ml: number }[];
   staffMl: number | null;
+  circulatingBath?: boolean;
   pots: { id: string; name: string; type: PotType; diameter: number; depth: number }[];
 }
 
@@ -97,10 +116,15 @@ export interface OilPage {
   method: OilMethod;
   /** Stored in ml (brief 11 rule 9). */
   amountMl: number;
+  finish?: OilFinish;
 }
 
 export interface ChashuPage {
   id: string;
+  /** Older pages omit meat and migrate to pork. */
+  meat?: Meat;
+  beefStyle?: BeefStyle;
+  beefRoastConfirmed?: boolean;
   name: string;
   method: 'nibuta' | 'lowtemp' | 'yakibuta';
   shape: 'block' | 'roll';
@@ -108,6 +132,7 @@ export interface ChashuPage {
   targetC: number | null;
   bathC: number | null;
   totalMin: number | null;
+  holdSec?: number | null;
   note: string;
 }
 
@@ -153,6 +178,7 @@ export interface BowlState {
   oilMethod: OilMethod;
   oilName: string;
   oilMl: number;
+  oilFinish: OilFinish;
 }
 
 export interface AppState {

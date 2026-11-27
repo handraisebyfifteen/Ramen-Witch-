@@ -6,7 +6,7 @@ Quotes are from the brief (section in brackets). "Not in brief, owner review" ma
 1. [5] "A combo is a 'combined spell' of two or more witches." "Combo naming: Solo Brew (1 witch), Double Brew (2), Coven Brew (3 or more)."
 2. [5] "Kombu (glutamate) + any other witch... umami synergy. Strong combo." "Any combo without Kombu... layered aroma and body. Lighter combo."
 3. [5] "A combo can be made in two places: blending finished soups, or diluting the tare with a second extraction. Both count." The plan page says so.
-4. [5] "Example ratio shown as a tip, not a rule: animal soup (chilled, fat removed) to seafood soup at 3 : 1 by volume, reheated before serving."
+4. Superseded by brief v3.3 section 5: there is no fixed ratio. Any blend is accepted; salinity is volume-weighted.
 5. [7.2] Combo salinity is the volume-weighted average (R2.6 of calc-engine). The default split of the finished volume is equal parts (not in brief, owner review); the user can change shares.
 6. [7.4] Kombu per liter: "10 g in a combo, 20 g solo"; warning "above 20 g/L in a combo and above 30 g/L solo".
 

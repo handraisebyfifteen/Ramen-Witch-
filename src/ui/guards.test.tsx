@@ -96,7 +96,7 @@ describe('no health or nutrition claims (fixed rule 6)', () => {
         texts.push(STRINGS[lang].steps[k].text({ n: 1, of: 2, tempC: 85, min: 5 }), STRINGS[lang].steps[k].line);
       }
       expect(texts.length).toBeGreaterThan(200);
-      expect(texts.filter((x) => banned.test(x))).toEqual([]);
+      expect(texts.filter((x) => banned.test(x) && !/remove kidneys and liver|腎臓と肝臓を取り/i.test(x))).toEqual([]);
     });
   }
 });
@@ -111,5 +111,20 @@ describe('owner review marks (brief v3.0 section 15)', () => {
   ];
   for (const [name, file, src] of marks) {
     it(`${name} is tagged in ${file}`, () => expect(src).toContain(`OWNER REVIEW (brief v3.0 section 15: ${name})`));
+  }
+});
+
+describe('v3.3 absolute cooling rule', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    it(`${lang}: every overnight instruction names the refrigerator, and room temperature is only the small thick-katsu exception`, () => {
+      const texts: string[] = [];
+      collect(STRINGS[lang], texts);
+      for (const k of Object.keys(STRINGS[lang].steps) as (keyof typeof STRINGS.en.steps)[]) texts.push(STRINGS[lang].steps[k].text({ n: 1, of: 2, tempC: 85, min: 5 }));
+      const overnight = texts.filter((x) => /overnight|一晩/i.test(x));
+      for (const x of overnight) expect(x).toMatch(/refrigerator|refrigerate|fridge|冷蔵庫|室温で一晩は置きません/i);
+      const room = texts.filter((x) => /room temperature|室温/i.test(x));
+      expect(new Set(room)).toEqual(new Set([STRINGS[lang].coolingRoomKatsu, STRINGS[lang].steps.kfCoolSmall.text({})]));
+      expect(texts.filter((x) => /room[- ]temperature (rest|matur)|室温で(休ませ|熟成)/i.test(x))).toEqual([]);
+    });
   }
 });

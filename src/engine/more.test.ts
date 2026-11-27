@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
+import { firstCast } from './cast';
+import { STRINGS } from '../i18n/strings';
 import { comboName, comboSynergy, planCombo } from './combo';
 import { buildTimeline, extractionProgress, totalTimerMin, visibleSteps } from './timeline';
 import { SOUP_KEYS } from './plan';
@@ -49,7 +51,7 @@ describe('timeline', () => {
     expect(total('pork')).toBe(15 + 480);
     expect(total('kombu')).toBe(60);
     expect(total('katsuobushi')).toBe(2);
-    expect(totalTimerMin(buildTimeline('katsuobushi', { thickCutKatsuobushi: true }))).toBe(12);
+    expect(totalTimerMin(buildTimeline('katsuobushi', { thickCutKatsuobushi: true }))).toBe(5);
   });
   it('bone soups stop topping up at the half', () => {
     for (const soup of ['chicken_paitan', 'pork'] as const) {
@@ -197,5 +199,71 @@ describe('rolled chashu uses the highest-temperature line (owner decision 2026-1
   });
   it('single-line regions are unchanged for rolls', () => {
     for (const id of ['US', 'CA', 'DE', 'KR', 'OTHER'] as const) expect(regionLines(id, 'roll')).toEqual(REGIONS[id].lines);
+  });
+});
+
+describe('v3.3 free broth blend ratios', () => {
+  it('a larger shellfish share raises weighted broth salt and never increases planned tare', () => {
+    const calc = (shellShare: number) => {
+      const combo = planCombo([{ soup: 'shellfish', share: shellShare }, { soup: 'chicken_chintan', share: 10 - shellShare }], 'standard', 3.5);
+      const cast = firstCast({ bowlG: 350, tarePct: 16, soupLowPct: combo.soupSalinity.low, soupHighPct: combo.soupSalinity.high, tare: 'shoyu', strength: 'regular' });
+      if (!cast.ok) throw new Error(cast.reason);
+      return { high: combo.soupSalinity.high, ml: cast.ml };
+    };
+    let prior = calc(0.1);
+    for (let share = 0.2; share <= 9.5; share += 0.1) {
+      const next = calc(share);
+      expect(next.high).toBeGreaterThanOrEqual(prior.high);
+      expect(next.ml).toBeLessThanOrEqual(prior.ml);
+      prior = next;
+    }
+  });
+});
+
+describe('v3.3 cooking timeline options', () => {
+  it('thick-cut katsuobushi uses 5 min low heat then volume-specific cooling', () => {
+    const small = buildTimeline('katsuobushi', { thickCutKatsuobushi: true, finishedL: 3 });
+    const large = buildTimeline('katsuobushi', { thickCutKatsuobushi: true, finishedL: 3.1 });
+    const unknown = buildTimeline('katsuobushi', { thickCutKatsuobushi: true });
+    expect(small.map((x) => x.key)).toEqual(['kfHeat', 'kfThickLow', 'kfCoolSmall', 'kfStrain']);
+    expect(large.map((x) => x.key)).toEqual(['kfHeat', 'kfThickLow', 'kfCoolLarge', 'kfStrain']);
+    expect(unknown.map((x) => x.key)).toEqual(['kfHeat', 'kfThickLow', 'kfCoolLarge', 'kfStrain']);
+    expect(totalTimerMin(small)).toBe(5);
+    const alternative = buildTimeline('katsuobushi', { thickCutKatsuobushi: true, thickCutMethod: 'simmer40', finishedL: 10 });
+    expect(alternative.map((x) => x.key)).toEqual(['kfHeat', 'kfThickAlt', 'kfStrain']);
+    expect(totalTimerMin(alternative)).toBe(40);
+  });
+  it('adds optional chicken prewarm and two-stage refrigerated niboshi', () => {
+    const chicken = buildTimeline('chicken_chintan', { chintanPrewarm: true });
+    expect(chicken[0].key).toBe('bonesSetup');
+    expect(chicken[1]).toMatchObject({ key: 'chintanPrewarm', timerMin: 60 });
+    const niboshi = buildTimeline('niboshi', { niboshiSoak: 'overnight-in-fridge', niboshiStrength: 'strong', niboshiSecondG: 100 });
+    expect(niboshi.map((x) => x.key)).toEqual(['nbPrep', 'nbSoakFridge', 'nbSimmer', 'nbCool', 'nbSecondRest', 'nbSecondHeat', 'nbStrain']);
+    expect(niboshi.find((x) => x.key === 'nbSimmer')?.timerMin).toBe(20);
+    expect(niboshi.find((x) => x.key === 'nbSecondHeat')?.timerMin).toBe(10);
+  });
+  it('uses the longest selected pork-part duration', () => {
+    const steps = buildTimeline('pork', { porkTotalMin: 12 * 60 });
+    expect(steps.filter((x) => x.key === 'boilTopup' || x.key === 'boilReduce')).toHaveLength(12);
+  });
+});
+
+describe('v3.3 fractional pork cook timeline', () => {
+  it('keeps every minute of an 11 h and a 13.5 h schedule', () => {
+    for (const total of [11 * 60, 13.5 * 60]) {
+      const steps = buildTimeline('pork', { porkTotalMin: total });
+      const boil = steps.filter((x) => x.key === 'boilTopup' || x.key === 'boilReduce').reduce((sum, x) => sum + (x.timerMin ?? 0), 0);
+      expect(boil).toBe(total);
+    }
+  });
+});
+
+
+describe('v3.3 kombu replacement cooking timeline', () => {
+  it('times every replacement and ends with quick cooling and refrigeration', () => {
+    const steps = buildTimeline('kombu', { kombuReplacementAmountsG: [10, 15] });
+    expect(steps.map((x) => x.key)).toEqual(['kbSoak', 'kbRemove', 'kbReplace', 'kbReplace', 'kbStrainCool']);
+    expect(steps.filter((x) => x.key === 'kbReplace').map((x) => [x.timerMin, x.params?.grams])).toEqual([[90, 10], [90, 15]]);
+    expect(STRINGS.en.steps.kbStrainCool.text({})).toMatch(/quick-cool.*refrigerate/i);
   });
 });

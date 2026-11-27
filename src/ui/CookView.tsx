@@ -9,6 +9,8 @@ import { update, uid } from '../store/store';
 import { AppState, BodyNote, Session } from '../store/types';
 import { LEADER, Say, WitchImage } from './art';
 import { Cauldron, fmtClock, useNow } from './shared';
+import { AdvancedBatchOptions } from './AdvancedBatchOptions';
+import { porkReverseSchedule } from '../engine/advancedBatch';
 
 export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const { plan, cook, settings, book } = state;
@@ -19,7 +21,15 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
 
   const costume = settings.theme === 'costume';
   const soup = cook.soup;
-  const steps = soup ? buildTimeline(soup, { thickCutKatsuobushi: plan.thickCut }) : [];
+  const part = soup ? combo.parts.find((p) => p.soup === soup) : undefined;
+  const advanced = plan.advanced;
+  const porkSchedule = advanced ? porkReverseSchedule({ parts: advanced.porkParts, finishAtMin: advanced.porkFinishAtMin, legHeadHours: advanced.legHeadHours, handBlenderFinish: advanced.handBlenderFinish }) : null;
+  const steps = soup ? buildTimeline(soup, {
+    thickCutKatsuobushi: plan.thickCut, thickCutMethod: advanced?.katsuMethod, finishedL: part?.finishedL,
+    chintanPrewarm: advanced?.chintanPrewarm,
+    porkTotalMin: porkSchedule?.calculated ? porkSchedule.totalDurationMin : undefined,
+    niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG,
+  }) : [];
   const step = steps[cook.index];
   const elapsedSec = cook.timerStartedAt === null ? 0 : (now - cook.timerStartedAt) / 1000;
   const timerSec = (step?.timerMin ?? 0) * 60;
@@ -48,7 +58,6 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     );
   }
 
-  const part = combo.parts.find((p) => p.soup === soup);
   const partPlan = part?.plan ?? planBatchL(soup, plan.richness, finishedL, { overrides: book.overrides });
   const plannedL = part?.finishedL ?? finishedL;
   const shown = visibleSteps(steps, settings.assist);
@@ -56,11 +65,13 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   return (
     <section>
       <h3>{t.soups[soup]}</h3>
+      {t.prepFacts[soup] && settings.assist !== 'minimal' && <p className="card small">{t.prepFacts[soup]}</p>}
       <div className="card"><h3>{t.oil}</h3>
         {(soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') && <p>{t.todayOil}</p>}
         <p className="small">{t.otherOilMethods}</p>
       </div>
       {plan.pot.type === 'pressure' && <p className="card" role="note">{t.pressureNote}</p>}
+      <AdvancedBatchOptions t={t} state={state} editable={false} />
       <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
       <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
 
