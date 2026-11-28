@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ramen-witch:schema:label-analysis.v1",
+  "title": "Ramen Witch label analysis, version 1",
+  "description": "Suggestions read from one food-label photo. Every value is a suggestion for the user to confirm; nothing here is applied automatically.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "detectedLanguages", "label", "ingredients", "warnings", "requiresManualReview"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "label-analysis.v1"
+    },
+    "detectedLanguages": {
+      "description": "BCP-47 language tags of the label text, for example ja, en, zh-Hant.",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "maxLength": 35,
+        "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+      }
+    },
+    "label": {
+      "description": "Salt figures transcribed from the nutrition table. Null when the label does not show the value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["basis", "servingG", "sodiumMg", "saltEquivalentG"],
+      "properties": {
+        "basis": {
+          "description": "What the figures refer to: 100 g, one serving, or unknown (for example per 100 ml).",
+          "type": "string",
+          "enum": ["per100g", "perServing", "unknown"]
+        },
+        "servingG": {
+          "description": "Serving size in grams when basis is perServing and the label states grams.",
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "maximum": 5000
+        },
+        "sodiumMg": {
+          "description": "Sodium in mg as printed, for the stated basis.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "saltEquivalentG": {
+          "description": "Salt equivalent in g as printed, for the stated basis.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "ingredients": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceText", "canonicalId", "genericName", "roles", "crest", "confidence", "evidence"],
+        "properties": {
+          "sourceText": {
+            "description": "The ingredient as printed on the label.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "canonicalId": {
+            "description": "ID of a generic ingredient in the shared catalog, or null when none fits.",
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "genericName": {
+            "description": "Generic food name only. Never a brand, product, manufacturer or shop name.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "roles": {
+            "description": "Taste roles in the tare. Taste and cooking function only.",
+            "type": "array",
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["salt", "sweet", "extract", "acid", "umami"]
+            }
+          },
+          "crest": {
+            "description": "Magic-circle crest suggestion. Same values as the app's Crest type; null when no crest applies.",
+            "type": ["string", "null"],
+            "enum": ["glutamate", "inosinate", "guanylate", "succinate", "acid", "unknown", null]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "description": "Short snippet of label text that supports this entry.",
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "requiresManualReview": {
+      "type": "boolean",
+      "const": true
+    }
+  }
+}
