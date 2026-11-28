@@ -25,7 +25,7 @@ function serviceWorkerBuildId(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), serviceWorkerBuildId()],
-  // infra/ has its own node:test suite (run with `npm test` inside infra/);
-  // .claude/ holds other sessions' git worktrees, which must not run here.
-  test: { exclude: [...configDefaults.exclude, 'infra/**', '.claude/**'] },
+  // backend/ has its own dependencies and Vitest suite (`npm test` inside backend/).
+  // .claude/ holds other sessions' git worktrees, whose tests must not run here.
+  test: { exclude: [...configDefaults.exclude, 'backend/**', '.claude/**'] },
 });
