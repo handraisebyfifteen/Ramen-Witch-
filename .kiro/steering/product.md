@@ -1,6 +1,6 @@
 # Ramen Witch: product rules
 
-Browser-only ramen soup simulator and cooking guide. No server. Data lives in the browser. Works on phones. Japanese and English.
+Browser-first ramen soup simulator and cooking guide. Core cooking data lives in the browser and works without login. Optional AWS services provide owner-approved ingredient data, cloud sync, and explicit-consent Bedrock label reading. Works on phones. Japanese and English.
 
 The full brief is in `docs/brief/ramen-witch-brief.md` (English) and `docs/brief/ramen-witch-brief-ja.md` (Japanese), base version 3.0, with v3.3 delta in `.kiro/specs/brief-v3-3/requirements.md` (owner 2026-11-27). If this file and the brief disagree, the brief wins.
 
@@ -19,7 +19,8 @@ The full brief is in `docs/brief/ramen-witch-brief.md` (English) and `docs/brief
 12. The app makes no judgment about MSG or dashi packs, for or against [brief 11 rule 12].
 13. Salinity is the only judged value. Sweet, umami, acid, oil, body, and circle completeness are descriptive, never pass-or-fail [brief 11 rule 13].
 14. The pentagram is always upright. Never use an inverted pentagram, a lone hexagram, a triskele (three arms spiralling from one center), or interlocked triangles [brief 11 rule 14 and 6.4].
-15. A salt value read from a label photo is never used until the user confirms it. Label photos are never stored or sent anywhere [brief 11 rule 15].
+15. A value read from a label photo is never used until the user confirms it. A photo is sent only when the user explicitly chooses Bedrock analysis; it is never persisted or logged, and is discarded after inference [owner decision 2026-11-27, superseding brief 11 rule 15].
+16. AWS shared ingredient data is generic only: no brand, product or shop names. User cloud sync is optional; local-only use remains available [owner decision 2026-11-27].
 
 ## Conventions
 - Green is used only for the 2.0% salinity warning. No green below 0.8%.

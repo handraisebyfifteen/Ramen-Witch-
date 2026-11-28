@@ -107,12 +107,9 @@ No open fix requests right now. Item 29 (the unused `brothSalty` zero-wave strin
 The owner lets Claude Code fix some items itself, split from yours by file. Each split is written here before work starts. Until then, every open item is yours.
 
 ### Not yet: do not start these
-The brief has sections that are decided as rules but not as design. Do not build them until the owner says so:
-- The terms broth, tare, soup in section 1. Do not rename existing code or strings yet.
-- 6.2, entering salt (added 2026-11-23). In the brief, salt is entered when an ingredient is placed on the circle. Today, though, the tare page in the Recipe Book already takes a plain salt % for each ingredient (`BookView.tsx`), without the circle. Keep that entry as it is. Whether the label conversions come to that entry before the circle is the owner's call. This includes the label conversions, the salt choices, and label photo reading (the brief says it is not decided whether photo reading ships). Do not add a text-recognition library.
-
-Leave the topping characters on the Guests screen as placeholders until the owner sends that art.
-
+- Final costumed-guest art remains a placeholder until the owner supplies it.
+- Final witch dialogue is assigned to Claude Code; Kiro may integrate and validate it after delivery.
+- Do not implement an ouroboros. The owner removed it on 2026-11-27.
 ## Standing rules
 These come from this review and apply to all new work:
 - **Quote the brief.** In every new `requirements.md`, quote the brief with its section number for each formula, constant, and table. Mark values that aren't in the brief "not in brief, owner review".

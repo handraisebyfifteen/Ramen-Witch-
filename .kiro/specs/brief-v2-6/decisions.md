@@ -146,3 +146,16 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Shio tare ingredient rows can mark the liquid that carries dissolved salt and enter its ml. Sweet ratio uses total sweet amount divided by total marked carrier-liquid ml. This is a guide only.
 - MSG and dashi packs are supported. A neutral Use / Do not use setting controls whether the side-panel catalog offers them; existing/manual pages remain valid. The app makes no judgment.
 - Broad terminology rename, salt-label conversions and photo OCR remain on hold.
+
+## AWS Bedrock label reading and ingredient data (owner, 2026-11-27)
+- The original "no server" rule is superseded for optional label AI and AWS data. The app stays browser/local-first and remains usable without login.
+- When the user explicitly chooses AI label reading, the browser may send the label image to an AWS backend that invokes Amazon Bedrock. This is the only photo-send path.
+- Photos are not persisted, not written to DynamoDB/S3/local storage, and not included in invocation/application logs. Results are never applied before user confirmation.
+- Bedrock reads the whole multilingual label on a best-effort basis and returns structured candidates for salt values, ingredient names, circle roles and crests. Manual fallback always remains.
+- DynamoDB stores generic ingredient knowledge and optional authenticated user profiles/Recipe Book sync. Shared data has no brand, product or shop names.
+- Label format selection and conversion are approved: salt equivalent or sodium; per 100 g or per serving. The existing salt-% field gets a conversion flow. Variable-salt circle ingredients open it when placed.
+- Owner tare recipes are templates whose slots select saved ingredient profiles; adding ingredient data creates more choices.
+- Tare density defaults remain reproducibility fallbacks. A measured known volume and weight can calibrate a page-specific density.
+- Store-bought soup packet calculator is not part of the product; prior packet values remain reference only.
+- Circle growth, if built later, is visual only and counts completed saved sessions, never button clicks or calculation power.
+- Ouroboros is removed entirely and must not be proposed or implemented.
