@@ -1,0 +1,9 @@
+{
+  "name": "ramen-witch-infra-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate": "sam validate --lint --template-file template.yaml"
+  }
+}

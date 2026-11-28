@@ -1,0 +1,221 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Ramen Witch label analysis and optional sync infrastructure
+
+Parameters:
+  BedrockModelArn:
+    Type: String
+    Description: Exact ARN of a Bedrock model or inference profile that supports Converse structured outputs.
+    AllowedPattern: '^arn:aws[^:]*:bedrock:[a-z0-9-]+:[0-9]*:(foundation-model|inference-profile|application-inference-profile)/[A-Za-z0-9._:/-]+$'
+  CorsAllowedOrigins:
+    Type: CommaDelimitedList
+    Description: Exact HTTPS frontend origins. Do not use an asterisk.
+  StageName:
+    Type: String
+    Default: v1
+    AllowedPattern: '^[A-Za-z0-9_-]+$'
+  EnableCognitoSync:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+  MaxImageBytes:
+    Type: Number
+    Default: 4194304
+    MinValue: 1
+    MaxValue: 5242880
+  ThrottlingRateLimit:
+    Type: Number
+    Default: 2
+    MinValue: 1
+  ThrottlingBurstLimit:
+    Type: Number
+    Default: 5
+    MinValue: 1
+  FunctionReservedConcurrency:
+    Type: Number
+    Default: 5
+    MinValue: 1
+
+Conditions:
+  CreateCognitoSync: !Equals [!Ref EnableCognitoSync, 'true']
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 512
+    Timeout: 29
+    Tracing: Disabled
+    LoggingConfig:
+      LogFormat: JSON
+      ApplicationLogLevel: INFO
+      SystemLogLevel: WARN
+
+Resources:
+  LabelApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RetentionInDays: 30
+
+  LabelApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref StageName
+      FailOnWarnings: true
+      AccessLogSettings:
+        DestinationArn: !GetAtt LabelApiAccessLogs.Arn
+        Format: '{"requestId":"$context.requestId","status":"$context.status","responseLatency":"$context.responseLatency"}'
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+      CorsConfiguration:
+        AllowOrigins: !Ref CorsAllowedOrigins
+        AllowMethods: [POST, OPTIONS]
+        AllowHeaders: [Content-Type]
+        MaxAge: 600
+        AllowCredentials: false
+
+  LabelAnalyzeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: function/
+      Handler: index.handler
+      Description: Validates a consented label image and returns a review-only Bedrock extraction.
+      ReservedConcurrentExecutions: !Ref FunctionReservedConcurrency
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ARN: !Ref BedrockModelArn
+          CORS_ALLOWED_ORIGINS: !Join [',', !Ref CorsAllowedOrigins]
+          MAX_IMAGE_BYTES: !Ref MaxImageBytes
+          INGREDIENT_CATALOG_TABLE: !Ref IngredientCatalog
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: InvokeConfiguredBedrockModelOnly
+              Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Ref BedrockModelArn
+            - Sid: ReadApprovedGenericIngredientsOnly
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+              Resource: !GetAtt IngredientCatalog.Arn
+      Events:
+        AnalyzeLabel:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref LabelApi
+            Path: /v1/labels/analyze
+            Method: POST
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+
+  IngredientCatalog:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: canonicalId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: canonicalId
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: DataClass
+          Value: generic-owner-approved-ingredients
+
+  UserData:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: dataKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: dataKey
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      Tags:
+        - Key: DataClass
+          Value: authenticated-user-data
+
+  SyncUserPool:
+    Type: AWS::Cognito::UserPool
+    Condition: CreateCognitoSync
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-sync-users'
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+      UserAttributeUpdateSettings:
+        AttributesRequireVerificationBeforeUpdate: [email]
+
+  SyncUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: CreateCognitoSync
+    Properties:
+      ClientName: !Sub '${AWS::StackName}-browser'
+      UserPoolId: !Ref SyncUserPool
+      GenerateSecret: false
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+Outputs:
+  AnalyzeEndpoint:
+    Description: Public label-analysis endpoint. The request still requires consent=true.
+    Value: !Sub 'https://${LabelApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${StageName}/v1/labels/analyze'
+  IngredientCatalogTableName:
+    Value: !Ref IngredientCatalog
+  UserDataTableName:
+    Value: !Ref UserData
+  SyncUserPoolId:
+    Condition: CreateCognitoSync
+    Value: !Ref SyncUserPool
+  SyncUserPoolClientId:
+    Condition: CreateCognitoSync
+    Value: !Ref SyncUserPoolClient
