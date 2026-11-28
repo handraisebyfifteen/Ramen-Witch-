@@ -31,8 +31,13 @@ export interface LabelPhotoSlotApi {
    * The patch is checked again here; a value outside the allowed range or list makes the whole call do nothing.
    */
   apply: (patch: LabelPhotoPatch) => void;
-  /** The photo read failed or was declined: empty the manual form and keep it open. */
+  /** The photo read failed or was declined: empty the manual form, show it again and keep it open. */
   manualFallback: () => void;
+  /**
+   * True while the photo flow shows its own screens (consent, crop, sending, confirm): the manual fields, result and
+   * Apply/Cancel are hidden so the form has one Apply. False again on cancel, failure or after apply.
+   */
+  setPhotoActive: (active: boolean) => void;
 }
 
 /**
@@ -124,6 +129,7 @@ export function LabelCalculator({ t, onApply, onPhotoApply, onCancel, onReadPhot
   note?: string;
 }) {
   const [form, setForm] = useState<LabelFormState>(() => initialLabelForm(initial));
+  const [photoActive, setPhotoActive] = useState(false);
   const contextSlot = useContext(LabelPhotoSlot);
   const photoSlot = onReadPhoto ?? contextSlot;
   const view = labelFormView(form);
@@ -145,7 +151,8 @@ export function LabelCalculator({ t, onApply, onPhotoApply, onCancel, onReadPhot
       if (onPhotoApply) onPhotoApply(checked);
       else if (checked.saltPct !== undefined) onApply(checked.saltPct);
     },
-    manualFallback: () => setForm(initialLabelForm()),
+    manualFallback: () => { setForm(initialLabelForm()); setPhotoActive(false); },
+    setPhotoActive,
   };
   const serving = isServingFormat(form.format);
   return (
@@ -153,42 +160,44 @@ export function LabelCalculator({ t, onApply, onPhotoApply, onCancel, onReadPhot
       <h4>{t.labelCalcTitle}</h4>
       {note && <p className="small">{note}</p>}
       {photoSlot && <div className="label-photo-slot">{photoSlot(photoApi)}</div>}
-      <label>{t.labelFormat}
-        <select value={form.format} onChange={(e) => {
-          const format = e.target.value as LabelFormat;
-          setForm({ ...form, format, unit: defaultUnit(format) });
-        }}>
-          {LABEL_FORMATS.map((f) => <option key={f} value={f}>{t.labelFormats[f]}</option>)}
-        </select>
-      </label>
-      <div className="row">
-        <label>{t.labelAmount}
-          <input type="text" inputMode="decimal" value={form.amountText} onChange={(e) => setForm({ ...form, amountText: e.target.value })} />
-        </label>
-        <label>{t.labelUnit}
-          <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value as LabelUnit })}>
-            {LABEL_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+      {!photoActive && <>
+        <label>{t.labelFormat}
+          <select value={form.format} onChange={(e) => {
+            const format = e.target.value as LabelFormat;
+            setForm({ ...form, format, unit: defaultUnit(format) });
+          }}>
+            {LABEL_FORMATS.map((f) => <option key={f} value={f}>{t.labelFormats[f]}</option>)}
           </select>
         </label>
-      </div>
-      {serving && <label>{t.labelServing}
-        <input type="text" inputMode="decimal" value={form.servingText} onChange={(e) => setForm({ ...form, servingText: e.target.value })} />
-      </label>}
-      <div className="label-calc-result" aria-live="polite">
-        {view.state === 'empty' && <p className="small">{t.labelEnterAmount}</p>}
-        {view.state === 'result' && !view.result.ok && <p>{t.labelReasons[view.result.reason]}</p>}
-        {view.state === 'result' && view.result.ok && <>
-          <ol className="label-steps small">{view.result.steps.map((step, i) => <li key={i}>{stepText(step, t)}</li>)}</ol>
-          <p className="big">{t.labelResult(String(view.applyPct))}</p>
-          <p className="small">{t.labelRounded}</p>
-        </>}
-      </div>
-      <p className="small">{t.labelNothingYet}</p>
-      <div className="row">
-        <button type="button" disabled={view.state !== 'result' || view.applyPct === null}
-          onClick={() => { if (view.state === 'result' && view.applyPct !== null) onApply(view.applyPct, labelInputOf(form)); }}>{t.labelApply}</button>
-        <button type="button" onClick={onCancel}>{t.labelCancel}</button>
-      </div>
+        <div className="row">
+          <label>{t.labelAmount}
+            <input type="text" inputMode="decimal" value={form.amountText} onChange={(e) => setForm({ ...form, amountText: e.target.value })} />
+          </label>
+          <label>{t.labelUnit}
+            <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value as LabelUnit })}>
+              {LABEL_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+            </select>
+          </label>
+        </div>
+        {serving && <label>{t.labelServing}
+          <input type="text" inputMode="decimal" value={form.servingText} onChange={(e) => setForm({ ...form, servingText: e.target.value })} />
+        </label>}
+        <div className="label-calc-result" aria-live="polite">
+          {view.state === 'empty' && <p className="small">{t.labelEnterAmount}</p>}
+          {view.state === 'result' && !view.result.ok && <p>{t.labelReasons[view.result.reason]}</p>}
+          {view.state === 'result' && view.result.ok && <>
+            <ol className="label-steps small">{view.result.steps.map((step, i) => <li key={i}>{stepText(step, t)}</li>)}</ol>
+            <p className="big">{t.labelResult(String(view.applyPct))}</p>
+            <p className="small">{t.labelRounded}</p>
+          </>}
+        </div>
+        <p className="small">{t.labelNothingYet}</p>
+        <div className="row">
+          <button type="button" disabled={view.state !== 'result' || view.applyPct === null}
+            onClick={() => { if (view.state === 'result' && view.applyPct !== null) onApply(view.applyPct, labelInputOf(form)); }}>{t.labelApply}</button>
+          <button type="button" onClick={onCancel}>{t.labelCancel}</button>
+        </div>
+      </>}
     </div>
   );
 }
