@@ -12,7 +12,8 @@ import { ALL_CRESTS, ALL_INGREDIENT_ROLES, availableTareIngredients, Crest, enri
 import { checkProfile, deleteProfile, IngredientProfile, labelPromptFor, linkSlot, ProfileSource, profileFor, saveProfile, syncPages, TareSlot, unlinkSlot } from '../engine/ingredientProfile';
 import { calibrateDensity, densityInUse, isUnusualDensity } from '../engine/density';
 import { localDate } from '../engine/date';
-import { LabelCalculator, LabelPhotoPatch } from './LabelCalculator';
+import { LabelCalculator, LabelPhotoPatch, LabelPhotoSlot } from './LabelCalculator';
+import { LabelPhotoEntry } from './label/LabelPhotoEntry';
 import { effectiveTareType } from '../engine/circle';
 import { MagicCircle, safeCircleColor } from './MagicCircle';
 import { ExportButtons } from './shared';
@@ -35,6 +36,8 @@ function defaultPerL(soup: SoupKey): number {
 export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: AppState; goBowl?: () => void }) {
   const { book } = state;
   return (
+    // Optional AI label reader in every "Calculate from label" form here; renders nothing without VITE_LABEL_API_URL.
+    <LabelPhotoSlot.Provider value={(api) => <LabelPhotoEntry lang={state.settings.lang} onApply={api.apply} onManualFallback={api.manualFallback} onActiveChange={api.setPhotoActive} />}>
     <section>
       <h2>{t.bookTitle}</h2>
       <TareSection t={t} state={state} goBowl={goBowl} />
@@ -66,6 +69,7 @@ export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: A
         ))}
       </details>
     </section>
+    </LabelPhotoSlot.Provider>
   );
 }
 

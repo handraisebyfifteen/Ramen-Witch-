@@ -8,11 +8,18 @@
   - CDK in `backend/infra/`. REST API rather than HTTP API, because WAF cannot attach to HTTP APIs (`docs/deploy-aws.md`).
 - [x] 6. Structured-output schema, Lambda validation/redacted logging and Bedrock adapter
   - `schema/label-analysis.v1.json` and `.ts`, `schema/ingredient-catalog.v1.*`, `backend/src/`.
-- [ ] 7. Browser photo consent/crop/compress/upload/result-confirm/manual-fallback UI
-- [ ] 8. Generic ingredient catalog sync/cache; no brands/products
+- [x] 7. Browser photo consent/crop/compress/upload/result-confirm/manual-fallback UI
+  - `src/ui/label/` (entry, crop, consent, confirmation form, flow controller, encoder), `src/engine/image.ts`, `src/engine/labelAnalysis.ts`, `src/engine/schemaCheck.ts`, `src/api/labelClient.ts`, `src/i18n/labelStrings.ts`. Attached once in `BookView.tsx` through session ①'s `LabelPhotoSlot`; hidden when `VITE_LABEL_API_URL` is unset.
+  - The photo is read in memory, its JPEG metadata is removed before decoding, the EXIF orientation is applied once by the app, then crop, long side ≤ 1600 px, re-encoded to JPEG under the API limit, and checked again for metadata. Consent is asked for every photo. 30 s timeout, one retry on network errors only. 422, 504, 429, timeout, offline and invalid answers all show "Could not read this label — enter it by hand" and empty the manual form.
+  - While a photo step is open, `LabelCalculator` hides its manual fields and buttons (`setPhotoActive`, session ①); every photo step has its own Cancel.
+- [x] 8. Generic ingredient catalog sync/cache; no brands/products
+  - `src/api/catalogClient.ts` (GET `/v1/catalog?since=`, only the integer version is sent; checked against `schema/ingredient-catalog.v1.json`; brand/product/shop fields and unapproved items rejected) and `src/data/catalogCache.ts` (IndexedDB snapshot, upsert and `removed`, built-in `tareIngredients.ts` when offline, unconfigured or never synced).
+  - Not yet read by any screen: the tare side-panel catalog still uses the built-in table. Switching it to `loadCatalog()` is a BookView change for the owner of that screen.
+  - Optional Cognito sign-in for profile sync: skipped. The app works fully without it.
 - [ ] 9. Security/privacy/error/offline tests and AWS integration tests
   - [x] Backend: schema and range rejection, request refusal, manual fallback, log redaction, catalog has no brand words, analyze cannot reach the catalog, IAM least privilege (`backend/test/`, offline, with a fake Bedrock)
-  - [ ] Browser: photo never stored, client-side schema check, offline
+  - [x] Browser: photo never stored, client-side schema check, offline (`src/ui/label/labelPhoto.test.tsx`, `src/engine/labelAnalysis.test.ts`, `src/engine/image.test.ts`, `src/api/labelClient.test.ts`, `src/data/catalogCache.test.ts`). Also: re-encoded image has no EXIF, confirmation gate, 422/504/429/timeout/offline fallback, button hidden without `VITE_LABEL_API_URL`.
+  - [x] 390 px browser check of the whole flow (en and ja) in headless Chrome against a fake API: the sent JPEG had no EXIF/GPS/APP segments, was upright and 1368×1600 from a 3900×3000 orientation-6 photo cropped 10% at the top, no localStorage/IndexedDB/Cache Storage use, all object URLs revoked, model text shown as text, Apply wrote salt %/roles/crest to the row, 422 emptied the manual form. No horizontal overflow at any step.
   - [ ] Against a deployed stack: one real label read per candidate model (needs AWS credentials)
 - [x] 10. Browser checks, cost/quotas, deploy documentation
   - `docs/deploy-aws.md`: deploy steps, cost per 100 reads, usage limits, budget alarm, `cdk destroy`. The browser checks belong to task 7.
