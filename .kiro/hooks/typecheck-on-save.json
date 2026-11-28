@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Type-check after a TypeScript edit",
+      "description": "Strict TypeScript over src/ (the same check npm run build starts with), right after the agent saves a .ts or .tsx file.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.tsx?$",
+      "action": {
+        "type": "command",
+        "command": "npx tsc --noEmit"
+      },
+      "timeout": 120
+    }
+  ]
+}
