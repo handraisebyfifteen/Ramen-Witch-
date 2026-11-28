@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { buildIdFrom, injectBuildId } from './scripts/swBuildId.ts';
 
@@ -21,4 +22,10 @@ function serviceWorkerBuildId(): Plugin {
   };
 }
 
-export default defineConfig({ base: './', plugins: [react(), serviceWorkerBuildId()] });
+export default defineConfig({
+  base: './',
+  plugins: [react(), serviceWorkerBuildId()],
+  // infra/ has its own node:test suite (run with `npm test` inside infra/);
+  // .claude/ holds other sessions' git worktrees, which must not run here.
+  test: { exclude: [...configDefaults.exclude, 'infra/**', '.claude/**'] },
+});

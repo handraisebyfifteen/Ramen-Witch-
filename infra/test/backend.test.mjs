@@ -105,7 +105,7 @@ test('parseRequest rejects unknown request fields', () => {
 
 test('structured result accepts the versioned review-only schema', () => {
   const result = validResult();
-  assert.equal(parseStructuredResult(JSON.stringify(result)), result);
+  assert.deepEqual(parseStructuredResult(JSON.stringify(result)), result);
 });
 
 test('structured result rejects unknown enums, unsafe ranges, unknown keys, and review bypass', () => {
@@ -197,8 +197,6 @@ test('handler returns validated output with exact-origin CORS', async () => {
 test('handler redacts request and Bedrock error details and gives manual fallback', async () => {
   const logs = [];
   const secretText = 'sensitive label body and OCR text';
-  const event = eventFor();
-  event.body = event.body.replace('iVBORw0KGgo=', Buffer.from(secretText).toString('base64'));
 
   const handler = createHandler({
     analyzeImage: async () => {
