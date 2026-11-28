@@ -122,7 +122,9 @@ describe('convertLabel: round trips and properties', () => {
       (unit, amount) => {
         const a = convertLabel({ format: 'sodium-per-100g', amount, unit });
         const b = convertLabel({ format: 'sodium-per-serving', amount, unit, servingG: 100 });
-        if (!a.ok || !b.ok) return a.ok === b.ok;
+        if (!a.ok && !b.ok) return true;
+        // Only right at the 100% edge may float rounding accept one and reject the other.
+        if (!a.ok || !b.ok) return (a.ok ? a.saltPct : b.ok ? b.saltPct : 0) > 99.999;
         return Math.abs(a.saltPct - b.saltPct) <= 1e-9 * Math.max(1, a.saltPct);
       },
     ));

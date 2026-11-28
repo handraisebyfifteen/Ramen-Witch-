@@ -134,3 +134,15 @@ html[data-theme='plain'] .magic-circle-wrap .circle-extract-rotor { animation: n
   .tare-builder { grid-template-columns: 1fr; }
   .tare-circle-preview { position: static; }
 }
+
+/* Calculate from label and tare density (bedrock-label-reader tasks 3-4) */
+.label-calc { border: 1px dashed var(--gold); border-radius: 10px; padding: 8px 10px; margin: 8px 0; min-width: 0; }
+.label-calc h4 { margin: 4px 0; color: var(--gold); }
+.label-steps { margin: 6px 0; padding-left: 18px; overflow-wrap: anywhere; }
+.row > .label-calc-open { flex: 0 1 auto; }
+button.link { background: none; border: none; padding: 4px 0; color: var(--gold); text-decoration: underline; text-align: left; }
+.density-calibration { margin: 6px 0; }
+.density-calibration summary { cursor: pointer; font-size: .9rem; }
+html[data-theme='plain'] button.link { background: none; color: #7a5200; }
+html[data-theme='plain'] .label-calc h4 { color: #7a5200; }
+input:disabled, select:disabled { opacity: .6; }

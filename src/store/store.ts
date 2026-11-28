@@ -3,6 +3,7 @@ import { guessRegion } from '../data/regions';
 import { AppState, TarePage } from './types';
 import { enrichTareIngredient } from '../data/tareIngredients';
 import { resolveCircle } from '../engine/circle';
+import { checkProfile, syncPages } from '../engine/ingredientProfile';
 
 const KEY = 'ramen-witch:v1';
 
@@ -29,7 +30,7 @@ export function defaultState(): AppState {
       advanced: { chintanPrewarm: false, skimScum: 'skim', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12, handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [] },
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
-    book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {} },
+    book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {}, ingredients: [] },
     bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5, oilFinish: 'floated' },
   };
 }
@@ -54,8 +55,20 @@ export function migrateTarePage(page: TarePage): TarePage {
   return { ...page, type: core.coreType, ingredients };
 }
 
-function migrateState(s: AppState): AppState {
-  return { ...s, book: { ...s.book, tares: s.book.tares.map(migrateTarePage) } };
+/**
+ * Older data has no ingredient profiles (an empty list, so every row stays as it was). A profile that no longer checks
+ * out is dropped, and the rows that used it keep their values. Linked rows take the salt % of their profile.
+ */
+export function migrateState(s: AppState): AppState {
+  const seen = new Set<string>();
+  const profiles = (Array.isArray(s.book.ingredients) ? s.book.ingredients : []).flatMap((p) => {
+    const checked = checkProfile(p);
+    if (!checked.ok || seen.has(checked.profile.id)) return [];
+    seen.add(checked.profile.id);
+    return [checked.profile];
+  });
+  const tares = syncPages(s.book.tares.map(migrateTarePage), profiles);
+  return { ...s, book: { ...s.book, ingredients: profiles, tares } };
 }
 function load(): AppState {
   const base = defaultState();

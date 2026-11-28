@@ -1,6 +1,6 @@
 // Plain-text export of Recipe Book pages, in the app language. Never prints personal or location
 // information (no region name, no user name).
-import { SaltLevel, TARE_DENSITY } from '../data/constants';
+import { SaltLevel } from '../data/constants';
 import { Strings } from '../i18n/strings';
 import { ChashuPage, OilPage, Session, SoupPage, TarePage, Tools } from '../store/types';
 import { MIN_TARGET_C } from './chashu';
@@ -8,6 +8,7 @@ import { pointsPerWave, tareSalinity } from './salinity';
 import { BEEF_ROAST_REGIONS } from '../data/meatRegions';
 import { resolveIngredientMetadata } from '../data/tareIngredients';
 import { effectiveTareType } from './circle';
+import { densityInUse } from './density';
 
 const r = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
@@ -15,8 +16,16 @@ export function tarePageSalinity(p: TarePage): number {
   return tareSalinity(p.ingredients, p.finalG ?? undefined);
 }
 
+/** Uses the page's calibrated density when it has one (bedrock-label-reader R4.3). */
 export function pageWaveRise(p: TarePage, soupPct = 0, bowlG = 350): number {
-  return pointsPerWave(5 * TARE_DENSITY[p.type], bowlG, tarePageSalinity(p), soupPct);
+  return pointsPerWave(5 * densityInUse(p.type, p.density).gPerMl, bowlG, tarePageSalinity(p), soupPct);
+}
+
+function densityLine(p: TarePage, t: Strings): string {
+  const d = densityInUse(p.type, p.density);
+  return d.source === 'calibrated'
+    ? t.ex.densityMeasured(r(d.gPerMl, 3), r(d.calibration.volumeMl), r(d.calibration.weightG), d.calibration.measuredOn)
+    : t.ex.densityFallback(r(d.gPerMl, 2));
 }
 
 export function exportTare(p: TarePage, t: Strings): string {
@@ -30,6 +39,7 @@ export function exportTare(p: TarePage, t: Strings): string {
     }),
     p.finalG ? `${t.ex.finalWeight}: ${r(p.finalG)} g` : '',
     `${t.ex.power}: ${r(tarePageSalinity(p), 2)}%`,
+    densityLine(p, t),
     t.ex.wave(r(pageWaveRise(p), 2)),
   ].filter(Boolean).join('\n');
 }

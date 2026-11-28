@@ -99,3 +99,9 @@ export function convertLabel(input: LabelInput): LabelConversion {
   if (!Number.isFinite(saltPct) || saltPct < 0 || saltPct > 100) return reject('out-of-range');
   return { ok: true, saltPct, steps };
 }
+
+/**
+ * The salt % the form puts into a field: rounded to 0.01 %, the precision a label gives anyway.
+ * The form shows this exact value before Apply, so what the user confirms is what is stored.
+ */
+export const saltPctForEntry = (saltPct: number): number => Math.min(100, Math.max(0, Math.round(saltPct * 100) / 100));

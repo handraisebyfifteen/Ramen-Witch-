@@ -10,6 +10,8 @@ import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
 import { ALL_CRESTS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor, TareIngredient } from '../data/tareIngredients';
 import { resolveCircle } from './circle';
+import { calibrateDensity, DensityCalibration } from './density';
+import { checkProfile, IngredientProfile, syncPages, TareSlot } from './ingredientProfile';
 
 export const BACKUP_APP = 'ramen-witch';
 export const BACKUP_VERSION = 1;
@@ -58,20 +60,40 @@ const POT_TYPES = Object.keys(POT_MAX_FILL) as (keyof typeof POT_MAX_FILL)[];
 function tare(v: unknown): TarePage {
   const o = obj(v);
   const tareType = oneOf(o.type, TARE_TYPES);
-  const ingredients = arr(o.ingredients).map((r): TareIngredient => {
+  const ingredients = arr(o.ingredients).map((r): TareSlot => {
     const i = obj(r);
     const roles = i.roles === undefined ? undefined : [...new Set(arr(i.roles).map((x) => oneOf(x, ALL_INGREDIENT_ROLES)))];
     const crest = i.crest === undefined ? undefined : oneOf(i.crest, ALL_CRESTS);
     const color = i.color === undefined ? undefined : isIngredientColor(i.color) ? i.color : bad();
     const carrierLiquidMl = i.carrierLiquidMl === undefined ? undefined : num(i.carrierLiquidMl, 0, 1e6);
-    return enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color, carrierLiquidMl });
+    // Added with ingredient profiles. Older backups do not have it; a dangling id is rejected in parseBackup.
+    const profileId = i.profileId === undefined ? undefined : str(i.profileId, 64);
+    const row: TareIngredient = enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color, carrierLiquidMl });
+    return profileId === undefined ? row : { ...row, profileId };
   });
   const core = resolveCircle({ tareType, ingredients, strength: 'regular' });
-  return {
+  const page: TarePage = {
     id: str(o.id, 64), name: str(o.name), type: core.coreType,
     ingredients,
     finalG: numOrNull(o.finalG, 0, 1e6),
   };
+  const density = o.density === undefined ? undefined : calibration(o.density);
+  return density === undefined ? page : { ...page, density };
+}
+
+/** A density measurement is rebuilt from its volume, weight and date, so the stored ratio must match them. */
+function calibration(v: unknown): DensityCalibration {
+  const o = obj(v);
+  const r = calibrateDensity(num(o.volumeMl, 0, 1e6), num(o.weightG, 0, 1e6), str(o.measuredOn, 10));
+  if (!r.ok) return bad();
+  const stored = num(o.gPerMl, 0, 1e6);
+  if (Math.abs(stored - r.calibration.gPerMl) > 1e-9 * r.calibration.gPerMl) bad();
+  return r.calibration;
+}
+
+function profile(v: unknown): IngredientProfile {
+  const r = checkProfile(v);
+  return r.ok ? r.profile : bad();
 }
 
 function soupPage(v: unknown): SoupPage {
@@ -231,14 +253,21 @@ export function parseBackup(text: string): BackupResult {
   try {
     const d = json.data;
     const b = obj(d.book);
+    // Ingredient profiles were added later; an older backup has none and its rows stay as they are.
+    const ingredients = uniqueIds((b.ingredients === undefined ? [] : arr(b.ingredients)).map(profile));
+    const profileIds = new Set(ingredients.map((p) => p.id));
+    const tares = uniqueIds(arr(b.tares).map(tare));
+    if (tares.some((page) => page.ingredients.some((row) => row.profileId !== undefined && !profileIds.has(row.profileId)))) bad();
     const book: Book = {
-      tares: uniqueIds(arr(b.tares).map(tare)),
+      // A linked row takes its profile's salt %, as everywhere else in the app.
+      tares: syncPages(tares, ingredients),
       soups: uniqueIds(arr(b.soups).map(soupPage)),
       sessions: uniqueIds(arr(b.sessions).map(session)),
       tools: tools(b.tools),
       chashu: uniqueIds(arr(b.chashu).map(chashu)),
       oils: uniqueIds((b.oils === undefined ? [] : arr(b.oils)).map(oil)),
       overrides: overrides(b.overrides),
+      ingredients,
     };
     return { ok: true, data: { settings: settings(d.settings), plan: plan(d.plan), book } };
   } catch (e) {

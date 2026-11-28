@@ -251,3 +251,64 @@ describe('v3.3 carrier liquid and MSG-setting backup', () => {
     }
   });
 });
+
+describe('ingredient profiles, template slots and tare density in a backup (bedrock-label-reader R3.4, R4)', () => {
+  const profile = { id: 'p1', name: 'red miso', saltPct: 12.5, densityGPerMl: 1.2, source: 'label' as const, checkedOn: '2026-11-28' };
+  const withProfiles = (): AppState => {
+    const s = defaultState();
+    s.book.ingredients = [profile];
+    s.book.tares = [{
+      id: 't', name: 'miso tare', type: 'miso', finalG: null,
+      ingredients: [{ name: 'miso', grams: 100, saltPct: 12.5, roles: ['salt', 'extract'], crest: 'glutamate', color: '#a85b32', profileId: 'p1' }],
+      density: { gPerMl: 1.17, volumeMl: 100, weightG: 117, measuredOn: '2026-11-28' },
+    }];
+    return s;
+  };
+
+  it('round-trips profiles, slot links and the measured density', () => {
+    const s = withProfiles();
+    const r = parseBackup(createBackup(s));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.book.ingredients).toEqual(s.book.ingredients);
+    expect(r.data.book.tares).toEqual(s.book.tares);
+  });
+
+  it('an older backup without profiles imports with none, and its rows stay as they were', () => {
+    const s = filled();
+    const old = JSON.parse(createBackup(s));
+    delete old.data.book.ingredients;
+    const r = parseBackup(JSON.stringify(old));
+    expect(r.ok && r.data.book.ingredients).toEqual([]);
+    expect(r.ok && r.data.book.tares).toEqual(s.book.tares);
+  });
+
+  it('a linked slot takes its profile salt % on import', () => {
+    const s = withProfiles();
+    s.book.tares[0].ingredients[0].saltPct = 3;
+    const r = parseBackup(createBackup(s));
+    expect(r.ok && r.data.book.tares[0].ingredients[0].saltPct).toBe(12.5);
+  });
+
+  it('rejects a slot that points at a missing profile, a bad profile, or duplicate profile ids', () => {
+    const dangling = withProfiles(); dangling.book.ingredients = [];
+    const badSalt = withProfiles(); badSalt.book.ingredients = [{ ...profile, saltPct: 101 }];
+    const twice = withProfiles(); twice.book.ingredients = [profile, profile];
+    const badSource = withProfiles(); badSource.book.ingredients = [{ ...profile, source: 'ai' as never }];
+    for (const s of [dangling, badSalt, twice, badSource]) expect(parseBackup(createBackup(s))).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('rejects a density that is not g ÷ ml of its own measurement, or not above 0', () => {
+    const edits: ((d: NonNullable<AppState['book']['tares'][0]['density']>) => void)[] = [
+      (d) => { d.gPerMl = 2; },
+      (d) => { d.volumeMl = 0; },
+      (d) => { d.weightG = -1; },
+      (d) => { d.measuredOn = 'today'; },
+    ];
+    for (const change of edits) {
+      const s = withProfiles();
+      change(s.book.tares[0].density!);
+      expect(parseBackup(createBackup(s))).toEqual({ ok: false, reason: 'invalid' });
+    }
+  });
+});
