@@ -1,7 +1,7 @@
 /**
  * Content rules for text the model writes and for the shared catalog.
  *
- * HEALTH_WORD_LIST is a copy of the list in `src/ui/guards.test.tsx` (fixed rule 6, brief 11 rule 7).
+ * HEALTH_WORD_LIST is a copy of the list in `src/i18n/healthWords.ts` (fixed rule 6, brief 11 rule 7).
  * Keep the two in step: test/contentRules.test.ts fails when they differ.
  */
 export const HEALTH_WORD_LIST = [

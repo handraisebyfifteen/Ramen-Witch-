@@ -12,8 +12,8 @@ function listIn(path: string, marker: string, end: string): string[] {
 }
 
 describe('health-word list', () => {
-  it('is the same list as src/ui/guards.test.tsx', () => {
-    const app = listIn('../../src/ui/guards.test.tsx', 'const banned = new RegExp(', "].join('|')");
+  it('is the same list as src/i18n/healthWords.ts', () => {
+    const app = listIn('../../src/i18n/healthWords.ts', 'export const HEALTH_WORDS = new RegExp(', "].join('|')");
     const backend = listIn('../src/domain/contentRules.ts', 'export const HEALTH_WORD_LIST = [', '\n];');
     expect(app.length).toBeGreaterThan(30);
     expect(backend).toEqual(app);
