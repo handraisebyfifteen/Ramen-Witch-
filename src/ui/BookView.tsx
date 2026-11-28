@@ -434,7 +434,7 @@ function SoupSection({ t, book }: { t: Strings; book: Book }) {
           <label>{t.name}<input value={p.name} onChange={(e) => patch(p.id, { name: e.target.value })} /></label>
           <label>{t.perLiter} ({unit(p.soup)})<input type="number" step="any" min={0} value={p.perL} onChange={(e) => patch(p.id, { perL: Math.max(0, +e.target.value) })} /></label>
           <label>{t.note}<textarea rows={2} value={p.note} onChange={(e) => patch(p.id, { note: e.target.value })} /></label>
-          <ExportButtons t={t} text={exportSoup(p, t)} name={`soup-${p.name}`} />
+          <ExportButtons t={t} text={exportSoup(p, t)} name={`broth-${p.name}`} />
           <button onClick={() => edit((b) => ({ ...b, soups: b.soups.filter((x) => x.id !== p.id) }))}>{t.delete}</button>
         </div>
       ))}

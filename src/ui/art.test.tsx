@@ -115,12 +115,12 @@ describe('plain theme', () => {
 });
 
 describe('bowl instructions', () => {
-  it('say to warm the bowl, tare before soup, and never tare in the pot (both languages)', () => {
+  it('say to warm the bowl, tare before broth, and never tare in the pot (both languages)', () => {
     expect(STRINGS.en.order).toMatch(/Warm the bowl first/);
-    expect(STRINGS.en.order.indexOf('tare in the bowl')).toBeLessThan(STRINGS.en.order.indexOf('pour the soup'));
+    expect(STRINGS.en.order.indexOf('tare in the bowl')).toBeLessThan(STRINGS.en.order.indexOf('pour the broth'));
     expect(STRINGS.en.order).toMatch(/Never put tare in the pot/);
     expect(STRINGS.ja.order).toMatch(/どんぶりを温め/);
-    expect(STRINGS.ja.order.indexOf('タレをどんぶりに入れ')).toBeLessThan(STRINGS.ja.order.indexOf('スープを注ぎます'));
+    expect(STRINGS.ja.order.indexOf('タレをどんぶりに入れ')).toBeLessThan(STRINGS.ja.order.indexOf('だしを注ぎます'));
     expect(STRINGS.ja.order).toMatch(/鍋に入れてはいけません/);
   });
 });
