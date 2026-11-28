@@ -134,3 +134,23 @@ describe('Recipe Book tare page: label button, profiles and density', () => {
     expect(out).toContain('red miso (12.5%)');
   });
 });
+
+describe('photo slot: one Apply on screen while the photo flow is active', () => {
+  it('setPhotoActive(true) hides the manual fields, result and buttons; the slot stays', () => {
+    let switched = false;
+    const out = html(<LabelCalculator t={en} onApply={() => {}} onCancel={() => {}} initial={{ format: 'salt-per-100g', amount: 12 }}
+      onReadPhoto={(api) => { if (!switched) { switched = true; api.setPhotoActive(true); } return <button>confirm photo</button>; }} />);
+    expect(out).toContain('<button>confirm photo</button>');
+    expect(out).not.toContain(en.labelFormat);
+    expect(out).not.toContain('Salt %: 12%');
+    expect(out).not.toContain('>Apply<');
+    expect(out).not.toContain('>Cancel<');
+  });
+
+  it('without it, the manual form shows under the slot as before', () => {
+    const out = html(<LabelCalculator t={en} onApply={() => {}} onCancel={() => {}} initial={{ format: 'salt-per-100g', amount: 12 }} onReadPhoto={() => <button>photo</button>} />);
+    expect(out).toContain(en.labelFormat);
+    expect(out).toContain('Salt %: 12%');
+    expect(out).toContain('>Apply<');
+  });
+});
