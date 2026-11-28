@@ -36,34 +36,34 @@ export interface WitchLines {
 const ja: WitchLines = {
   steps: {
     // Chicken and pork, shared bone steps
-    bonesSetup: '骨コンビの出番！ 骨を入れて、水はかぶるまで！',
-    heatBoil: '強火でぐらぐら！ 混ぜて、アクもすくってね！',
-    boilTopup: '水位が下がったら足し水！ 骨を水から出さないで！',
-    stopTopping: '足し水はここまで！ …かつお節に言われる前に言えた！',
-    boilReduce: '混ぜて混ぜて！ 底を焦がしたら台無しだよ！',
-    strain: 'おつかれ、骨たち！ こしたら余りは急いで冷まして冷蔵庫！',
+    bonesSetup: '骨コンビ参上！ 骨を入れて、水はかぶるまで！',
+    heatBoil: '強火でぐらぐら！ 混ぜて、アクもすくう！ 忙しい！',
+    boilTopup: '水が減ったら足し水！ 骨が出たらかつお節に怒られる！',
+    stopTopping: '足し水はここまで！ 怒られる前にやめる、これ大事！',
+    boilReduce: '混ぜて混ぜて！ 焦がしたら全員まとめて怒られるよ！',
+    strain: 'こしたら余りは急いで冷まして冷蔵庫！ はい解散！',
 
     // Chicken (鶏ガラ), chintan only
-    chintanPrewarm: 'まずは骨をぽかぽかに温めよっ。沸かさないでね！',
-    heat85: 'そーっと、そーっと！ ぐらぐらしたら火を弱めてね！',
-    holdChintan: '見て、澄んでる！ 骨が顔を出したら水を足してね！',
+    chintanPrewarm: 'まずは骨をぽかぽかに。沸かさないよ、まだだよ！',
+    heat85: 'そーっと、そーっと。ぐらっときたら火を弱める！',
+    holdChintan: '澄んでる澄んでる！ 骨が顔を出したら水を足してね！',
 
     // Pork (豚骨), pork only
-    blanch: '下ゆでだー！ 汚れを出す！ 骨は多いほど濃くなるぞ！',
-    discardBlanch: 'そのゆで汁はポイ！ もったいない？ ポイ！ 新しい水で！',
+    blanch: '下ゆでだ！ 汚れを出す！ ついでに骨も増やしとく？',
+    discardBlanch: 'ゆで汁は捨てる！ えっ飲まないの？ 捨てる！ 新しい水！',
 
     // Katsuobushi (かつお節), the leader
-    kfHeat: '火加減は画面のとおり。豚骨、つまみに触らない。',
-    kfSteep: '入れたら混ぜない。黙って待つ。',
-    kfThickLow: '弱火を保つ。タイマーが鳴るまで誰も動かない。',
-    kfThickAlt: '別の手でいく。弱めに煮出す。火から目を離さない。',
-    kfCoolSmall: '火を止める。冷めたらこして冷蔵庫。置きっぱなし禁止。',
-    kfCoolLarge: '量が多い。氷水で一気に冷やす。急ぐ。',
-    kfStrain: 'こす。絞らない。余りは冷まして冷蔵庫。以上。',
+    kfHeat: 'おい豚骨！ つまみに触るな！ 火加減は画面のとおりだ！',
+    kfSteep: '入れたら混ぜるな！ 待て！ …鶏ガラ、お前もだ！',
+    kfThickLow: '弱火のままだ。タイマーが鳴るまで全員動くな！',
+    kfThickAlt: '別の手でいくぞ。弱めに煮出せ。火から目を離すな！',
+    kfCoolSmall: '火を止めろ。冷めたらこして冷蔵庫だ。出しっぱなしにするな！',
+    kfCoolLarge: '量が多いぞ！ 氷水で一気に冷やせ！ ぼやぼやするな！',
+    kfStrain: 'こせ。絞るな。余りは冷まして冷蔵庫。…ったく、やっと静かだ。',
 
     // Kombu (昆布), easygoing
     kbSoak: '沸かさないでねぇ…低い温度で…ゆっくり…ぐう。',
-    kbRemove: '…はっ。沸く前に、わたしを出してぇ…',
+    kbRemove: '…ん？ 出番？ 沸く前にわたしを出してぇ…',
     kbReplace: 'くたびれた昆布は交代…新しい子を入れて、時間がきたら出してねぇ',
     kbStrainCool: 'こして…すぐ冷まして…冷蔵庫へ…わたしはお昼寝へ…',
 
@@ -71,54 +71,54 @@ const ja: WitchLines = {
     shCold: '冷たい水から始めます。豚骨さん、強火はまだです。',
     shOpen: '殻が開いたらタップしてください。それから弱火です。',
     shHold: '温度は画面の範囲で。沸かすと身が硬くなります。',
-    shPull: '引き上げて、こして、冷まして、冷蔵庫。この順番です。',
+    shPull: '引き上げて、こして、冷まして、冷蔵庫。普通にやれば大丈夫です。',
 
     // Niboshi (煮干し), contrary but right
-    nbPrep: '頭とワタは取って。取らないなら別にいいけど。苦いよ。',
-    nbSoak: 'つけ置きは省かない。手抜きの味って、ばれるよ。',
-    nbSoakFridge: 'ひと晩つけるなら冷蔵庫。常識でしょ。',
+    nbPrep: '頭とワタは取れ。面倒？ 知らないよ。苦くなるだけ。',
+    nbSoak: 'つけ置きは省くな。文句ある？ 味に出るんだよ。',
+    nbSoakFridge: 'ひと晩つけるなら冷蔵庫。なんだ、当たり前だろ。',
     nbSimmer: 'タイマーで終わり。豚骨みたいに煮続けたら苦いだけ。',
-    nbCool: 'すぐ冷まして。出しっぱなしにする人、いるんだよね。',
-    nbSecondRest: '追い煮干しを入れて冷蔵庫で休ませる。…いいな、休めて。',
-    nbSecondHeat: 'また温める。タイマー見てる？ 私は見てるけど。',
-    nbStrain: 'こして冷まして冷蔵庫。…まあ、悪くないんじゃない。',
+    nbCool: 'すぐ冷ませ。出しっぱなし？ ばか言うな。',
+    nbSecondRest: '追い煮干しを入れて冷蔵庫で休ませる。…こっちは休みなしだよ。',
+    nbSecondHeat: 'また温める。タイマー見てるか？ こっちは見てるぞ。',
+    nbStrain: 'こして冷まして冷蔵庫。…ふん、悪くないじゃないか。',
   },
-  leaderLine: 'こす。急いで冷ます。冷蔵庫。出しっぱなしは許さない。',
-  niboshiWarning: '警告線だよ。止めはしないけど、自分の舌で確かめて。',
+  leaderLine: 'こせ！ 急いで冷ませ！ 冷蔵庫だ！ 出しっぱなしは許さんぞ！',
+  niboshiWarning: '警告線だ。止めないよ。自分の舌で確かめな。',
   summonChant: (witch) => `${witch}: 魔法陣よ、回れ。タレよ、輝け。いでよ、ラーメン！`,
 };
 
 const en: WitchLines = {
   steps: {
     // Chicken and pork, shared bone steps
-    bonesSetup: 'Bone crew’s up! Bones in, water just over the top!',
-    heatBoil: 'Big flame, big boil! Stir it, and skim the scum!',
-    boilTopup: 'Level dropping? Top it up! Keep those bones under!',
-    stopTopping: 'No more water now! Ha, said it before Katsuobushi did!',
-    boilReduce: 'Stir, stir, stir! Scorch the bottom and it’s ruined!',
-    strain: 'Bye, bones! Strain, cool the rest fast, refrigerate!',
+    bonesSetup: 'Bone duo, reporting in! Bones in, water just over the top!',
+    heatBoil: 'Big flame, big boil! Stir! Skim! So busy!',
+    boilTopup: 'Water low? Top it up! Bare bones get us yelled at!',
+    stopTopping: 'No more water! Stop before the boss yells. Key skill!',
+    boilReduce: 'Stir, stir! Scorch it and we all get yelled at!',
+    strain: 'Strain, cool the rest fast, refrigerate! Okay, scatter!',
 
     // Chicken, chintan only
-    chintanPrewarm: 'First, let’s get the bones toasty. No boiling yet!',
-    heat85: 'Gently, gently! If it starts to roll, turn it down!',
-    holdChintan: 'Look how clear! If a bone peeks out, add water!',
+    chintanPrewarm: 'Warm the bones up nice and cozy. No boiling. Not yet!',
+    heat85: 'Gently, gently. If it starts to roll, turn it down!',
+    holdChintan: 'So clear! If a bone peeks out, add water!',
 
     // Pork, pork only
-    blanch: 'Blanch time! Boil the gunk out! More bones, richer soup!',
-    discardBlanch: 'That water? Out! Wasteful? Still out! Fresh water in!',
+    blanch: 'Blanch time! Boil the gunk out! Sneak in more bones? No?',
+    discardBlanch: 'Dump that water! What, we don’t drink it? Dump! Fresh water!',
 
     // Katsuobushi, the leader
-    kfHeat: 'Heat as the screen says. Pork, hands off the dial.',
-    kfSteep: 'Flakes in. No stirring. We wait.',
-    kfThickLow: 'Hold it on low. Nobody moves till the timer ends.',
-    kfThickAlt: 'Plan B. Gentle simmer. Eyes on the flame.',
-    kfCoolSmall: 'Heat off. Cool, strain, refrigerate. Don’t leave it out.',
-    kfCoolLarge: 'Big batch. Ice bath. Fast. Move.',
-    kfStrain: 'Strain. Don’t squeeze. Cool the rest, refrigerate. Done.',
+    kfHeat: 'Hey, Pork! Hands off the dial! Heat as the screen says!',
+    kfSteep: 'Flakes in. No stirring! Wait! …That means you too, Chicken!',
+    kfThickLow: 'Keep it low. Nobody moves till the timer rings!',
+    kfThickAlt: 'Plan B. Gentle simmer. Eyes on the flame!',
+    kfCoolSmall: 'Heat off. Cool, strain, refrigerate. Don’t you leave it out!',
+    kfCoolLarge: 'Big batch! Ice bath, fast! Quit dawdling!',
+    kfStrain: 'Strain. Don’t squeeze. Cool, refrigerate. …Finally, quiet.',
 
     // Kombu, easygoing
     kbSoak: 'Don’t let it boil… low and slow… zzz.',
-    kbRemove: '…Oh! Take me out before it boils…',
+    kbRemove: '…Hm? My turn? Take me out before it boils…',
     kbReplace: 'Tired kombu clocks out… new piece in, out when the timer’s up.',
     kbStrainCool: 'Strain… cool it quick… into the fridge… and me, a nap…',
 
@@ -126,19 +126,19 @@ const en: WitchLines = {
     shCold: 'We start in cold water. Pork, the big flame can wait.',
     shOpen: 'Shells open? Tap, please. Then lower the heat.',
     shHold: 'Keep it in the range on screen. Boiling makes them tough.',
-    shPull: 'Lift out, strain, cool, refrigerate. In that order, please.',
+    shPull: 'Lift out, strain, cool, refrigerate. Just do it normally.',
 
     // Niboshi, contrary but right
-    nbPrep: 'Pull the heads and guts. Or don’t. Enjoy the bitter.',
-    nbSoak: 'Soak it. Don’t skip. Shortcuts taste like shortcuts.',
-    nbSoakFridge: 'Overnight means the fridge. Obviously.',
+    nbPrep: 'Heads and guts off. Too much work? Not my problem. Bitter.',
+    nbSoak: 'Don’t skip the soak. Got a problem? It shows in the taste.',
+    nbSoakFridge: 'Overnight means the fridge. What? That’s obvious.',
     nbSimmer: 'Stop at the timer. Boil it like Pork does and it’s just bitter.',
-    nbCool: 'Cool it right away. Someone always leaves it out.',
-    nbSecondRest: 'More niboshi in, then the fridge to rest. Lucky fish.',
+    nbCool: 'Cool it now. Leave it out? Don’t be ridiculous.',
+    nbSecondRest: 'More niboshi in, then it rests in the fridge. I never rest.',
     nbSecondHeat: 'Heat it again. Watching the timer? I am.',
-    nbStrain: 'Strain, cool, refrigerate. …Fine. Not bad.',
+    nbStrain: 'Strain, cool, refrigerate. …Hmph. Not bad.',
   },
-  leaderLine: 'Strain. Cool fast. Fridge. Nobody leaves broth out.',
+  leaderLine: 'Strain! Cool fast! Fridge! Nobody leaves broth out!',
   niboshiWarning: 'That’s the warning line. I won’t stop you. Taste and decide.',
   summonChant: (witch) => `${witch}: Circle, turn. Tare, shine. Ramen, rise!`,
 };
