@@ -52,11 +52,29 @@ describe('POST /v1/labels/analyze: happy path', () => {
     expect(input.modelId).toBe(MODEL);
     expect(input.messages?.[0].content?.[0].image?.format).toBe('png');
     expect(Buffer.from(seenBytes!).equals(PNG_BYTES)).toBe(true);
-    expect(input.inferenceConfig).toEqual({ maxTokens: 8000, temperature: 0 });
+    // No temperature or topP: current Claude models reject non-default sampling values.
+    expect(input.inferenceConfig).toEqual({ maxTokens: 8000 });
+    expect(input.additionalModelRequestFields).toBeUndefined();
     const format = input.outputConfig?.textFormat;
     expect(format?.type).toBe('json_schema');
     const jsonSchema = format?.structure && 'jsonSchema' in format.structure ? format.structure.jsonSchema : undefined;
     expect(JSON.parse(jsonSchema?.schema ?? '')).toEqual(MODEL_OUTPUT_SCHEMA);
+  });
+
+  it('sends the configured model-specific fields, such as the thinking setting', async () => {
+    const bedrock = fakeConverse(() => converseReply(JSON.stringify(validResult())));
+    const reader = createConverseLabelReader({ client: bedrock.client, modelId: MODEL, requestFields: { thinking: { type: 'between_tools' } } });
+    await reader.readLabel({ bytes: Uint8Array.from(PNG_BYTES), mediaType: 'image/png' });
+    expect(bedrock.commands[0].input.additionalModelRequestFields).toEqual({ thinking: { type: 'between_tools' } });
+  });
+
+  it('reads the answer from the text block and ignores reasoning blocks', async () => {
+    const reply = converseReply(JSON.stringify(validResult()));
+    reply.output!.message!.content = [{ reasoningContent: { reasoningText: { text: '', signature: 'sig' } } }, ...reply.output!.message!.content!];
+    const { handler } = setup(() => reply);
+    const res = await handler(eventFor(analyzeBody()), CONTEXT);
+    expect(res.statusCode).toBe(200);
+    expect(parseBody(res)).toEqual(validResult());
   });
 
   it('zeroes the image buffer after the model call', async () => {
@@ -244,6 +262,35 @@ describe('the analyze handler never writes to IngredientCatalog', () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(recorded.dynamo).toEqual([]);
     expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('the entry point passes BEDROCK_REQUEST_FIELDS to Converse, and refuses a bad value without logging it', async () => {
+    const { BedrockRuntimeClient } = await import('@aws-sdk/client-bedrock-runtime');
+    const send = vi
+      .spyOn(BedrockRuntimeClient.prototype, 'send')
+      .mockImplementation(async () => converseReply(JSON.stringify(validResult())) as never);
+    const lines: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((line: string) => void lines.push(line));
+    vi.stubEnv('BEDROCK_MODEL_ID', MODEL);
+    vi.stubEnv('ALLOWED_ORIGINS', ORIGIN);
+
+    vi.resetModules();
+    vi.stubEnv('BEDROCK_REQUEST_FIELDS', '{"temperature":0}');
+    const bad = await import('../src/analyze/handler');
+    const refused = await bad.handler(eventFor(analyzeBody()), CONTEXT);
+    expect(refused.statusCode).toBe(500);
+    expect(parseBody(refused)).toEqual({ error: 'internal_error', requestId: 'req-0001-test' });
+    expect(send).not.toHaveBeenCalled();
+    expect(JSON.parse(lines[0])).toMatchObject({ status: 500, errorName: 'BadRequestFields' });
+    expect(lines[0]).not.toMatch(/temperature/);
+
+    vi.resetModules();
+    vi.stubEnv('BEDROCK_REQUEST_FIELDS', '{"thinking":{"type":"between_tools"}}');
+    const good = await import('../src/analyze/handler');
+    expect((await good.handler(eventFor(analyzeBody()), CONTEXT)).statusCode).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+    const command = send.mock.calls[0][0] as unknown as { input: { additionalModelRequestFields?: unknown } };
+    expect(command.input.additionalModelRequestFields).toEqual({ thinking: { type: 'between_tools' } });
   });
 
   it('no module the analyze handler imports can reach DynamoDB, S3 or the file system', () => {

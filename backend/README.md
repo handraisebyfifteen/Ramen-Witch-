@@ -35,7 +35,7 @@ backend/
 | `npm ci` | Install. The backend has its own `package.json`; the root app does not depend on it. |
 | `npm test` | All backend tests: schema, handlers with a fake Bedrock, log redaction, catalog seed, CDK/IAM. |
 | `npm run typecheck` | `tsc --noEmit`. |
-| `npm run synth:offline` | `cdk synth` with a placeholder model ID. Needs no AWS credentials. |
+| `npm run synth:offline` | `cdk synth` with the settings in `infra/cdk.json`. Needs no AWS credentials. |
 | `npm run seed:build` | Rebuild `seed/catalog.v1.json` after `src/data/tareIngredients.ts` changes. A test fails until you do. |
 | `npm run seed -- --dry-run` | Check the seed and list it. Without `--dry-run` it writes to the deployed table. |
 | `npm run deploy` / `npm run destroy` | `cdk deploy` / `cdk destroy`. See the deploy guide. |
@@ -64,7 +64,7 @@ Base URL: the stack output `LabelApiUrl`, `https://{id}.execute-api.{region}.ama
 ## How the label route works
 
 1. `parseAnalyzeRequest` checks the body and decodes the image into a buffer. The image is never written anywhere.
-2. `LabelReader.readLabel` is the port. `createConverseLabelReader` calls Bedrock Converse with the image bytes, a system prompt (`src/analyze/prompt.ts`), `temperature: 0`, `maxTokens: 8000` and Structured Outputs (`outputConfig.textFormat`, `json_schema`). Another model or API can sit behind the same port.
+2. `LabelReader.readLabel` is the port. `createConverseLabelReader` calls Bedrock Converse with the image bytes, a system prompt (`src/analyze/prompt.ts`), `maxTokens: 8000` and Structured Outputs (`outputConfig.textFormat`, `json_schema`). It sends no `temperature` or `topP`: current Claude models reject non-default sampling values. Model-specific fields (`additionalModelRequestFields`, only `thinking` and `output_config`) come from `bedrockRequestFields` in `infra/cdk.json` through `BEDROCK_REQUEST_FIELDS`. Only text blocks of the reply are read, so reasoning blocks from a thinking model are ignored. Another model or API can sit behind the same port.
 3. Bedrock's Structured Outputs refuses `minimum`, `maximum`, `minLength` and `maxLength`, and does not document `maxItems` or `uniqueItems`. So the model gets `MODEL_OUTPUT_SCHEMA`: the v1 schema with those keywords removed (`src/analyze/schema.ts`). The server then checks the **full** schema with Ajv, ranges included.
 4. `checkModelOutput` also refuses a `genericName` or `canonicalId` that reads like a brand, product or company, and a `genericName` that makes a health claim. A warning that makes a health claim is dropped.
 5. Every failure is 422 `manual_fallback`. The buffer is zeroed, and one log line is written: `requestId`, `route`, `status`, `durationMs`, `modelId` and, for failures, the error's class name, such as `ThrottlingException`. Never a message, a body, label text or a number from the label.
@@ -73,6 +73,9 @@ The label Lambda's role can call `bedrock:InvokeModel` on the configured model a
 
 ## Decisions made here
 
+The owner accepted these on 2026-11-28 (`.kiro/specs/brief-v2-6/decisions.md`).
+
+- **Model:** Claude Sonnet 5.5 through `global.anthropic.claude-sonnet-5-5`, the owner's choice of a current mid-tier model. Tokyo has no `jp.` profile for it, so a read may run in another AWS Region. `bedrockRequestFields` turns its up-front thinking off (`between_tools`): reads stay inside API Gateway's 29 seconds and cost no thinking tokens. That value is valid only for Sonnet 5.5; change both settings together.
 - **REST API, not HTTP API.** AWS WAF can be attached to API Gateway REST APIs but not to HTTP APIs. CloudFront in front of an HTTP API would also work, but its web ACL must be in us-east-1 (a second stack), and the HTTP API's own URL would stay open around the WAF. A REST API keeps one stack in one Region with the WAF on the only URL. It also gives per-method throttling. Requests cost about $3.50 per million instead of $1.00, which is nothing at this scale. Details in the deploy guide.
 - **Three Lambda functions, three roles.** Each role has only its own grants, and none has a managed policy.
 - **The image limit is 3,750,000 bytes** rather than 3.75 × 1024², so an image that Bedrock would refuse is never accepted.

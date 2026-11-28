@@ -159,3 +159,14 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Store-bought soup packet calculator is not part of the product; prior packet values remain reference only.
 - Circle growth, if built later, is visual only and counts completed saved sessions, never button clicks or calculation power.
 - Ouroboros is removed entirely and must not be proposed or implemented.
+
+## Bedrock label reader: model and backend choices (owner, 2026-11-28)
+- Model: a mid-tier model, the latest one. Configured as Claude Sonnet 5.5 through `global.anthropic.claude-sonnet-5-5` in `backend/infra/cdk.json`, with up-front thinking off (`between_tools`). Tokyo has no `jp.` profile for it, so a read may be processed outside Japan; nothing is stored. Chosen without a benchmark; check it on real labels after deploying.
+- The other open choices from the backend session are accepted as proposed:
+  - API Gateway REST API with a regional WAF, instead of an HTTP API (WAF cannot attach to HTTP APIs).
+  - `crest` is an enum of the app's six crests or null. The label schema has extra bounds (lengths, ID and language-tag patterns).
+  - Label reads are throttled to 1 per second, burst 2, below the API-wide 5 / 10.
+  - The 18 seed catalog items are `ownerApproved: true`.
+  - Each log line also carries the route and the error's class name. Never a message, body, label text or number.
+  - Kiro's unfinished SAM backend (`infra/`, only on `review-fixes`) is not merged; `backend/` replaces it. It stays in git history.
+  - The GitHub Pages build passes `VITE_LABEL_API_URL` from a repository variable.

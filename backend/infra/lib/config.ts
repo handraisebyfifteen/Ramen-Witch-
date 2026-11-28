@@ -1,10 +1,14 @@
+import { parseRequestFields, type RequestFields } from '../../src/bedrock/requestFields';
+
 /**
  * Deploy settings, read from CDK context (infra/cdk.json, or `-c key=value` on the command line).
  * Every value is checked here so a typo fails at synth time with a plain message.
  */
 export interface BackendConfig {
-  /** Bedrock foundation model ID or system-defined inference profile ID. No default: the owner picks it. */
+  /** Bedrock foundation model ID or system-defined inference profile ID. The code has no default; cdk.json holds the owner's choice. */
   bedrockModelId: string;
+  /** Model-specific Converse fields (thinking, output_config), or undefined. Must suit the model above. */
+  bedrockRequestFields: RequestFields | undefined;
   /** Exact browser origins allowed by CORS. The first one is also used on gateway and WAF error responses. */
   allowedOrigins: string[];
   /** Creates the Cognito user pool, the UserData table and /v1/me/profiles. */
@@ -77,6 +81,7 @@ export function readConfig(get: Get): BackendConfig {
 
   return {
     bedrockModelId,
+    bedrockRequestFields: parseRequestFields(get('bedrockRequestFields')),
     allowedOrigins,
     enableUserSync: bool(get, 'enableUserSync'),
     throttleRateLimit: int(get, 'throttleRateLimit', 5, 1, 1000),

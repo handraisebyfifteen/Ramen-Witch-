@@ -9,7 +9,8 @@
     ]
   },
   "context": {
-    "bedrockModelId": "",
+    "bedrockModelId": "global.anthropic.claude-sonnet-5-5",
+    "bedrockRequestFields": { "thinking": { "type": "between_tools" } },
     "allowedOrigins": "https://handraisebyfifteen.github.io,http://localhost:5173,http://localhost:4173",
     "enableUserSync": false,
     "throttleRateLimit": 5,

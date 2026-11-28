@@ -112,7 +112,11 @@ export class RamenWitchBackendStack extends Stack {
       // Structured Outputs can spend ~90 s compiling a new schema; API Gateway answers the browser after 29 s.
       timeout: Duration.seconds(120),
       reservedConcurrentExecutions: config.analyzeReservedConcurrency > 0 ? config.analyzeReservedConcurrency : undefined,
-      environment: { BEDROCK_MODEL_ID: config.bedrockModelId, ALLOWED_ORIGINS: allowedOrigins },
+      environment: {
+        BEDROCK_MODEL_ID: config.bedrockModelId,
+        ALLOWED_ORIGINS: allowedOrigins,
+        ...(config.bedrockRequestFields ? { BEDROCK_REQUEST_FIELDS: JSON.stringify(config.bedrockRequestFields) } : {}),
+      },
     });
     for (const statement of bedrockInvokeStatements(config.bedrockModelId)) analyze.role.addToPolicy(statement);
 

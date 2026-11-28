@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
@@ -50,6 +53,22 @@ describe('IAM: each Lambda role has only the actions it needs', () => {
     expect(profile.Condition).toBeUndefined();
     expect(json(model.Resource)).toContain(':bedrock:*::foundation-model/example.vision-model-v1:0');
     expect(json(model.Condition.StringLike['bedrock:InferenceProfileArn'])).toContain(':inference-profile/jp.example.vision-model-v1:0');
+  });
+
+  it('the shipped cdk.json settings (Claude Sonnet 5.5, global profile) pass and grant only that model', () => {
+    const shipped = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../infra/cdk.json'), 'utf8')).context;
+    const config = readConfig((k) => shipped[k]);
+    expect(config).toMatchObject({
+      bedrockModelId: 'global.anthropic.claude-sonnet-5-5',
+      bedrockRequestFields: { thinking: { type: 'between_tools' } },
+    });
+    const { resources } = synth({ bedrockModelId: shipped.bedrockModelId, bedrockRequestFields: shipped.bedrockRequestFields });
+    const bedrock = statementsFor(resources, 'Analyze').filter((s) => s.Action === 'bedrock:InvokeModel');
+    expect(bedrock).toHaveLength(2);
+    expect(json(bedrock[0].Resource)).toContain(':inference-profile/global.anthropic.claude-sonnet-5-5');
+    expect(json(bedrock[1].Resource)).toContain(':bedrock:*::foundation-model/anthropic.claude-sonnet-5-5');
+    expect(json(bedrock[1].Resource)).toContain(':bedrock:::foundation-model/anthropic.claude-sonnet-5-5');
+    expect(json(bedrock[1].Condition.StringLike['bedrock:InferenceProfileArn'])).toContain(':inference-profile/global.anthropic.claude-sonnet-5-5');
   });
 
   it('with a global profile, the Region-less model ARN is included too', () => {
@@ -139,6 +158,14 @@ describe('stack settings that keep photos and bodies out of storage and logs', (
       Timeout: 120,
     });
   });
+
+  it('bedrockRequestFields reaches the label reader as BEDROCK_REQUEST_FIELDS, only when set', () => {
+    const { template } = synth({ bedrockRequestFields: { thinking: { type: 'between_tools' } } });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ BEDROCK_REQUEST_FIELDS: '{"thinking":{"type":"between_tools"}}' }) },
+    });
+    expect(json(synth().resources)).not.toContain('BEDROCK_REQUEST_FIELDS');
+  });
 });
 
 describe('data, API and WAF', () => {
@@ -213,9 +240,19 @@ describe('deploy settings are checked at synth time', () => {
     expect(() => readConfig(get({ throttleRateLimit: 'fast' }))).toThrow(/throttleRateLimit/);
     expect(() => readConfig(get({ enableUserSync: 'yes' }))).toThrow(/enableUserSync/);
   });
-  it('defaults: 5 rps / burst 10 for the API, 1 / 2 for label reads, sync off', () => {
+  it('defaults: 5 rps / burst 10 for the API, 1 / 2 for label reads, sync off, no extra model fields', () => {
     expect(readConfig(get({}))).toMatchObject({
       throttleRateLimit: 5, throttleBurstLimit: 10, analyzeRateLimit: 1, analyzeBurstLimit: 2, enableUserSync: false, analyzeReservedConcurrency: 0,
+      bedrockRequestFields: undefined,
     });
+  });
+  it('model-specific fields are checked', () => {
+    expect(() => readConfig(get({ bedrockRequestFields: '{"temperature":0}' }))).toThrow(/may only set thinking and output_config/);
+    expect(() => readConfig(get({ bedrockRequestFields: 'between_tools' }))).toThrow(/JSON object/);
+    expect(readConfig(get({ bedrockRequestFields: '{"thinking":{"type":"between_tools"}}' })).bedrockRequestFields).toEqual({ thinking: { type: 'between_tools' } });
+  });
+  it('API Gateway waits 29 s for a label read, just under the 30 s the app waits', () => {
+    const post = Object.values(synth().resources).find((r) => r.Type === 'AWS::ApiGateway::Method' && r.Properties?.HttpMethod === 'POST')!;
+    expect(post.Properties!.Integration.TimeoutInMillis).toBe(29_000);
   });
 });

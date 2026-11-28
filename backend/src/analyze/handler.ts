@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context } from 'aws-lambda';
 import { createBedrockRuntimeClient, createConverseLabelReader } from '../bedrock/converseLabelReader';
 import type { LabelReader } from '../bedrock/labelReader';
+import { parseRequestFields, type RequestFields } from '../bedrock/requestFields';
 import { checkOrigin, errorResponse, jsonResponse, parseAllowedOrigins, requestIdOf } from '../shared/http';
 import { createRequestLogger, errorNameOf, type RequestLogger } from '../shared/log';
 import { parseAnalyzeRequest } from './request';
@@ -79,13 +80,20 @@ export const handler: Handler = async (event, context) => {
   if (!cached) {
     const modelId = process.env.BEDROCK_MODEL_ID ?? '';
     const log = createRequestLogger();
-    if (modelId === '') {
+    let requestFields: RequestFields | undefined;
+    let problem = modelId === '' ? 'MissingModelId' : undefined;
+    try {
+      requestFields = parseRequestFields(process.env.BEDROCK_REQUEST_FIELDS);
+    } catch {
+      problem ??= 'BadRequestFields';
+    }
+    if (problem) {
       const requestId = requestIdOf(event, context.awsRequestId);
-      log({ requestId, route: 'POST /v1/labels/analyze', status: 500, durationMs: 0, errorName: 'MissingModelId' });
+      log({ requestId, route: 'POST /v1/labels/analyze', status: 500, durationMs: 0, errorName: problem });
       return errorResponse(500, 'internal_error', requestId, null);
     }
     cached = createAnalyzeHandler({
-      reader: createConverseLabelReader({ client: createBedrockRuntimeClient(), modelId }),
+      reader: createConverseLabelReader({ client: createBedrockRuntimeClient(), modelId, requestFields }),
       allowedOrigins: parseAllowedOrigins(process.env.ALLOWED_ORIGINS),
       log,
     });

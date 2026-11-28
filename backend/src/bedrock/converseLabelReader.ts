@@ -1,6 +1,7 @@
 import {
   BedrockRuntimeClient,
   ConverseCommand,
+  type ConverseCommandInput,
   type ConverseCommandOutput,
   type ImageFormat,
 } from '@aws-sdk/client-bedrock-runtime';
@@ -8,6 +9,7 @@ import type { LabelMediaType } from '../../../schema/label-analysis.v1';
 import { LABEL_SYSTEM_PROMPT, LABEL_USER_PROMPT } from '../analyze/prompt';
 import { MODEL_OUTPUT_SCHEMA } from '../analyze/schema';
 import { ModelReplyError, type LabelReader } from './labelReader';
+import type { RequestFields } from './requestFields';
 
 /** The one call this adapter makes. Tests pass a fake with the same shape. */
 export interface ConverseClient {
@@ -18,15 +20,22 @@ export interface ConverseLabelReaderOptions {
   client: ConverseClient;
   /** Foundation model ID or inference profile ID, from BEDROCK_MODEL_ID. */
   modelId: string;
-  /** 60 ingredients at about 100 tokens each fit in 8000. */
+  /** 60 ingredients at about 100 tokens each fit in 8000. Thinking tokens count against it too. */
   maxTokens?: number;
+  /** Model-specific fields from BEDROCK_REQUEST_FIELDS, such as the thinking setting. Sent only when set. */
+  requestFields?: RequestFields;
 }
 
 const FORMATS: Record<LabelMediaType, ImageFormat> = { 'image/jpeg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp' };
 const SCHEMA_JSON = JSON.stringify(MODEL_OUTPUT_SCHEMA);
 
-/** Bedrock Converse with Structured Outputs bound to label-analysis.v1. */
-export function createConverseLabelReader({ client, modelId, maxTokens = 8000 }: ConverseLabelReaderOptions): LabelReader {
+/**
+ * Bedrock Converse with Structured Outputs bound to label-analysis.v1.
+ * No temperature or topP: current Claude models reject non-default sampling values, and the
+ * schema already fixes the shape of the answer.
+ * Only text blocks are read. A model that thinks returns reasoning blocks too; they are ignored.
+ */
+export function createConverseLabelReader({ client, modelId, maxTokens = 8000, requestFields }: ConverseLabelReaderOptions): LabelReader {
   return {
     modelId,
     async readLabel(image) {
@@ -39,7 +48,8 @@ export function createConverseLabelReader({ client, modelId, maxTokens = 8000 }:
             content: [{ image: { format: FORMATS[image.mediaType], source: { bytes: image.bytes } } }, { text: LABEL_USER_PROMPT }],
           },
         ],
-        inferenceConfig: { maxTokens, temperature: 0 },
+        inferenceConfig: { maxTokens },
+        ...(requestFields ? { additionalModelRequestFields: requestFields as ConverseCommandInput['additionalModelRequestFields'] } : {}),
         outputConfig: {
           textFormat: {
             type: 'json_schema',
