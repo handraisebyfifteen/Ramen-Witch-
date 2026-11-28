@@ -1,0 +1,17 @@
+/* AI label reader (bedrock-label-reader task 7). Works at 390 px: everything stacks in one column. */
+.label-photo, .label-confirm { margin: 8px 0; }
+.label-photo-pick { margin: 6px 0; }
+.label-photo-pick .button-like { display: block; text-align: center; padding: 10px; border-radius: 8px; border: 1px dashed var(--gold); background: #1f1b45; cursor: pointer; }
+.label-photo-pick:focus-within .button-like { outline: 2px solid var(--gold); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.label-photo-failed { border-left: 3px solid var(--gold); padding-left: 8px; }
+.label-crop { position: relative; margin: 8px 0; line-height: 0; overflow: hidden; border-radius: 8px; }
+.label-crop img { width: 100%; height: auto; max-height: 60vh; object-fit: contain; }
+.label-crop-frame { position: absolute; border: 2px solid var(--gold); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); pointer-events: none; }
+.label-confirm fieldset { border: 1px solid #5a4a96; border-radius: 8px; margin: 8px 0; padding: 8px; min-width: 0; }
+.label-ingredients { list-style: none; padding: 0; margin: 0; }
+.label-ingredients li { border-top: 1px solid #5a4a96; padding: 6px 0; overflow-wrap: anywhere; }
+.label-ingredients li.excluded { opacity: .55; }
+.label-confirm q, .label-confirm b { overflow-wrap: anywhere; }
+html[data-theme='plain'] .label-photo-pick .button-like { background: #fff; border-color: #888; }
+html[data-theme='plain'] .label-confirm fieldset, html[data-theme='plain'] .label-ingredients li { border-color: #bbb; }

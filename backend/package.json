@@ -1,0 +1,39 @@
+{
+  "name": "ramen-witch-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Optional AWS backend for Ramen Witch: Bedrock label reading, generic ingredient catalog, optional Cognito sync.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "seed:build": "tsx scripts/build-seed.ts",
+    "seed": "tsx scripts/seed-catalog.ts",
+    "synth": "cd infra && cdk synth --quiet",
+    "synth:offline": "cd infra && cdk synth --quiet -c bedrockModelId=offline.synth-check-v1:0",
+    "deploy": "cd infra && cdk deploy",
+    "destroy": "cd infra && cdk destroy",
+    "cdk": "cd infra && cdk"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1179.0",
+    "@aws-sdk/client-dynamodb": "^3.1179.0",
+    "@aws-sdk/lib-dynamodb": "^3.1179.0",
+    "ajv": "^8.20.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-cloudformation": "^3.1179.0",
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^22.20.7",
+    "aws-cdk": "^2.1149.0",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

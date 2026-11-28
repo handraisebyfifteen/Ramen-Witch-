@@ -105,6 +105,7 @@ No open fix requests right now. Item 29 (the unused `brothSalty` zero-wave strin
 
 ### Who does what (owner decision, 2026-11-23)
 The owner lets Claude Code fix some items itself, split from yours by file. Each split is written here before work starts. Until then, every open item is yours.
+- bedrock-label-reader tasks 7, 8 and the browser half of 9 (Claude Code, session ③, 2026-11-28, branch `label-photo-ui`): `src/ui/label/`, `src/engine/image.ts`, `src/engine/labelAnalysis.ts`, `src/engine/schemaCheck.ts`, `src/api/`, `src/data/catalogCache.ts`, `src/i18n/labelStrings.ts`, and the one `LabelPhotoSlot.Provider` wrapper in `BookView.tsx`. Please review that commit. Don't edit these files while that branch is open.
 
 ### Not yet: do not start these
 - Final costumed-guest art remains a placeholder until the owner supplies it.
