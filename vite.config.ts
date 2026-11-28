@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { buildIdFrom, injectBuildId } from './scripts/swBuildId.ts';
 
@@ -21,4 +22,9 @@ function serviceWorkerBuildId(): Plugin {
   };
 }
 
-export default defineConfig({ base: './', plugins: [react(), serviceWorkerBuildId()] });
+export default defineConfig({
+  base: './',
+  plugins: [react(), serviceWorkerBuildId()],
+  // backend/ has its own dependencies and Vitest suite (`npm test` inside backend/).
+  test: { exclude: [...configDefaults.exclude, 'backend/**'] },
+});

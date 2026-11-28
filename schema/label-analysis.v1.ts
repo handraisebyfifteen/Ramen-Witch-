@@ -96,8 +96,10 @@ export interface LabelAnalyzeRequest {
  * - 413 image_too_large
  * - 415 unsupported_media_type
  * - 422 manual_fallback: the model could not give a valid result. Show manual entry.
- * - 429 rate_limited (also from API Gateway and WAF, which use their own bodies)
+ * - 429 rate_limited: API Gateway throttling or the WAF per-IP limit (WAF bodies carry requestId "waf")
  * - 500 internal_error
+ * - 504 manual_fallback: API Gateway stopped waiting after 29 s (the first call after a deploy can be slow)
+ * A network or CORS failure has no body; treat it as manual_fallback too.
  */
 export const LABEL_API_ERRORS = [
   'invalid_request',
