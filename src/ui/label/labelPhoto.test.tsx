@@ -4,6 +4,7 @@ import { analyzeLabel } from '../../api/labelClient';
 import { FULL_CROP } from '../../engine/image';
 import { draftFromAnalysis, LabelDraft, LabelPhotoPatch } from '../../engine/labelAnalysis';
 import { validAnalysis } from '../../engine/labelAnalysis.fixture';
+import { HEALTH_WORDS } from '../../i18n/healthWords';
 import { LABEL_STRINGS } from '../../i18n/labelStrings';
 import { STRINGS } from '../../i18n/strings';
 import { LabelCalculator, LabelPhotoSlot, LabelPhotoSlotApi } from '../LabelCalculator';
@@ -246,5 +247,19 @@ describe('untrusted text', () => {
     expect(html).toContain(t.crestNames.glutamate);
     expect(html).toContain(LABEL_STRINGS[lang].namelessCrest);
     expect((html.match(/type="checkbox"/g) ?? []).length).toBeGreaterThanOrEqual(4); // figures + one per ingredient
+  });
+});
+
+describe('no health or nutrition words in the label reader strings (fixed rule 6)', () => {
+  it.each(['en', 'ja'] as const)('%s', (lang) => {
+    const texts: string[] = [];
+    const walk = (v: unknown): void => {
+      if (typeof v === 'string') texts.push(v);
+      else if (typeof v === 'function') walk((v as (x: string) => unknown)('50'));
+      else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+    };
+    walk(LABEL_STRINGS[lang]);
+    expect(texts.length).toBeGreaterThan(40);
+    expect(texts.filter((x) => HEALTH_WORDS.test(x))).toEqual([]);
   });
 });
