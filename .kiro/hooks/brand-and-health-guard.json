@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guard strings and data tables",
+      "description": "Text and tables are where a health claim, a room-temperature rest or a number in witch dialogue would slip in (steering product.md rules 5 and 7). After an edit under src/data/ or src/i18n/, run the guard tests: health words, the cooling rule, owner-review marks and the dialogue rules. Brand names (rule 8) have no automatic list yet; review catches them.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/(data|i18n)/",
+      "action": {
+        "type": "command",
+        "command": "npx vitest run src/ui/guards.test.tsx src/i18n/witchLines.test.ts"
+      },
+      "timeout": 120
+    }
+  ]
+}

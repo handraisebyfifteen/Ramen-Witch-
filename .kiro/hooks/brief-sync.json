@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Trace brief changes to the specs",
+      "description": "Every requirement quotes the owner's brief by section number, for example [7.1]. When the brief changes, list the requirements that quote a changed section so none keeps an old number. Read-only: the owner decides what changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)docs/brief/ramen-witch-brief\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "The owner's brief, docs/brief/ramen-witch-brief.md, has just changed. Do not edit any file.\n1. Run `git diff -- docs/brief/ramen-witch-brief.md` (against HEAD) and list the section numbers whose text changed, for example 6.4 or 7.1.\n2. Search .kiro/specs/*/requirements.md and .kiro/specs/*/design.md for requirements that cite those sections in square brackets, for example [7.1] or [Brief 6.4].\n3. Reply with a table: spec folder, requirement number, section cited, the quoted text, and whether the new brief text still matches it (matches / changed / removed).\n4. Then list any changed section that no requirement quotes, and any owner decision in .kiro/specs/brief-v2-6/decisions.md or .kiro/steering/product.md that the change touches.\nOwner decisions override the brief. Mark those rows 'owner decision' instead of 'changed'."
+      }
+    }
+  ]
+}

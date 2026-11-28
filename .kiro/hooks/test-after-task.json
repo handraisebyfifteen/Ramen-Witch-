@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run the tests after each spec task",
+      "description": "Every task in .kiro/specs/*/tasks.md ends with the whole suite green: engine, property tests from brief section 16, render checks and the guard tests. Runs per task, so a long 'run all tasks' session cannot carry a red test into the next task.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      },
+      "timeout": 300
+    },
+    {
+      "name": "Run the tests when the agent finishes a turn",
+      "description": "Catches changes made outside a spec task (review fixes, owner decisions). On failure the test output goes back to the agent.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      },
+      "timeout": 300
+    }
+  ]
+}

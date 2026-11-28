@@ -1,0 +1,146 @@
+// Draft — owner review. The owner approves the final dialogue before release.
+//
+// All witch dialogue lives in this file. The six broth witches are friends who cook with the user, and they
+// talk like a six-person comedy troupe (brief section 4, roster sheet):
+//   katsuobushi  かつお節  the leader: runs the show, short orders, the final word
+//   chicken      鶏ガラ    the mood-maker: cheerful and bright
+//   pork         豚骨      the runaway funny one: loud, goes too far, "more bones, richer soup"
+//   kombu        昆布      easygoing: slow, sleepy, relaxed
+//   shellfish    貝        the sensible one: polite, precise, common sense
+//   niboshi      煮干し    sharp-tongued and contrary, but right
+//
+// Rules for every line (src/i18n/witchLines.test.ts checks the ones a test can check):
+// - Japanese is the original. English is a localisation, not a word-for-word translation.
+// - Short, for a phone. Each line carries one real cooking instruction that matches the step text.
+// - No numbers. Times, temperatures and amounts come from the engine and appear in the step text.
+// - No health claims, no brand names. Nothing suggests leaving broth out; overnight always means the refrigerator.
+// - Use ’ for apostrophes. React escapes ' and some tests look for the raw line in the page.
+//
+// Chicken and pork both speak the six shared bone steps (setup, boil, top-up, stop, reduce, strain). The cooking
+// guide looks lines up by step only, so those lines suit either bone witch.
+
+import type { StepKey } from '../engine/timeline';
+import type { Lang } from './strings';
+
+export interface WitchLines {
+  /** What the step's witch says under the step text (Full assist). */
+  steps: Record<StepKey, string>;
+  /** The leader's closing order on the last step (Minimal assist). */
+  leaderLine: string;
+  /** Niboshi's one-liner when the upper salinity estimate reaches the 2.0% warning line. */
+  niboshiWarning: string;
+  /** The broth witch's chant while the circle summons the bowl. */
+  summonChant: (witch: string) => string;
+}
+
+const ja: WitchLines = {
+  steps: {
+    // Chicken and pork, shared bone steps
+    bonesSetup: '骨コンビ参上！ 骨を入れて、水はかぶるまで！',
+    heatBoil: '強火でぐらぐら！ 混ぜて、アクもすくう！ 忙しい！',
+    boilTopup: '水が減ったら足し水！ 骨が出たらかつお節に怒られる！',
+    stopTopping: '足し水はここまで！ 怒られる前にやめる、これ大事！',
+    boilReduce: '混ぜて混ぜて！ 焦がしたら全員まとめて怒られるよ！',
+    strain: 'こしたら余りは急いで冷まして冷蔵庫！ はい解散！',
+
+    // Chicken (鶏ガラ), chintan only
+    chintanPrewarm: 'まずは骨をぽかぽかに。沸かさないよ、まだだよ！',
+    heat85: 'そーっと、そーっと。ぐらっときたら火を弱める！',
+    holdChintan: '澄んでる澄んでる！ 骨が顔を出したら水を足してね！',
+
+    // Pork (豚骨), pork only
+    blanch: '下ゆでだ！ 汚れを出す！ ついでに骨も増やしとく？',
+    discardBlanch: 'ゆで汁は捨てる！ えっ飲まないの？ 捨てる！ 新しい水！',
+
+    // Katsuobushi (かつお節), the leader
+    kfHeat: 'おい豚骨！ つまみに触るな！ 火加減は画面のとおりだ！',
+    kfSteep: '入れたら混ぜるな！ 待て！ …鶏ガラ、お前もだ！',
+    kfThickLow: '弱火のままだ。タイマーが鳴るまで全員動くな！',
+    kfThickAlt: '別の手でいくぞ。弱めに煮出せ。火から目を離すな！',
+    kfCoolSmall: '火を止めろ。冷めたらこして冷蔵庫だ。出しっぱなしにするな！',
+    kfCoolLarge: '量が多いぞ！ 氷水で一気に冷やせ！ ぼやぼやするな！',
+    kfStrain: 'こせ。絞るな。余りは冷まして冷蔵庫。…ったく、やっと静かだ。',
+
+    // Kombu (昆布), easygoing
+    kbSoak: '沸かさないでねぇ…低い温度で…ゆっくり…ぐう。',
+    kbRemove: '…ん？ 出番？ 沸く前にわたしを出してぇ…',
+    kbReplace: 'くたびれた昆布は交代…新しい子を入れて、時間がきたら出してねぇ',
+    kbStrainCool: 'こして…すぐ冷まして…冷蔵庫へ…わたしはお昼寝へ…',
+
+    // Shellfish (貝), the sensible one
+    shCold: '冷たい水から始めます。豚骨さん、強火はまだです。',
+    shOpen: '殻が開いたらタップしてください。それから弱火です。',
+    shHold: '温度は画面の範囲で。沸かすと身が硬くなります。',
+    shPull: '引き上げて、こして、冷まして、冷蔵庫。普通にやれば大丈夫です。',
+
+    // Niboshi (煮干し), contrary but right
+    nbPrep: '頭とワタは取れ。面倒？ 知らないよ。苦くなるだけ。',
+    nbSoak: 'つけ置きは省くな。文句ある？ 味に出るんだよ。',
+    nbSoakFridge: 'ひと晩つけるなら冷蔵庫。なんだ、当たり前だろ。',
+    nbSimmer: 'タイマーで終わり。豚骨みたいに煮続けたら苦いだけ。',
+    nbCool: 'すぐ冷ませ。出しっぱなし？ ばか言うな。',
+    nbSecondRest: '追い煮干しを入れて冷蔵庫で休ませる。…こっちは休みなしだよ。',
+    nbSecondHeat: 'また温める。タイマー見てるか？ こっちは見てるぞ。',
+    nbStrain: 'こして冷まして冷蔵庫。…ふん、悪くないじゃないか。',
+  },
+  leaderLine: 'こせ！ 急いで冷ませ！ 冷蔵庫だ！ 出しっぱなしは許さんぞ！',
+  niboshiWarning: '警告線だ。止めないよ。自分の舌で確かめな。',
+  summonChant: (witch) => `${witch}: 魔法陣よ、回れ。タレよ、輝け。いでよ、ラーメン！`,
+};
+
+const en: WitchLines = {
+  steps: {
+    // Chicken and pork, shared bone steps
+    bonesSetup: 'Bone duo, reporting in! Bones in, water just over the top!',
+    heatBoil: 'Big flame, big boil! Stir! Skim! So busy!',
+    boilTopup: 'Water low? Top it up! Bare bones get us yelled at!',
+    stopTopping: 'No more water! Stop before the boss yells. Key skill!',
+    boilReduce: 'Stir, stir! Scorch it and we all get yelled at!',
+    strain: 'Strain, cool the rest fast, refrigerate! Okay, scatter!',
+
+    // Chicken, chintan only
+    chintanPrewarm: 'Warm the bones up nice and cozy. No boiling. Not yet!',
+    heat85: 'Gently, gently. If it starts to roll, turn it down!',
+    holdChintan: 'So clear! If a bone peeks out, add water!',
+
+    // Pork, pork only
+    blanch: 'Blanch time! Boil the gunk out! Sneak in more bones? No?',
+    discardBlanch: 'Dump that water! What, we don’t drink it? Dump! Fresh water!',
+
+    // Katsuobushi, the leader
+    kfHeat: 'Hey, Pork! Hands off the dial! Heat as the screen says!',
+    kfSteep: 'Flakes in. No stirring! Wait! …That means you too, Chicken!',
+    kfThickLow: 'Keep it low. Nobody moves till the timer rings!',
+    kfThickAlt: 'Plan B. Gentle simmer. Eyes on the flame!',
+    kfCoolSmall: 'Heat off. Cool, strain, refrigerate. Don’t you leave it out!',
+    kfCoolLarge: 'Big batch! Ice bath, fast! Quit dawdling!',
+    kfStrain: 'Strain. Don’t squeeze. Cool, refrigerate. …Finally, quiet.',
+
+    // Kombu, easygoing
+    kbSoak: 'Don’t let it boil… low and slow… zzz.',
+    kbRemove: '…Hm? My turn? Take me out before it boils…',
+    kbReplace: 'Tired kombu clocks out… new piece in, out when the timer’s up.',
+    kbStrainCool: 'Strain… cool it quick… into the fridge… and me, a nap…',
+
+    // Shellfish, the sensible one
+    shCold: 'We start in cold water. Pork, the big flame can wait.',
+    shOpen: 'Shells open? Tap, please. Then lower the heat.',
+    shHold: 'Keep it in the range on screen. Boiling makes them tough.',
+    shPull: 'Lift out, strain, cool, refrigerate. Just do it normally.',
+
+    // Niboshi, contrary but right
+    nbPrep: 'Heads and guts off. Too much work? Not my problem. Bitter.',
+    nbSoak: 'Don’t skip the soak. Got a problem? It shows in the taste.',
+    nbSoakFridge: 'Overnight means the fridge. What? That’s obvious.',
+    nbSimmer: 'Stop at the timer. Boil it like Pork does and it’s just bitter.',
+    nbCool: 'Cool it now. Leave it out? Don’t be ridiculous.',
+    nbSecondRest: 'More niboshi in, then it rests in the fridge. I never rest.',
+    nbSecondHeat: 'Heat it again. Watching the timer? I am.',
+    nbStrain: 'Strain, cool, refrigerate. …Hmph. Not bad.',
+  },
+  leaderLine: 'Strain! Cool fast! Fridge! Nobody leaves broth out!',
+  niboshiWarning: 'That’s the warning line. I won’t stop you. Taste and decide.',
+  summonChant: (witch) => `${witch}: Circle, turn. Tare, shine. Ramen, rise!`,
+};
+
+export const WITCH_LINES: Record<Lang, WitchLines> = { ja, en };
