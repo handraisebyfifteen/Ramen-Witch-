@@ -2,12 +2,13 @@ import { Richness, PotType, TareType } from '../data/constants';
 import { SaltLevel, Strength } from '../data/strength';
 import { OilFinish, OilKind, OilMethod } from '../data/oils';
 import { BeefStyle, Meat } from '../data/meatRegions';
-import { TareIngredient } from '../data/tareIngredients';
 import { RegionId } from '../data/regions';
 import { Lang } from '../i18n/strings';
 import { Assist } from '../engine/timeline';
 import { SoupKey } from '../engine/plan';
 import { UnitSystem } from '../ui/format';
+import type { DensityCalibration } from '../engine/density';
+import type { IngredientProfile, TareSlot } from '../engine/ingredientProfile';
 
 export interface Settings {
   lang: Lang;
@@ -62,8 +63,11 @@ export interface TarePage {
   id: string;
   name: string;
   type: TareType;
-  ingredients: TareIngredient[];
+  /** Rows. A row with `profileId` is a template slot whose salt % comes from that ingredient profile. */
+  ingredients: TareSlot[];
   finalG: number | null;
+  /** Measured density of this tare (bedrock-label-reader R4.2). Absent: the fallback for the type. */
+  density?: DensityCalibration;
 }
 
 export interface SoupPage {
@@ -144,6 +148,8 @@ export interface Book {
   chashu: ChashuPage[];
   oils: OilPage[];
   overrides: Record<string, number>;
+  /** Saved ingredient profiles (bedrock-label-reader R3.4). Older data has none. */
+  ingredients: IngredientProfile[];
 }
 
 /** What the user saw when they picked the level. Shown unchanged while the bowl is locked. */

@@ -1,4 +1,6 @@
 import { StepKey, Witch6 } from '../engine/timeline';
+import type { LabelFormat, LabelRejectReason } from '../engine/labelConversion';
+import type { ProfileSource } from '../engine/ingredientProfile';
 
 type P = { n?: number; of?: number; tempC?: number; min?: number; grams?: number };
 type StepText = { text: (p: P) => string; line: string };
@@ -236,6 +238,8 @@ const en2 = {
     water: 'Water used', strength: 'Strength', expected: 'Expected salinity', body: 'Body', brix: 'Brix', waterType: 'Water', hardness: 'hardness', taste: 'Taste level', topped: 'Top-up cast',
     tools: 'Tools', wand: 'Wand', staff: 'Staff (ladle)', method: 'Method', core: 'Core target', bath: 'Water bath', total: 'Total time',
     localRules: 'Heating rules change by place. Follow your local rules first.',
+    densityMeasured: (d: string, ml: string, g: string, date: string) => `Density: ${d} g/ml (measured on ${date}: ${ml} ml = ${g} g)`,
+    densityFallback: (d: string) => `Density: ${d} g/ml (starting value)`,
   },
   // Guests
   guestsTitle: 'The costumed guests', guestsIntro: 'The witches host. Noodles and toppings arrive in Halloween costumes.',
@@ -260,6 +264,60 @@ const en2 = {
   } as Record<string, string>,
   settingsTitle: 'Settings', coreTip: 'Core tip',
   safety: 'Quick-cool any broth, tare, oil, chashu or soaking ingredients not used immediately and refrigerate them. Store broth without tare. Reheat fully before serving.',
+
+  // Bedrock label reader: "Calculate from label" (R1), ingredient profiles (R3.4), tare density (R4)
+  labelCalc: 'Calculate from label', labelCalcTitle: 'Salt % from the label',
+  labelFormat: 'What the label shows',
+  labelFormats: {
+    'salt-per-100g': 'Salt equivalent per 100 g', 'sodium-per-100g': 'Sodium per 100 g',
+    'salt-per-serving': 'Salt equivalent per serving', 'sodium-per-serving': 'Sodium per serving',
+  } as Record<LabelFormat, string>,
+  labelAmount: 'Amount on the label', labelUnit: 'Unit', labelServing: 'Serving size (g)',
+  labelNutrients: { salt: 'salt equivalent', sodium: 'sodium' },
+  labelBases: { 'per-100g': 'per 100 g', 'per-serving': 'per serving' },
+  labelStep: {
+    amount: (nutrient: string, amount: string, unit: string, basis: string) => `Label: ${nutrient} ${amount} ${unit} ${basis}`,
+    serving: (g: string) => `Serving: ${g} g`,
+    mgToG: (mg: string, g: string) => `${mg} mg ÷ 1000 = ${g} g`,
+    sodiumToSalt: (sodiumG: string, saltG: string) => `Salt equivalent = sodium ${sodiumG} g × 2.54 = ${saltG} g`,
+    per100g: (saltG: string, pct: string) => `${saltG} g of salt in 100 g = ${pct}%`,
+    perServing: (saltG: string, servingG: string, pct: string) => `Salt % = ${saltG} g ÷ ${servingG} g × 100 = ${pct}%`,
+  },
+  labelResult: (pct: string) => `Salt %: ${pct}%`,
+  labelRounded: 'Rounded to 0.01%. This is the value Apply puts in.',
+  labelApply: 'Apply', labelCancel: 'Cancel',
+  labelNothingYet: 'Nothing changes until you tap Apply.',
+  labelEnterAmount: 'Enter the amount from the label.',
+  labelReasons: {
+    'unknown-format': 'Not calculated: choose what the label shows and its unit.',
+    'amount-invalid': 'Not calculated: the label amount must be a number of 0 or more.',
+    'serving-invalid': 'Not calculated: enter the serving size in g (more than 0).',
+    'out-of-range': 'Not calculated: the result is not between 0% and 100%. Check the numbers and the unit (mg or g).',
+  } as Record<LabelRejectReason, string>,
+  labelVaries: "Salt varies a lot between products. Read it from this product's label.",
+  labelOffer: 'Salt % differs by product: calculate it from the label',
+  labelUpdatesProfile: (name: string) => `Apply updates the profile "${name}" and every tare page that uses it.`,
+  // Ingredient profiles
+  profilesTitle: 'Ingredient profiles',
+  profilesIntro: 'Save an ingredient once with its salt %. Tare pages that use it take the salt % from here.',
+  profileDensity: 'Density (g/ml, optional)', profileCheckedOn: 'Checked on', profileSource: 'Source',
+  profileSources: { manual: 'typed in', label: 'from a label', catalog: 'from the catalog' } as Record<ProfileSource, string>,
+  addProfile: 'Save profile', editProfile: 'Edit', updateProfile: 'Save changes', newProfile: 'New profile',
+  profileInvalid: 'Enter a name and a salt % from 0 to 100. A density, if given, must be above 0.',
+  profileSlot: 'Ingredient profile', profileNone: 'None (type the salt % here)',
+  profileFromSlot: 'Save as profile',
+  profileLinked: (pct: string, source: string, date: string) => `Salt % ${pct}% comes from the profile (${source}, checked ${date}).`,
+  approxMl: (ml: string) => `about ${ml} ml`,
+  editTare: 'Edit', saveTareChanges: 'Save changes', cancelEdit: 'Cancel', editingTare: (name: string) => `Editing: ${name}`,
+  // Tare density
+  densityTitle: 'Density for the Bowl',
+  densityCalibrated: (d: string, ml: string, g: string, date: string) => `The Bowl uses ${d} g/ml, measured on ${date} (${ml} ml weighed ${g} g).`,
+  densityFallback: (d: string, type: string) => `The Bowl uses ${d} g/ml, the starting value for ${type}. Weigh a known volume to use your own.`,
+  densityVolume: 'Known volume (ml)', densityWeight: 'Weight of that volume (g)',
+  densityPreview: (g: string, ml: string, d: string) => `${g} g ÷ ${ml} ml = ${d} g/ml`,
+  densitySave: 'Use this density', densityClear: 'Back to the starting value',
+  densityInvalid: 'Enter a volume and a weight above 0.',
+  densityUnusual: 'Unusual for a tare (most are 0.9-1.5 g/ml). Check the measurement.',
 };
 
 const ja2: typeof en2 = {
@@ -412,6 +470,8 @@ const ja2: typeof en2 = {
     water: '使った水', strength: '濃さ', expected: '予想塩分', body: 'コク', brix: 'Brix', waterType: '水', hardness: '硬度', taste: '味見のレベル', topped: '追加を振った',
     tools: '道具', wand: '杖', staff: '杖(お玉)', method: '方法', core: '中心の目標温度', bath: '湯の温度', total: '合計時間',
     localRules: '加熱のルールは地域で異なります。地元のルールを優先してください。',
+    densityMeasured: (d, ml, g, date) => `密度: ${d} g/ml (${date} に測定: ${ml} ml = ${g} g)`,
+    densityFallback: (d) => `密度: ${d} g/ml (初期値)`,
   },
   guestsTitle: '衣装のゲスト', guestsIntro: '魔女がホスト役です。麺とトッピングはハロウィンの衣装で登場します。',
   guests: {
@@ -434,6 +494,57 @@ const ja2: typeof en2 = {
   },
   settingsTitle: '設定', coreTip: '基本の心得',
   safety: 'すぐ使わないだし、タレ、油、チャーシュー、浸漬中の素材はすばやく冷まし、冷蔵庫へ入れます。だしはタレを入れず保存し、出す前に十分温め直します。',
+
+  labelCalc: 'ラベルから計算', labelCalcTitle: 'ラベルから塩分%',
+  labelFormat: 'ラベルの表示',
+  labelFormats: {
+    'salt-per-100g': '100gあたりの食塩相当量', 'sodium-per-100g': '100gあたりのナトリウム',
+    'salt-per-serving': '1食分あたりの食塩相当量', 'sodium-per-serving': '1食分あたりのナトリウム',
+  },
+  labelAmount: 'ラベルの数値', labelUnit: '単位', labelServing: '1食分の量 (g)',
+  labelNutrients: { salt: '食塩相当量', sodium: 'ナトリウム' },
+  labelBases: { 'per-100g': '100gあたり', 'per-serving': '1食分あたり' },
+  labelStep: {
+    amount: (nutrient, amount, unit, basis) => `ラベル: ${basis} ${nutrient} ${amount} ${unit}`,
+    serving: (g) => `1食分: ${g} g`,
+    mgToG: (mg, g) => `${mg} mg ÷ 1000 = ${g} g`,
+    sodiumToSalt: (sodiumG, saltG) => `食塩相当量 = ナトリウム ${sodiumG} g × 2.54 = ${saltG} g`,
+    per100g: (saltG, pct) => `100g中に塩 ${saltG} g = ${pct}%`,
+    perServing: (saltG, servingG, pct) => `塩分% = ${saltG} g ÷ ${servingG} g × 100 = ${pct}%`,
+  },
+  labelResult: (pct) => `塩分%: ${pct}%`,
+  labelRounded: '0.01%単位に丸めています。「反映」で入るのはこの値です。',
+  labelApply: '反映', labelCancel: 'やめる',
+  labelNothingYet: '「反映」を押すまで、何も変わりません。',
+  labelEnterAmount: 'ラベルの数値を入れてください。',
+  labelReasons: {
+    'unknown-format': '計算できません。ラベルの表示と単位を選んでください。',
+    'amount-invalid': '計算できません。ラベルの数値は0以上の数で入れてください。',
+    'serving-invalid': '計算できません。1食分の量をgで入れてください (0より大きい数)。',
+    'out-of-range': '計算できません。結果が0%〜100%の範囲にありません。数値と単位 (mgかg) を確認してください。',
+  },
+  labelVaries: '塩分は商品によって大きく違います。この商品のラベルから読み取ってください。',
+  labelOffer: '塩分%は商品で違います: ラベルから計算',
+  labelUpdatesProfile: (name) => `「反映」で、材料プロフィール「${name}」と、それを使うタレのページがすべて更新されます。`,
+  profilesTitle: '材料プロフィール',
+  profilesIntro: '材料を塩分%と一緒に一度だけ保存します。これを使うタレのページは、塩分%をここから使います。',
+  profileDensity: '密度 (g/ml、任意)', profileCheckedOn: '確認した日', profileSource: '出どころ',
+  profileSources: { manual: '手入力', label: 'ラベルから', catalog: 'カタログから' },
+  addProfile: 'プロフィールを保存', editProfile: '編集', updateProfile: '変更を保存', newProfile: '新しいプロフィール',
+  profileInvalid: '名前と、0〜100の塩分%を入れてください。密度を入れる場合は0より大きい数にしてください。',
+  profileSlot: '材料プロフィール', profileNone: 'なし (ここに塩分%を入れる)',
+  profileFromSlot: 'プロフィールとして保存',
+  profileLinked: (pct, source, date) => `塩分% ${pct}% はプロフィールの値です (${source}、${date} に確認)。`,
+  approxMl: (ml) => `約 ${ml} ml`,
+  editTare: '編集', saveTareChanges: '変更を保存', cancelEdit: 'やめる', editingTare: (name) => `編集中: ${name}`,
+  densityTitle: '丼で使う密度',
+  densityCalibrated: (d, ml, g, date) => `丼の計算は ${d} g/ml を使います。${date} に測定 (${ml} ml が ${g} g)。`,
+  densityFallback: (d, type) => `丼の計算は ${d} g/ml (${type}の初期値) を使います。決まった量を量ると、自分のタレの値を使えます。`,
+  densityVolume: '量った体積 (ml)', densityWeight: 'その重さ (g)',
+  densityPreview: (g, ml, d) => `${g} g ÷ ${ml} ml = ${d} g/ml`,
+  densitySave: 'この密度を使う', densityClear: '初期値に戻す',
+  densityInvalid: '体積と重さを0より大きい数で入れてください。',
+  densityUnusual: 'タレとしては珍しい値です (多くは 0.9〜1.5 g/ml)。測り方を確認してください。',
 };
 
 export { en2, ja2 };

@@ -8,6 +8,7 @@ import { firstCast, topUp } from '../engine/cast';
 import { planFromState } from '../store/planFromState';
 import { effectiveTareType } from '../engine/circle';
 import { tarePageSalinity } from '../engine/exportText';
+import { densityInUse } from '../engine/density';
 import { finishedSalinity } from '../engine/salinity';
 import { Strings } from '../i18n/strings';
 import { newBowl, pickLevel, setBowlInputs } from '../store/bowl';
@@ -31,6 +32,8 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const page = b.tareId ? book.tares.find((p) => p.id === b.tareId) ?? null : null;
   const liveType = page ? effectiveTareType(page.type, page.ingredients) : b.tareType;
   const livePct = page ? tarePageSalinity(page) : b.tarePct;
+  // The tare page's measured density when it has one, otherwise the starting value for the type (R4.3).
+  const density = densityInUse(liveType, page?.density).gPerMl;
   const liveBowl = Math.min(BOWL_MAX_G, Math.max(BOWL_MIN_G, b.bowlG));
 
   const hasShellfish = plan.parts.some((p) => p.soup === 'shellfish');
@@ -44,8 +47,8 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const range = snap ? { low: snap.soupLow, high: snap.soupHigh } : liveRange;
   const strength: Strength = snap ? (snap.strength ?? 'regular') : settings.strength;
   const cast = useMemo(
-    () => firstCast({ bowlG, tarePct, soupLowPct: range.low, soupHighPct: range.high, tare: tareType, strength }),
-    [bowlG, tarePct, range.low, range.high, tareType, strength],
+    () => firstCast({ bowlG, tarePct, soupLowPct: range.low, soupHighPct: range.high, tare: tareType, strength, density }),
+    [bowlG, tarePct, range.low, range.high, tareType, strength, density],
   );
   const castMl = snap ? snap.castMl : cast.ok ? cast.ml : 0;
   const castG = snap ? snap.castG : cast.ok ? cast.grams : 0;
@@ -60,7 +63,7 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
 
   const pick = (level: SaltLevel) => {
     if (!cast.ok) return;
-    const top = topUp({ bowlG, firstTareG: cast.grams, tarePct, soupHighPct: range.high, level, tare: tareType, strength });
+    const top = topUp({ bowlG, firstTareG: cast.grams, tarePct, soupHighPct: range.high, level, tare: tareType, strength, density });
     const snapshot: BowlSnapshot = {
       tareType, tarePct, bowlG, castMl: cast.ml, castG: cast.grams,
       topOk: top.ok, topMl: top.ok ? top.cast.ml : 0, topG: top.ok ? top.cast.grams : 0,
