@@ -1,0 +1,586 @@
+{
+  "schemaVersion": "ingredient-catalog.v1",
+  "latestVersion": 1,
+  "items": [
+    {
+      "canonicalId": "table-salt",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "table salt",
+        "ja": "食塩"
+      },
+      "aliases": {
+        "en": [
+          "table salt",
+          "plain salt",
+          "refined salt",
+          "salt"
+        ],
+        "ja": [
+          "食塩",
+          "精製塩",
+          "塩"
+        ]
+      },
+      "roles": [
+        "salt"
+      ],
+      "crest": null,
+      "defaultColor": "#f7f1df",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "mineral-salt",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "mineral salt",
+        "ja": "海塩"
+      },
+      "aliases": {
+        "en": [
+          "sea salt",
+          "rock salt",
+          "natural salt",
+          "mineral salt"
+        ],
+        "ja": [
+          "海塩",
+          "海水塩",
+          "岩塩",
+          "自然塩"
+        ]
+      },
+      "roles": [
+        "salt",
+        "extract"
+      ],
+      "crest": "unknown",
+      "defaultColor": "#f7f1df",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "soy-sauce",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "soy sauce",
+        "ja": "醤油"
+      },
+      "aliases": {
+        "en": [
+          "soy sauce",
+          "shoyu",
+          "shōyu"
+        ],
+        "ja": [
+          "醤油",
+          "しょうゆ"
+        ]
+      },
+      "roles": [
+        "salt",
+        "extract"
+      ],
+      "crest": "glutamate",
+      "defaultColor": "#7a3528",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "miso",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "miso",
+        "ja": "味噌"
+      },
+      "aliases": {
+        "en": [
+          "miso"
+        ],
+        "ja": [
+          "味噌",
+          "みそ"
+        ]
+      },
+      "roles": [
+        "salt",
+        "extract"
+      ],
+      "crest": "glutamate",
+      "defaultColor": "#a85b32",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "fish-sauce",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "fish sauce",
+        "ja": "魚醤"
+      },
+      "aliases": {
+        "en": [
+          "fish sauce"
+        ],
+        "ja": [
+          "魚醤",
+          "ナンプラー",
+          "しょっつる"
+        ]
+      },
+      "roles": [
+        "salt",
+        "extract"
+      ],
+      "crest": "glutamate",
+      "defaultColor": "#b87936",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "white-sugar",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "white sugar",
+        "ja": "白砂糖"
+      },
+      "aliases": {
+        "en": [
+          "white sugar",
+          "refined white sugar",
+          "granulated sugar",
+          "sugar"
+        ],
+        "ja": [
+          "白砂糖",
+          "上白糖",
+          "グラニュー糖",
+          "砂糖"
+        ]
+      },
+      "roles": [
+        "sweet"
+      ],
+      "crest": null,
+      "defaultColor": "#fff4dd",
+      "icon": "sugar-pot",
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "mirin",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "mirin",
+        "ja": "みりん"
+      },
+      "aliases": {
+        "en": [
+          "mirin"
+        ],
+        "ja": [
+          "みりん",
+          "味醂"
+        ]
+      },
+      "roles": [
+        "sweet",
+        "extract"
+      ],
+      "crest": "unknown",
+      "defaultColor": "#7f1d3f",
+      "icon": "rice-ear",
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "honey",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "honey",
+        "ja": "蜂蜜"
+      },
+      "aliases": {
+        "en": [
+          "honey"
+        ],
+        "ja": [
+          "蜂蜜",
+          "はちみつ",
+          "ハチミツ"
+        ]
+      },
+      "roles": [
+        "sweet",
+        "extract"
+      ],
+      "crest": "unknown",
+      "defaultColor": "#d6a437",
+      "icon": "bee",
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "unrefined-sweetener",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "unrefined sweetener",
+        "ja": "黒砂糖"
+      },
+      "aliases": {
+        "en": [
+          "brown sugar",
+          "raw sugar",
+          "unrefined sugar",
+          "unrefined sweetener"
+        ],
+        "ja": [
+          "黒砂糖",
+          "黒糖",
+          "きび砂糖",
+          "甜菜糖"
+        ]
+      },
+      "roles": [
+        "sweet",
+        "extract"
+      ],
+      "crest": "unknown",
+      "defaultColor": "#d6a437",
+      "icon": "plain",
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "sake",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "sake",
+        "ja": "日本酒"
+      },
+      "aliases": {
+        "en": [
+          "sake",
+          "cooking sake"
+        ],
+        "ja": [
+          "日本酒",
+          "料理酒",
+          "酒"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "succinate",
+      "defaultColor": "#f8f4e8",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "kombu",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "kombu",
+        "ja": "昆布"
+      },
+      "aliases": {
+        "en": [
+          "kombu",
+          "kelp"
+        ],
+        "ja": [
+          "昆布",
+          "こんぶ"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "glutamate",
+      "defaultColor": "#75a7c8",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "msg",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "msg",
+        "ja": "グルタミン酸ナトリウム"
+      },
+      "aliases": {
+        "en": [
+          "msg",
+          "monosodium glutamate"
+        ],
+        "ja": [
+          "グルタミン酸ナトリウム",
+          "うま味調味料"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "glutamate",
+      "defaultColor": "#f7f1df",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "katsuobushi",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "katsuobushi",
+        "ja": "鰹節"
+      },
+      "aliases": {
+        "en": [
+          "katsuobushi",
+          "bonito flakes",
+          "dried bonito"
+        ],
+        "ja": [
+          "鰹節",
+          "かつお節"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "inosinate",
+      "defaultColor": "#7a3528",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "niboshi",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "niboshi",
+        "ja": "煮干し"
+      },
+      "aliases": {
+        "en": [
+          "niboshi",
+          "dried sardines"
+        ],
+        "ja": [
+          "煮干し",
+          "にぼし"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "inosinate",
+      "defaultColor": "#75a7c8",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "dried-mushroom",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "dried mushroom",
+        "ja": "干し椎茸"
+      },
+      "aliases": {
+        "en": [
+          "dried shiitake",
+          "dried shiitake mushroom",
+          "dried mushroom",
+          "dried mushrooms"
+        ],
+        "ja": [
+          "干し椎茸",
+          "干ししいたけ",
+          "乾燥きのこ"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "guanylate",
+      "defaultColor": "#8a6048",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "clam-stock",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "clam stock",
+        "ja": "貝だし"
+      },
+      "aliases": {
+        "en": [
+          "clam stock",
+          "clam broth"
+        ],
+        "ja": [
+          "貝だし",
+          "貝出汁",
+          "あさりだし",
+          "しじみだし"
+        ]
+      },
+      "roles": [
+        "extract"
+      ],
+      "crest": "succinate",
+      "defaultColor": "#75a7c8",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "acid-seasoning",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "acid seasoning",
+        "ja": "ポン酢"
+      },
+      "aliases": {
+        "en": [
+          "ponzu",
+          "vinegar",
+          "rice vinegar",
+          "citrus",
+          "ume",
+          "ponzu sauce"
+        ],
+        "ja": [
+          "ポン酢",
+          "ぽん酢",
+          "酢",
+          "米酢",
+          "柑橘",
+          "梅",
+          "梅酢"
+        ]
+      },
+      "roles": [
+        "salt",
+        "extract"
+      ],
+      "crest": "acid",
+      "defaultColor": "#d9b24c",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    },
+    {
+      "canonicalId": "dashi-pack",
+      "schemaVersion": "ingredient-catalog.v1",
+      "catalogVersion": 1,
+      "names": {
+        "en": "dashi pack",
+        "ja": "だしパック"
+      },
+      "aliases": {
+        "en": [
+          "dashi pack",
+          "dashi packet"
+        ],
+        "ja": [
+          "だしパック",
+          "出汁パック"
+        ]
+      },
+      "roles": [
+        "salt",
+        "extract"
+      ],
+      "crest": "unknown",
+      "defaultColor": "#d8c9a7",
+      "icon": null,
+      "density": null,
+      "saltFallbackPct": null,
+      "source": "brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts",
+      "checkedDate": "2026-11-28",
+      "ownerApproved": true
+    }
+  ],
+  "removed": []
+}
