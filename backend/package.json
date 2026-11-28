@@ -13,7 +13,7 @@
     "seed:build": "tsx scripts/build-seed.ts",
     "seed": "tsx scripts/seed-catalog.ts",
     "synth": "cd infra && cdk synth --quiet",
-    "synth:offline": "cd infra && cdk synth --quiet -c bedrockModelId=offline.synth-check-v1:0",
+    "synth:offline": "cd infra && cdk synth --quiet",
     "deploy": "cd infra && cdk deploy",
     "destroy": "cd infra && cdk destroy",
     "cdk": "cd infra && cdk"

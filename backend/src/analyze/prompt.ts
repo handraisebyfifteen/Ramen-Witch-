@@ -23,7 +23,7 @@ Rules
    - sodiumMg is sodium (ナトリウム, Na) in mg; convert a printed g value to mg. saltEquivalentG is salt equivalent (食塩相当量, Salt) in g.
    - Use null for anything not printed, unreadable, a range, or a "less than" value, and add a warning.
 8. detectedLanguages: BCP-47 tags of the languages printed on the label, for example ja, en, zh-Hant.
-9. confidence: 0 to 1, how sure you are that the entry was read correctly. evidence: the label text that supports the entry, at most 200 characters.
+9. confidence: 0 to 1, how sure you are that the entry was read correctly. evidence: the few words of label text that support the entry, often the same as sourceText; keep it short, at most 200 characters.
 10. warnings: short plain notes about reading problems, such as blur, a cut-off table, two tables, or an unusual basis. At most 20.
 11. Never write health, diet, nutrition-benefit or medical statements, and never judge an ingredient as good or bad.
 12. schemaVersion is "label-analysis.v1". requiresManualReview is true.

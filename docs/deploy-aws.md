@@ -42,35 +42,33 @@ aws sts get-caller-identity   # shows your account number: it works
 
 The key is saved in `~/.aws/credentials` on your Mac only. Never paste it into the app, a chat, an issue, or any file in this repository. The browser never needs AWS keys: it only knows the API URL.
 
-## 3. Choose a Bedrock model and turn it on
+## 3. The Bedrock model, and turning it on
 
-The backend does not fix a model. You pick one, and you can change it later. The design asks you to compare candidates on real Japanese and foreign-language labels before settling on one.
+The model is a setting in `backend/infra/cdk.json`, not part of the code. It is already set to the owner's choice (2026-11-28): **Claude Sonnet 5.5**, Anthropic's current mid-size model, through the inference profile `global.anthropic.claude-sonnet-5-5`. It reads images and supports Structured Outputs, which the backend needs.
 
-The model must:
+**Where the photo is processed.** In Tokyo, Claude Sonnet 5.5 is offered only through a `global.` profile, so Bedrock may run each read in any AWS commercial Region, not only in Japan. There is no `jp.` profile for this model. Bedrock keeps no copy of the photo or the answer as long as invocation logging stays off (section 7). If photos must be processed in Japan, pick a model that has a `jp.` profile, such as Claude Opus 5.5 (`jp.anthropic.claude-opus-5-5`, roughly twice the price per read), and remove `bedrockRequestFields` (step 4).
 
-- accept **images**,
-- support **Structured Outputs** (on the model's card in the console, under Bedrock → Model catalog),
-- be available in your Region. In Tokyo, an inference profile whose ID starts with `jp.` keeps requests inside Japan (Tokyo and Osaka). A `global.` profile may send the photo to any AWS Region in the world. For label photos, prefer `jp.`.
-
-List what your account offers:
+Check that the profile is available to your account:
 
 ```sh
-# Inference profiles that stay in Japan
-aws bedrock list-inference-profiles --region ap-northeast-1 \
-  --query "inferenceProfileSummaries[?starts_with(inferenceProfileId, 'jp.')].[inferenceProfileId, inferenceProfileName]" \
-  --output table
-
-# Models in Tokyo that accept images
-aws bedrock list-foundation-models --region ap-northeast-1 --by-output-modality TEXT \
-  --query "modelSummaries[?contains(inputModalities, 'IMAGE')].[modelId, modelName]" --output table
+aws bedrock get-inference-profile --region ap-northeast-1 \
+  --inference-profile-identifier global.anthropic.claude-sonnet-5-5 \
+  --query "[inferenceProfileId, status]" --output text
+# global.anthropic.claude-sonnet-5-5   ACTIVE
 ```
 
-A small, fast Claude Haiku-class model or Amazon Nova Lite-class model through a `jp.` profile is a reasonable first candidate. Copy its ID exactly, for example `jp.<provider>.<model-name>`.
+To see the other options later (`jp.` profiles stay in Japan, `global.` ones may not):
 
-**Turn it on.** In the console, open **Amazon Bedrock → Playgrounds → Chat**, select the model, and send "hello".
+```sh
+aws bedrock list-inference-profiles --region ap-northeast-1 \
+  --query "inferenceProfileSummaries[].[inferenceProfileId, inferenceProfileName]" --output table
+```
 
-- Most models are enabled automatically the first time they are used. Doing that first call yourself, as your admin user, proves your account can use the model before the app tries.
-- Anthropic models **older than Claude Opus 4.7** ask once for a short use-case form. Fill it in. Newer Anthropic models and Amazon models do not ask.
+**Turn it on.** In the console, open **Amazon Bedrock → Playgrounds → Chat**, choose **Claude Sonnet 5.5**, and send "hello". Do this before the app's first read:
+
+- The first call subscribes your account to the model through AWS Marketplace, which needs your admin rights. The Lambda's role is not allowed to subscribe, so if the app goes first, its reads fail with `AccessDeniedException`.
+- Claude Sonnet 5.5 asks for no use-case form. Only Anthropic models older than Claude Opus 4.7 do.
+- Anthropic models are billed through AWS Marketplace. The charges are on your normal AWS bill, listed under the model provider rather than under "Amazon Bedrock".
 
 ## 4. Configure the backend
 
@@ -86,7 +84,8 @@ Open `backend/infra/cdk.json` in a text editor and edit the `context` block at t
 
 | Setting | What to put |
 |---|---|
-| `bedrockModelId` | The model or profile ID from step 3. **Required**: deploy stops with a message while it is empty. |
+| `bedrockModelId` | Already `global.anthropic.claude-sonnet-5-5` (step 3). Change it only to use another model. Deploy stops with a message if it is empty. |
+| `bedrockRequestFields` | Settings only this model understands, sent with every read. Already `{ "thinking": { "type": "between_tools" } }`: Claude Sonnet 5.5 answers without thinking first. Reading a label is transcription, so this keeps reads fast (API Gateway waits only 29 seconds) and cheap. **Other models reject this value.** When you change `bedrockModelId`, delete this line, then test a read (section 9). |
 | `allowedOrigins` | The web addresses allowed to call the API, comma-separated, with no paths. Already filled in: `https://handraisebyfifteen.github.io` (GitHub Pages) and `http://localhost:5173`, `http://localhost:4173` (`npm run dev` / `npm run preview`). Add your own domain if you move the app. |
 | `enableUserSync` | `false` (default) or `true` for sign-in and profile sync (section 11). |
 | `throttleRateLimit`, `throttleBurstLimit` | API-wide limit: 5 requests per second, bursts of 10. |
@@ -97,7 +96,7 @@ Open `backend/infra/cdk.json` in a text editor and edit the `context` block at t
 Check that everything is in order. Neither command contacts AWS:
 
 ```sh
-npm test              # about 150 tests
+npm test              # about 160 tests
 npm run synth         # builds the CloudFormation template from your settings
 ```
 
@@ -164,6 +163,7 @@ node -e 'const f=require("fs").readFileSync(process.argv[1]);process.stdout.writ
 - **200** with `"schemaVersion":"label-analysis.v1"`: it works.
 - **504 `manual_fallback` on the very first read**: normal. The first call with a new schema makes Bedrock prepare it, which can take up to about 90 seconds, and API Gateway stops waiting after 29. Wait two minutes and try again. Bedrock keeps the prepared schema for 24 hours, so this can happen again on the first read of a day.
 - **422 `manual_fallback`**: the model failed or gave an invalid answer. Look up the log line (section 13) to see why.
+- **504 on long ingredient lists, again and again**: the model needs more than 29 seconds to write the answer. `durationMs` in the log shows how long reads take. Raising the limit needs a code change on both sides (API Gateway's 29 seconds and the app's own 30-second wait), so report it rather than editing settings.
 
 ## 10. Connect the app
 
@@ -177,7 +177,7 @@ VITE_LABEL_API_URL=https://abc123.execute-api.ap-northeast-1.amazonaws.com
 
 Restart `npm run dev`. `.env.local` is ignored by git.
 
-**On GitHub Pages**, open the repository on GitHub, then **Settings → Secrets and variables → Actions → Variables → New repository variable**. Set the name to `VITE_LABEL_API_URL` and the value to the same URL. The Pages build has to pass it to Vite: the build step in `.github/workflows/pages.yml` needs `env: VITE_LABEL_API_URL: ${{ vars.VITE_LABEL_API_URL }}`. That workflow line is not in place yet. The URL is not a secret, since it ends up in the published JavaScript anyway.
+**On GitHub Pages**, open the repository on GitHub, then **Settings → Secrets and variables → Actions → Variables → New repository variable**. Set the name to `VITE_LABEL_API_URL` and the value to the same URL. The build step in `.github/workflows/pages.yml` passes it to Vite. Pages deploys only when you start it, so run it again afterwards: **Actions → Deploy to GitHub Pages → Run workflow**. Without the variable, the published app has no photo reading and stays fully local. The URL is not a secret, since it ends up in the published JavaScript anyway.
 
 If the browser console says "CORS", the page's origin is missing from `allowedOrigins`, or is spelled differently (for example `https://handraisebyfifteen.github.io/` with a slash). Fix `cdk.json` and run `npm run deploy` again.
 
@@ -193,33 +193,33 @@ Prices change; check [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) 
 
 - Photo resized by the app to about 1600 × 1200 px. For Claude models that is about ⌈1600/28⌉ × ⌈1200/28⌉ ≈ 2,500 image tokens; Amazon Nova counts a similar amount.
 - Instructions, catalog list and output schema: about 1,500 tokens. **Input ≈ 4,000 tokens.**
-- Answer for a label with about 15 ingredients: **output ≈ 1,500 tokens**. The answer is capped at 8,000 tokens.
+- Answer for a label with about 15 ingredients: **output ≈ 1,500 tokens**. The answer is capped at 8,000 tokens. Thinking is off (`bedrockRequestFields`), so no thinking tokens are billed on top.
 
 **Model cost per 100 reads** = 100 × (4,000 × input price + 1,500 × output price) ÷ 1,000,000
 
 | Model price per million tokens (input / output) | Typical, 100 reads | Worst case, 100 reads (8,000-token answers) |
 |---|---|---|
-| $1.00 / $5.00 (Claude Haiku 4.5 list price) | **$1.15** | $4.40 |
-| $0.11 / $0.55 (Claude Haiku 5.5 through a `jp.` profile, from third-party price lists in Nov 2026; confirm on the AWS page) | **$0.13** | $0.48 |
+| $2.00 / $10.00 (**Claude Sonnet 5.5, `global.` profile: the configured model**. From a third-party price list in Nov 2026; confirm on the AWS page) | **$2.30** | $8.80 |
+| $0.11 / $0.55 (Claude Haiku 5.5 through a `jp.` profile, for comparison) | $0.13 | $0.48 |
 
 **Everything else**
 
 | Item | Cost |
 |---|---|
 | API Gateway (REST): about 300 requests per 100 reads, at roughly $3.50–4.25 per million | under $0.01 |
-| Lambda (arm64): 100 reads × 512 MB × about 6 s = 300 GB-seconds | $0.00 (the free tier covers 400,000 GB-seconds a month) |
+| Lambda (arm64): 100 reads × 512 MB × about 15 s = 750 GB-seconds | $0.00 (the free tier covers 400,000 GB-seconds a month) |
 | DynamoDB (on demand, point-in-time recovery, a few KB) | about $0.00 |
 | CloudWatch Logs: one short line per request, kept 14 days | about $0.00 |
 | **AWS WAF: fixed, whether or not anyone uses the app** | **$5 web ACL + $1 rule = $6/month** until 31 Jan 2027; from 1 Feb 2027 AWS charges about $7.30/month per protected resource instead, plus $0.60 per million requests |
 | Cognito, only if sync is on | free up to 10,000 monthly active users |
 
-So a month with 100 label reads costs about **$6–7**, mostly the WAF.
+So a month with 100 label reads costs about **$8–9**: about $6 for the WAF and $2.30 for the model.
 
 **Usage limits, and why they matter.** The label endpoint is public: anyone who finds the URL can call it, and every call is a paid model call. The limits cap how fast money can be spent. They do not cap the total.
 
 - Label reads are limited to 1 per second (burst 2) across all users, and each IP address to 100 requests per 5 minutes. A user who goes over gets `429 rate_limited`, and the app falls back to manual entry.
-- Worst case at 1 read per second all day: 86,400 reads, about $990 a day at $1/$5 pricing or $110 a day at $0.11/$0.55. A single IP address alone could reach a third of that.
-- To lower the ceiling, reduce `analyzeRateLimit`, or set `analyzeReservedConcurrency` to `1`. One read takes about 5 seconds, so that allows roughly 17,000 reads a day. Don't set reserved concurrency on a new AWS account: new accounts have a total of only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value". Then redeploy.
+- Worst case at 1 read per second all day: 86,400 reads, about **$2,000 a day** at Claude Sonnet 5.5 prices. A single IP address alone could reach a third of that.
+- To lower the ceiling, set `analyzeReservedConcurrency` to `1`, then redeploy. Only one read then runs at a time. A read takes roughly 10 seconds (the log's `durationMs` shows yours), so that allows about 8,600 reads a day, about $200. Don't set reserved concurrency on a new AWS account: new accounts have a total of only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value".
 
 ### Set a budget alarm (do this now)
 
@@ -227,22 +227,39 @@ So a month with 100 label reads costs about **$6–7**, mostly the WAF.
 2. Choose **Use a template → Monthly cost budget**. Set the amount to, for example, `10` USD, and enter your email.
 3. Create it. AWS emails you when spending reaches 85% and 100% of the budget, and when the forecast goes over it.
 
-A budget only warns you: it doesn't stop anything, and Bedrock costs appear a few hours late. If you get an unexpected alert, run `npm run destroy` (next section) or lower the limits right away.
+A budget only warns you: it doesn't stop anything, and model charges can appear many hours late. If you get an unexpected alert, run `npm run destroy` (section 14) or lower the limits right away.
+
+### For Kiroween: keep it running through judging
+
+Ramen Witch is entered in Kiroween 2026. Third-party summaries of the rules say the following. The official Devpost page could not be read when this was written, so check it there.
+
+- Entries close **2026-12-04 at 2:00 PM PT (2026-12-05 07:00 JST)**, and an entry must not change after that.
+- The app must stay usable for the judges until judging ends. One listing gives the judging period as **2026-12-16 to 2027-01-29**.
+
+So:
+
+1. Before the deadline, deploy, connect GitHub Pages (section 10) and read a real label from the published app.
+2. Before recording the demo video, read one label first. The first read of a day can end in 504 while Bedrock prepares the schema (section 9).
+3. Don't run `npm run destroy` until judging has ended.
+4. Plan for about two months of running costs: the WAF is about $12 for December and January, plus about $0.023 per read. Set the budget alarm to cover that, for example 30 USD a month.
+
+If a read fails or takes too long while a judge is trying it, the app falls back to manual entry, so the app stays usable.
 
 ## 13. When something goes wrong
 
 Logs: console → **CloudWatch → Log groups**, then the group whose name starts with **`RamenWitchBackend-AnalyzeLogs`** (`CatalogLogs` and `ProfilesLogs` belong to the other routes). Each request is one line, like this:
 
 ```json
-{"requestId":"…","route":"POST /v1/labels/analyze","status":422,"durationMs":3120,"modelId":"jp.…","errorName":"AccessDeniedException"}
+{"requestId":"…","route":"POST /v1/labels/analyze","status":422,"durationMs":3120,"modelId":"global.anthropic.claude-sonnet-5-5","errorName":"AccessDeniedException"}
 ```
 
 By design, the log never contains the photo, the label text, ingredient names or numbers. `errorName` is the only clue:
 
 | errorName | Meaning and fix |
 |---|---|
-| `AccessDeniedException` | The model isn't enabled, its use-case form isn't done, or `bedrockModelId` names another Region. Redo step 3. |
-| `ValidationException` | Often "on-demand throughput isn't supported": use the model's inference profile ID (`jp.…`) instead of its plain ID. It can also mean the model doesn't support images or Structured Outputs. |
+| `AccessDeniedException` | The model isn't enabled yet: send "hello" in the Playground as your admin user (step 3), because that first call subscribes the account. Or `bedrockModelId` names a profile your Region doesn't offer. |
+| `ValidationException` | Often "on-demand throughput isn't supported": use the model's inference profile ID (`global.…` or `jp.…`) instead of its plain ID. It can also mean that `bedrockRequestFields` doesn't suit the model (for example `between_tools` with a model other than Claude Sonnet 5.5), or that the model doesn't support images or Structured Outputs. |
+| `MissingModelId`, `BadRequestFields` (status 500) | The Lambda's settings are missing or malformed. `npm run synth` normally catches this; fix `cdk.json` and run `npm run deploy`. |
 | `ThrottlingException` | Bedrock's own per-account quota. Wait, or request a higher quota in Service Quotas. |
 | `ResourceNotFoundException` | The model ID is misspelled. |
 | `OutputSchemaMismatch`, `OutputNotJson`, `ModelReplyTruncated` | The model's answer was unusable. Try another model, or a sharper photo. |
