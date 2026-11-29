@@ -11,6 +11,8 @@ import { LEADER, Say, WitchImage } from './art';
 import { Cauldron, fmtClock, useNow } from './shared';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { porkReverseSchedule } from '../engine/advancedBatch';
+import type { SharedPot } from '../engine/sharedPot';
+import { soupName } from './soupName';
 
 export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const { plan, cook, settings, book } = state;
@@ -24,6 +26,8 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const costume = settings.theme === 'costume';
   const soup = cook.soup;
   const part = soup ? combo.parts.find((p) => p.soup === soup) : undefined;
+  const shared = combo.sharedPot;
+  const sharedHere = soup === 'pork' && shared !== null;
   const advanced = plan.advanced;
   const porkSchedule = advanced ? porkReverseSchedule({ parts: advanced.porkParts, finishAtMin: advanced.porkFinishAtMin, legHeadHours: advanced.legHeadHours, handBlenderFinish: advanced.handBlenderFinish }) : null;
   const steps = soup ? buildTimeline(soup, {
@@ -31,6 +35,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     chintanPrewarm: advanced?.chintanPrewarm,
     porkTotalMin: porkSchedule?.calculated ? porkSchedule.totalDurationMin : undefined,
     niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG,
+    chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin } : undefined,
   }) : [];
   const step = steps[cook.index];
   const elapsedSec = cook.timerStartedAt === null ? 0 : (now - cook.timerStartedAt) / 1000;
@@ -61,9 +66,21 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     return (
       <section>
         <h3>{t.pickSoup}</h3>
-        {combo.parts.map((p) => (
-          <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null })}>{t.soups[p.soup]}</button>
+        {combo.parts.filter((p) => !(shared && p.soup === 'chicken_paitan')).map((p) => (
+          <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null })}>
+            {p.soup === 'pork' && shared ? t.sharedPotTitle : soupName(t, p.soup, plan.porkBones)}
+          </button>
         ))}
+      </section>
+    );
+  }
+
+  if (soup === 'chicken_paitan' && shared) {
+    return (
+      <section>
+        <h3>{t.soups[soup]}</h3>
+        <p className="card">{t.chickenInPorkPot}</p>
+        <button onClick={() => setCook({ soup: 'pork', index: 0, timerStartedAt: null })}>{t.openPorkPot}</button>
       </section>
     );
   }
@@ -74,7 +91,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
 
   return (
     <section>
-      <h3>{t.soups[soup]}</h3>
+      <h3>{sharedHere ? t.sharedPotTitle : soupName(t, soup, plan.porkBones)}</h3>
       {t.prepFacts[soup] && settings.assist !== 'minimal' && <p className="card small">{t.prepFacts[soup]}</p>}
       <div className="card"><h3>{t.oil}</h3>
         {(soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') && <p>{t.todayOil}</p>}
@@ -126,7 +143,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       ) : (
         <>
           <p className="card">{t.cookDone} {t.safety}</p>
-          <RecordForm t={t} state={state} soup={soup} plannedL={plannedL} partPlan={partPlan} />
+          <RecordForm t={t} state={state} soup={soup} plannedL={plannedL} partPlan={partPlan} sharedPot={sharedHere && shared ? shared : undefined} />
         </>
       )}
 
@@ -144,14 +161,17 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   );
 }
 
-function RecordForm({ t, state, soup, plannedL, partPlan }: {
+function RecordForm({ t, state, soup, plannedL: partPlannedL, partPlan, sharedPot }: {
   t: Strings; state: AppState; soup: SoupKey; plannedL: number; partPlan: ReturnType<typeof planBatchL>;
+  /** Pork and chicken paitan in one pot: the record covers the whole pot and teaches no amounts. */
+  sharedPot?: SharedPot;
 }) {
   const { plan } = state;
   const ing = partPlan.ingredient;
-  const planned = ing.kind === 'dashi' ? ing.g : ing.kg;
+  const plannedL = sharedPot ? sharedPot.finishedL : partPlannedL;
+  const planned = sharedPot ? sharedPot.porkKg + sharedPot.chickenKg : ing.kind === 'dashi' ? ing.g : ing.kg;
   const [actualMl, setActualMl] = useState(Math.round(plannedL * 1000));
-  const [waterMl, setWaterMl] = useState(Math.round(partPlan.waterL * 1000));
+  const [waterMl, setWaterMl] = useState(Math.round((sharedPot ? sharedPot.startWaterL + sharedPot.chickenWaterL : partPlan.waterL) * 1000));
   const [brix, setBrix] = useState('');
   const [waterType, setWaterType] = useState<Session['waterType']>('tap');
   const [hardness, setHardness] = useState('');
@@ -161,7 +181,7 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const result = evaluateSession({ soup, plannedL, actualL: actualMl / 1000, ingredientAmount: used, brix: brix ? +brix : undefined });
-  const proposal = proposeOverride(soup, plan.richness, result, plan.parts.length > 1);
+  const proposal = sharedPot ? null : proposeOverride(soup, plan.richness, result, plan.parts.length > 1);
   const hasActual = result.actualKgPerL !== null || result.actualGPerL !== null;
   const approved = proposal ? state.book.overrides[proposal.key] === proposal.value : false;
 
@@ -175,7 +195,7 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
       expectedLow: null,
       expectedHigh: null,
       body: body || null,
-      usedPerL: actualMl > 0 && used > 0 ? used / (actualMl / 1000) : null,
+      usedPerL: !sharedPot && actualMl > 0 && used > 0 ? used / (actualMl / 1000) : null,
     };
     update((s) => ({ ...s, book: { ...s.book, sessions: [rec, ...s.book.sessions] } }));
     setSavedId(id);
@@ -209,7 +229,8 @@ function RecordForm({ t, state, soup, plannedL, partPlan }: {
         {result.actualKgPerL !== null && <p className="small">{t.actualPerL(`${result.actualKgPerL.toFixed(3)} kg`)}</p>}
         {result.actualGPerL !== null && <p className="small">{t.actualPerL(`${result.actualGPerL.toFixed(1)} g`)}</p>}
         {result.brixKgPerL !== null && <p className="small">{t.brixCompare(result.brixKgPerL.toFixed(2))}</p>}
-        {hasActual && !proposal && <p className="small">{t.proposalRejected}</p>}
+        {sharedPot && <p className="small">{t.sharedRecordNote}</p>}
+        {hasActual && !proposal && !sharedPot && <p className="small">{t.proposalRejected}</p>}
         {proposal && (
           <>
             <p className="small">{t.proposal(String(proposal.value))}</p>

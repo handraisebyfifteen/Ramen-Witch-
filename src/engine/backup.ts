@@ -8,7 +8,8 @@ import { MIN_TARGET_C } from './chashu';
 import { BEEF_ROAST_REGIONS, BeefStyle, Meat } from '../data/meatRegions';
 import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
-import { ALL_CRESTS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor } from '../data/tareIngredients';
+import { PORK_BONES } from './sharedPot';
+import { ALL_CRESTS, ALL_INGREDIENT_FORMS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor } from '../data/tareIngredients';
 import { resolveCircle } from './circle';
 import { calibrateDensity, DensityCalibration } from './density';
 import { checkProfile, IngredientProfile, syncPages, TareSlot } from './ingredientProfile';
@@ -70,8 +71,10 @@ function tare(v: unknown): TarePage {
     const profileId = i.profileId === undefined ? undefined : str(i.profileId, 64);
     // Added 2026-11-29: which food-table kind the salt % came from. Only a label; the salt % itself is above.
     const saltStandard = i.saltStandard === undefined ? undefined : str(i.saltStandard, 40);
+    // Added 2026-11-29: the cook's choice of how the ingredient behaves in water (miso tare hints).
+    const form = i.form === undefined ? undefined : oneOf(i.form, ALL_INGREDIENT_FORMS);
     const row: TareSlot = enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color, carrierLiquidMl });
-    return { ...row, ...(profileId === undefined ? {} : { profileId }), ...(saltStandard === undefined ? {} : { saltStandard }) };
+    return { ...row, ...(profileId === undefined ? {} : { profileId }), ...(saltStandard === undefined ? {} : { saltStandard }), ...(form === undefined ? {} : { form }) };
   });
   const core = resolveCircle({ tareType, ingredients, strength: 'regular' });
   const page: TarePage = {
@@ -232,6 +235,9 @@ function plan(v: unknown): PlanState {
     kombuGPerL: o.kombuGPerL === null ? null : validTypedAmount(o.kombuGPerL) && o.kombuGPerL < 1e9 ? o.kombuGPerL : bad(), thickCut: bool(o.thickCut),
     amountsG,
     advanced,
+    // Older backups have neither: separate pots and pork bones.
+    sharePot: o.sharePot === undefined ? false : bool(o.sharePot),
+    porkBones: o.porkBones === undefined ? 'pork' : oneOf(o.porkBones, PORK_BONES),
   };
 }
 

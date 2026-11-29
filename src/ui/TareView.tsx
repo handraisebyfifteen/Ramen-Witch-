@@ -6,15 +6,16 @@ import { Lang, Strings } from '../i18n/strings';
 import { selectTareForBowl } from '../store/bowl';
 import { uid, update } from '../store/store';
 import { AppState, Book, TarePage } from '../store/types';
-import { ALL_CRESTS, ALL_INGREDIENT_ROLES, availableTareIngredients, Crest, enrichTareIngredient, IngredientRole, resolveIngredientMetadata, TareIngredientDefinition, TareIngredientKey } from '../data/tareIngredients';
+import { ALL_CRESTS, ALL_INGREDIENT_FORMS, ALL_INGREDIENT_ROLES, availableTareIngredients, Crest, enrichTareIngredient, IngredientForm, ingredientForm, IngredientRole, resolveIngredientMetadata, TareIngredientDefinition, TareIngredientKey } from '../data/tareIngredients';
 import { checkProfile, IngredientProfile, labelPromptFor, linkSlot, profileFor, saveProfile, syncPages, TareSlot, unlinkSlot } from '../engine/ingredientProfile';
 import { calibrateDensity, densityInUse, isUnusualDensity } from '../engine/density';
 import { localDate } from '../engine/date';
 import { LabelCalculator, LabelPhotoPatch } from './LabelCalculator';
-import { effectiveTareType } from '../engine/circle';
+import { effectiveTareType, resolveCircle } from '../engine/circle';
+import { dilutionToTargetG } from '../engine/misoTare';
 import { planFromState } from '../store/planFromState';
 import { BASE_TARE_SHARE, tareMlFor, tareTarget } from '../engine/tareTarget';
-import { fmtVolumeMl } from './format';
+import { fmtVolumeMl, fmtWeightG } from './format';
 import { MagicCircle, safeCircleColor } from './MagicCircle';
 import { ExportButtons } from './shared';
 import { NumberField } from './NumberField';
@@ -177,6 +178,7 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
   const saltPctMissing = draft.ingredients.some((row) => row.grams > 0 && row.saltPct === 0 && row.profileId === undefined
     && resolveIngredientMetadata(row).roles.includes('salt'));
   const hasIngredients = draft.ingredients.some((row) => row.name.trim() !== '' && row.grams > 0);
+  const misoLines = misoHintLines(t, draft, target.ok ? target : null, nowPct, settings.units, settings.lang);
 
   return (
     <details className="card" open>
@@ -212,6 +214,11 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
             {gaugeState === 'in' && <span>{t.gaugeIn}</span>}
             {gaugeState === 'over' && <span>{t.gaugeOver}</span>}
           </div>
+          {misoLines.length > 0 && (
+            <div className="plain-note miso-hints" aria-live="polite">
+              {misoLines.map((line) => <p className="small" key={line}>{line}</p>)}
+            </div>
+          )}
           <p className="small">{t.sweetGuide}</p>
         </div>
         <div className="tare-side-panel">
@@ -253,6 +260,30 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
 
 const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
 
+/**
+ * Owner, 2026-11-29: a miso tare is a blend. The lines under the circle for a miso core: nothing there to dissolve
+ * the paste, solids to grind, and, when it is saltier than the Bowl tab's target, about how much salt-free liquid
+ * brings it to the middle of the target (worked back from the finished bowl). Hints only, never a judgment.
+ */
+export function misoHintLines(
+  t: Strings, draft: TarePage, target: { lowPct: number; highPct: number } | null, nowPct: number,
+  units: 'metric' | 'us', lang: Lang,
+): string[] {
+  const hints = resolveCircle({ tareType: draft.type, ingredients: draft.ingredients, strength: 'regular' }).misoDissolve;
+  if (!hints) return [];
+  const lines: string[] = [];
+  if (hints.needsLiquid) lines.push(t.misoNeedsLiquid);
+  const grind = hints.grindIndexes.map((i) => draft.ingredients[i]?.name.trim() ?? '').filter((name) => name !== '');
+  if (grind.length > 0) lines.push(t.misoGrind(grind.join(lang === 'ja' ? '、' : ', ')));
+  if (target && nowPct > target.highPct) {
+    const tareG = draft.finalG !== null && draft.finalG > 0 ? draft.finalG : draft.ingredients.reduce((sum, row) => sum + Math.max(0, row.grams), 0);
+    const midPct = (target.lowPct + target.highPct) / 2;
+    const addG = dilutionToTargetG((nowPct / 100) * tareG, tareG, midPct);
+    if (addG !== null && addG > 0) lines.push(t.misoDilute(fmtWeightG(addG, units), midPct.toFixed(1)));
+  }
+  return lines;
+}
+
 function TareIngredientEditor({ ingredient, tareType, t, lang, profiles, label, onOpenLabel, onCloseLabel, onApplyLabel, onApplyPhoto, onNameDone, onSaveAsProfile, onChange, onReplace, onRemove }: {
   ingredient: TareSlot; tareType: TareType; t: Strings; lang: Lang; profiles: readonly IngredientProfile[];
   label: LabelOpen; onOpenLabel: () => void; onCloseLabel: () => void; onApplyLabel: (saltPct: number) => void;
@@ -269,6 +300,9 @@ function TareIngredientEditor({ ingredient, tareType, t, lang, profiles, label, 
   const standard = meta.definitionKey ? SALT_STANDARDS[meta.definitionKey] : undefined;
   const stdNow = ingredient.saltStandard ? standardVariant(meta.definitionKey, ingredient.saltStandard) : undefined;
   const range = standardRange(meta.definitionKey);
+  // Owner, 2026-11-29: the cook knows whether an ingredient the catalog does not know dissolves.
+  const form = ingredientForm(ingredient);
+  const askForm = tareType === 'miso' && form === undefined && ingredient.name.trim() !== '';
   const toggleRole = (role: IngredientRole) => {
     const next = roles.includes(role) ? roles.filter((item) => item !== role) : [...roles, role];
     onChange({ roles: next, crest: next.includes('extract') ? (ingredient.crest ?? meta.crest ?? 'unknown') : undefined });
@@ -324,7 +358,7 @@ function TareIngredientEditor({ ingredient, tareType, t, lang, profiles, label, 
       <button type="button" className="link" onClick={onOpenLabel}>{t.labelOffer}</button>}
     {label && <LabelCalculator t={t} onApply={onApplyLabel} onPhotoApply={onApplyPhoto} onCancel={onCloseLabel}
       note={[label.auto ? t.labelVaries : '', profile ? t.labelUpdatesProfile(profile.name) : ''].filter(Boolean).join(' ') || undefined} />}
-    <details className="ingredient-more">
+    <details className="ingredient-more" open={askForm ? true : undefined}>
       <summary>{t.ingredientMore}</summary>
       {!profile && ingredient.name.trim() !== '' && <button type="button" onClick={onSaveAsProfile}>{t.profileFromSlot}</button>}
       <span className="small">{t.roles}</span>
@@ -335,11 +369,17 @@ function TareIngredientEditor({ ingredient, tareType, t, lang, profiles, label, 
         {ALL_CRESTS.map((crest) => <option key={crest} value={crest}>{t.crestNames[crest]}</option>)}
       </select></label>}
       <label>{t.ingredientColor}<input type="color" value={safeCircleColor(ingredient.color ?? meta.color)} onChange={(e) => onChange({ color: safeCircleColor(e.target.value) })} /></label>
+      {tareType === 'miso' && <label>{t.ingredientForm}
+        <select value={form ?? ''} onChange={(e) => onChange({ form: e.target.value === '' ? undefined : e.target.value as IngredientForm })}>
+          <option value="">{t.formUnknown}</option>
+          {ALL_INGREDIENT_FORMS.map((item) => <option key={item} value={item}>{t.ingredientForms[item]}</option>)}
+        </select>
+      </label>}
       {tareType === 'shio' && <>
         <label className="check"><input type="checkbox" checked={ingredient.carrierLiquidMl !== undefined} onChange={(e) => onChange({ carrierLiquidMl: e.target.checked ? 0 : undefined })} /> {t.shioCarrier}</label>
         {ingredient.carrierLiquidMl !== undefined && <label>{t.carrierLiquidMl}<input type="number" min={0} step="any" value={ingredient.carrierLiquidMl} onChange={(e) => onChange({ carrierLiquidMl: Math.max(0, +e.target.value) })} /></label>}
       </>}
-      <button type="button" onClick={() => onChange({ roles: undefined, crest: undefined, color: undefined })}>{t.inferFromName}</button>
+      <button type="button" onClick={() => onChange({ roles: undefined, crest: undefined, color: undefined, form: undefined })}>{t.inferFromName}</button>
     </details>
   </fieldset>;
 }

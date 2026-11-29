@@ -213,7 +213,12 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 ### 3. When it is built
 - Built first, on branch `miso-tare-hint`: the four forms in the ingredient catalog (`src/data/tareIngredients.ts`), the miso hint check in the circle (`misoDissolve`) and the dilution amount (`src/engine/misoTare.ts`). They touch no screen.
 - Built next, on branch `animal-pot`: the shared pot (`src/engine/sharedPot.ts`), its plan in `planCombo` and the "add chicken" step in the pork timeline. Claude's provisional choices, for owner review: the chicken goes in when the pork's rolling boil has a chicken paitan's time left (2 hours with the default times, and it follows a pork schedule that changes the boil); a pork-and-beef pot splits the bones half and half by weight.
-- Not built yet: the screens and wording for the miso hint, the form choice for a new ingredient, the wa-dashi note, and the one-pot plan and cooking guide. They change the Plan, Cook and Tare screens, which the demo feedback work (2026-11-29) is rebuilding, so they wait until that work is merged.
+- Screens, built on branch `animal-pot` on top of the demo feedback work:
+  - Plan: the pork witch's bones (pork, beef, pork and beef); "cook the pork pot and the chicken paitan in one pot" when the combo has both, with a one-pot card (when the chicken goes in, bones, water at the start and with the chicken, pot size); a note when pork meets chicken chintan; the wa-dashi notes (animal broth with wa-dashi, and wa-dashi with wa-dashi).
+  - Cook: the one pot is cooked from the pork's guide, with the "add chicken" step; chicken paitan points to the pork pot. A one-pot record teaches no amounts, because the bones are mixed.
+  - Tare: for a miso core, the hint lines under the circle (no liquid, solids to grind, liquid to the middle of the target), and a form choice per ingredient, opened by itself when the catalog does not know the name.
+  - Saved state and backups keep the one-pot choice, the bones and a cook-chosen form; older backups get separate pots and pork bones.
+- Found while building (2026-11-29): the app's pork boil is not 8 hours by default. The advanced pork schedule starts with leg bones at 12 hours, so the cooking guide boils 12 hours and the chicken goes in 6 hours in (both still finish together). The owner's "about 2 hours later" assumed 8 hours. To confirm with the owner.
 
 ## Demo feedback (owner, 2026-11-29)
 - Cooking guide: a timer step can be finished before its timer ends, with a second confirmation ("ダブルチェック"). Before, Done stayed disabled until time was up.
