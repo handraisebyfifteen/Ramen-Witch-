@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { STRINGS } from '../i18n/strings';
 import { defaultState } from '../store/store';
-import { BookView } from './BookView';
+import { TareView } from './TareView';
 import { MagicCircle } from './MagicCircle';
 import { SettingsView } from './SettingsView';
 import { PlanView } from './PlanView';
@@ -32,14 +32,14 @@ describe('neutral MSG/dashi-pack setting', () => {
     const use = defaultState();
     let html = renderToString(<SettingsView t={STRINGS.en} state={use} />);
     expect(html).toContain('value="use" selected=""');
-    html = renderToString(<BookView t={STRINGS.en} state={use} />);
+    html = renderToString(<TareView t={STRINGS.en} state={use} />);
     expect(html).toContain('value="msg"');
     expect(html).toContain('value="dashi-pack"');
 
     const avoid = defaultState(); avoid.settings.useUmamiProducts = false;
     html = renderToString(<SettingsView t={STRINGS.en} state={avoid} />);
     expect(html).toContain(STRINGS.en.noUmamiProductsNote);
-    html = renderToString(<BookView t={STRINGS.en} state={avoid} />);
+    html = renderToString(<TareView t={STRINGS.en} state={avoid} />);
     expect(html).not.toContain('value="msg"');
     expect(html).not.toContain('value="dashi-pack"');
     expect(html).toContain('value="kombu"');
@@ -50,7 +50,7 @@ describe('neutral MSG/dashi-pack setting', () => {
 describe('do-not-use guidance stays neutral', () => {
   it('does not recommend MSG on the Plan screen', () => {
     const s = defaultState(); s.settings.useUmamiProducts = false; s.plan.parts = [{ soup: 'shellfish', share: 1 }]; s.plan.bowls = 1; s.plan.bowlMl = 350; s.plan.amountsG = { shellfish: 600 };
-    const book = renderToString(<BookView t={STRINGS.en} state={s} />);
+    const book = renderToString(<TareView t={STRINGS.en} state={s} />);
     expect(book).not.toContain('value="msg"');
     const plan = renderToString(<PlanView t={STRINGS.en} state={s} go={() => {}} />);
     expect(plan).toContain(STRINGS.en.addGlutamateDried);

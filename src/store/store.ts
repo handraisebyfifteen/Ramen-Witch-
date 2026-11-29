@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { BASE_TARE_SHARE } from '../engine/tareTarget';
 import { guessRegion } from '../data/regions';
 import { AppState, TarePage } from './types';
 import { enrichTareIngredient } from '../data/tareIngredients';
@@ -27,11 +28,13 @@ export function defaultState(): AppState {
       kombuGPerL: null,
       thickCut: false,
       amountsG: {},
+      sharePot: false,
+      porkBones: 'pork',
       advanced: { chintanPrewarm: false, skimScum: 'skim', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12, handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [] },
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
     book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {}, ingredients: [] },
-    bowl: { tareId: null, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5, oilFinish: 'floated' },
+    bowl: { tareId: null, tareMode: 'design', tareShare: BASE_TARE_SHARE, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5, oilFinish: 'floated' },
   };
 }
 

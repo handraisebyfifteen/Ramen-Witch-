@@ -22,3 +22,11 @@ export function parseOilWaves(text: string): number | null {
   const ml = roundToHalfWaveMl(waves * WAVE_ML);
   return validOilMl(ml) ? ml : null;
 }
+
+/** Oil typed in ml (owner, 2026-11-29: amounts in ml, not waves), stored rounded to 2.5 ml steps. */
+export function parseOilMl(text: string): number | null {
+  const ml = parseDecimal(text);
+  if (ml === null || ml < HALF_WAVE_ML) return null;
+  const rounded = roundToHalfWaveMl(ml);
+  return validOilMl(rounded) ? rounded : null;
+}

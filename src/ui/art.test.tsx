@@ -34,14 +34,14 @@ function every(s: AppState, lang: 'en' | 'ja'): string[] {
     }
   }
   out.push(renderToString(<BowlView t={t} state={s} />));
-  out.push(renderToString(<GuestsView t={t} />), renderToString(<BookView t={t} state={s} />));
+  out.push(renderToString(<GuestsView t={t} costume={s.settings.theme === 'costume'} />), renderToString(<BookView t={t} state={s} />));
   out.push(renderToString(<ChashuView t={t} state={s} />), renderToString(<SettingsView t={t} state={s} />));
   return out;
 }
 
 describe('witch art (costume theme)', () => {
   for (const lang of ['en', 'ja'] as const) {
-    it(`${lang}: every witch image renders with her name as alt, and the group image too`, () => {
+    it(`${lang}: every witch image renders with her name as alt; the group image hosts the guests`, () => {
       const t = STRINGS[lang];
       const s = defaultState();
       s.settings.lang = lang;
@@ -50,15 +50,17 @@ describe('witch art (costume theme)', () => {
         expect(html).toContain(`src="${WITCH_ART[w].src}"`);
         expect(html).toContain(`alt="${t.witches[w]}"`);
       }
-      expect(html).toContain(`src="${GROUP_ART.src}"`);
-      expect(html).toContain(`alt="${t.groupAlt}"`);
+      const guests = renderToString(<GuestsView t={t} costume />);
+      expect(guests).toContain(`src="${GROUP_ART.src}"`);
+      expect(guests).toContain(`alt="${t.groupAlt}"`);
     });
     it(`${lang}: every image has width and height`, () => {
       const t = STRINGS[lang];
       const s = defaultState();
       const html = renderToString(<PlanView t={t} state={s} go={() => {}} />);
       const imgs = html.match(/<img[^>]*>/g) ?? [];
-      expect(imgs.length).toBe(7);
+      // Select screen: the witch on stage, six tiles, and one witch in the team line-up.
+      expect(imgs.length).toBe(8);
       for (const i of imgs) {
         expect(i).toMatch(/width="\d+"/);
         expect(i).toMatch(/height="\d+"/);
@@ -87,7 +89,7 @@ describe('witch art (costume theme)', () => {
   it('the bowl screen shows only the leader and never the kombu witch', () => {
     for (const lang of ['en', 'ja'] as const) {
       const t = STRINGS[lang];
-      const s = defaultState();
+      const s = defaultState(); s.bowl.tareMode = 'manual';
       s.plan.parts = [{ soup: 'kombu', share: 1 }, { soup: 'katsuobushi', share: 1 }];
       const html = renderToString(<BowlView t={t} state={s} />);
       expect(html).not.toContain(WITCH_ART.kombu.src);
@@ -98,18 +100,19 @@ describe('witch art (costume theme)', () => {
   });
 });
 
-describe('plain theme', () => {
+describe('grimoire theme (settings "plain", owner 2026-11-29)', () => {
   for (const lang of ['en', 'ja'] as const) {
-    it(`${lang}: no character image renders on any screen, and the words stay`, () => {
+    it(`${lang}: the witches stay; the Halloween extras (group picture, costumed guests) do not`, () => {
       const s = defaultState();
       s.settings.theme = 'plain';
       const pages = every(s, lang);
-      for (const html of pages) {
-        expect(html).not.toContain('<img');
-        expect(html).not.toContain('.webp');
-      }
       const t = STRINGS[lang];
-      expect(pages[0]).toContain(t.witches.kombu); // the cards stay as text
+      expect(pages[0]).toContain(`alt="${t.witches.kombu}"`);
+      for (const w of WITCHES) expect(pages.join('')).toContain(WITCH_ART[w].src);
+      for (const html of pages) {
+        expect(html).not.toContain(GROUP_ART.src);
+        expect(html).not.toMatch(/aria-label="(mummy|jack-o&#x27;-lantern egg|bat nori|ghost noodles)"/);
+      }
     });
   }
 });

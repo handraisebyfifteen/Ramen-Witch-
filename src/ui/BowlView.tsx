@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { TareType } from '../data/constants';
 import { OilFinish, OilKind, OilMethod, OIL_CHOICES } from '../data/oils';
-import { oilGuide, parseOilWaves } from '../engine/oil';
+import { oilGuide, parseOilMl } from '../engine/oil';
+import { BASE_TARE_SHARE, tareMlFor, tareTarget } from '../engine/tareTarget';
+import { parseDecimal } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
-import { ALL_SALT_LEVELS, ALL_STRENGTHS, salinityDisplayState, SaltLevel, Strength } from '../data/strength';
+import { ALL_SALT_LEVELS, ALL_STRENGTHS, salinityDisplayState, SaltLevel, Strength, STRENGTH_BANDS } from '../data/strength';
 import { firstCast, topUp } from '../engine/cast';
 import { planFromState } from '../store/planFromState';
 import { effectiveTareType } from '../engine/circle';
@@ -15,13 +17,13 @@ import { newBowl, pickLevel, setBowlInputs } from '../store/bowl';
 import { update } from '../store/store';
 import { AppState, BowlSnapshot } from '../store/types';
 import { LEADER, Say } from './art';
-import { fmtSalinity, fmtVolumeMl, fmtWaves } from './format';
+import { fmtSalinity, fmtVolumeL, fmtVolumeMl } from './format';
 
 const DEFAULT_TARE_PCT: Record<TareType, number> = { shoyu: 16, shio: 18, miso: 12 };
 export const BOWL_MIN_G = 250;
 export const BOWL_MAX_G = 450;
 
-export function BowlView({ t, state }: { t: Strings; state: AppState }) {
+export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; goTare?: () => void }) {
   const { plan, book, settings, bowl: b } = state;
   const units = settings.units;
   const costume = settings.theme === 'costume';
@@ -87,6 +89,10 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
   const staffText = (ml: number) => (staff ? ` / ${t.perStaff((ml / staff).toFixed(2))}` : '');
   const calculated = locked ? true : cast.ok;
   const castError = cast.ok ? null : cast.reason;
+  // Owner, 2026-11-29: with no tare yet, work back from the taste to the tare's salt %.
+  const design = !locked && !page && b.tareMode === 'design';
+  const baseTareMl = tareMlFor(bowlG, BASE_TARE_SHARE);
+  const atBase = tareTarget({ bowlG, tareMl: baseTareMl, density, soupLowPct: range.low, soupHighPct: range.high, strength });
 
   const saveToSession = () => {
     if (!snap || b.level === null) return;
@@ -102,39 +108,42 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
 
   return (
     <section>
-      <label>{t.tare}
-        <select disabled={locked} value={b.tareId ?? ''} onChange={(e) => set({ tareId: e.target.value || null })}>
-          <option value="">{t.manual}</option>
-          {book.tares.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
-      {!page && (
-        <>
-          <label>{t.type}
-            <select disabled={locked} value={b.tareType} onChange={(e) => { const v = e.target.value as TareType; set({ tareType: v, tarePct: DEFAULT_TARE_PCT[v] }); }}>
-              {(['shoyu', 'shio', 'miso'] as const).map((k) => <option key={k} value={k}>{t[k]}</option>)}
-            </select>
-          </label>
-          <label>{t.tareSalinity}<input disabled={locked} type="number" min={2} max={30} step={0.5} value={b.tarePct} onChange={(e) => set({ tarePct: +e.target.value })} /></label>
-        </>
-      )}
-      {page && <p className="small">{t.wandPower}: {tarePct.toFixed(2)}%</p>}
-      <p className="small">{t.soup}: {plan.parts.map((p) => t.soups[p.soup]).join(' + ')}</p>
-      {hasShellfish && tareType === 'shoyu' && <Say witch="shellfish" t={t} costume={costume}>{t.shellfishShoyuTip}</Say>}
-      <label>{t.bowlSize}<input disabled={locked} type="number" min={BOWL_MIN_G} max={BOWL_MAX_G} step={10} value={b.bowlG} onChange={(e) => set({ bowlG: +e.target.value })} /></label>
       <label>{t.strength}
         <select disabled={locked} value={strength} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, strength: e.target.value as Strength } }))}>
           {ALL_STRENGTHS.map((x) => <option key={x} value={x}>{t.strengths[x]} ({t.strengthBands[x]})</option>)}
         </select>
       </label>
+      <label>{t.bowlSize}<input disabled={locked} type="number" min={BOWL_MIN_G} max={BOWL_MAX_G} step={10} value={b.bowlG} onChange={(e) => set({ bowlG: +e.target.value })} /></label>
+      <p className="small">{t.soup}: {plan.parts.map((p) => t.soups[p.soup]).join(' + ')} ({fmtSalinity(range.low)}〜{fmtSalinity(range.high)}%)</p>
+      <label>{t.tare}
+        <select disabled={locked} value={page ? page.id : b.tareMode === 'manual' ? MANUAL : ''} onChange={(e) => {
+          const v = e.target.value;
+          set(v === '' ? { tareId: null, tareMode: 'design' } : v === MANUAL ? { tareId: null, tareMode: 'manual' } : { tareId: v });
+        }}>
+          <option value="">{t.tareDesign}</option>
+          <option value={MANUAL}>{t.tareManual}</option>
+          {book.tares.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </label>
+      {!page && (
+        <label>{t.type}
+          <select disabled={locked} value={b.tareType} onChange={(e) => { const v = e.target.value as TareType; set({ tareType: v, tarePct: DEFAULT_TARE_PCT[v] }); }}>
+            {(['shoyu', 'shio', 'miso'] as const).map((k) => <option key={k} value={k}>{t[k]}</option>)}
+          </select>
+        </label>
+      )}
+      {!page && b.tareMode === 'manual' && (
+        <label>{t.tareSalinity}<input disabled={locked} type="number" min={2} max={30} step={0.5} value={b.tarePct} onChange={(e) => set({ tarePct: +e.target.value })} /></label>
+      )}
+      {page && <p className="small">{t.wandPower}: {tarePct.toFixed(2)}%</p>}
+      {hasShellfish && tareType === 'shoyu' && <Say witch="shellfish" t={t} costume={costume}>{t.shellfishShoyuTip}</Say>}
 
-      {!calculated ? (
-        <div className={`card ${castError === 'no-room-for-tare' && range.high >= 2 ? 'salinity-warning' : ''}`}>
-          {castError === 'no-room-for-tare' ? <>
-            <p>{t.noTareRoom(fmtSalinity(range.low), fmtSalinity(range.high), t.strengths[strength], t.strengthBands[strength])}</p>
-            {range.high >= 2 && <><p>{t.warningTwo}</p><Say witch="niboshi" t={t} costume={costume}>{t.niboshiWarning}</Say></>}
-          </> : castError === 'tare-too-weak' ? <p>{t.tareTooWeak}</p> : <p>{t.notCalculated}</p>}
-        </div>
+      {design ? (
+        <TareDesign t={t} state={state} bowlG={bowlG} strength={strength} range={range} density={density} goTare={goTare} set={set} />
+      ) : !calculated ? (
+        castError === 'no-room-for-tare' ? <NoRoomCard t={t} range={range} strength={strength} costume={costume} /> : (
+          <div className="card">{castError === 'tare-too-weak' ? <p>{t.tareTooWeak}</p> : <p>{t.notCalculated}</p>}</div>
+        )
       ) : (
         <>
           <div className={`bowl ${warning ? 'poison' : inRange ? 'gold' : ''}`}>
@@ -146,8 +155,12 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
             <p className="small">{salinityDisplayState(firstExpected.low, firstExpected.high, strength) === 'inside' ? t.rangeInside : t.rangeNotInside}</p>
             {firstExpected.high >= 2 && <><p>{t.warningTwo}</p><Say witch="niboshi" t={t} costume={costume}>{t.niboshiWarning}</Say></>}
             <h3>{t.firstCast}</h3>
-            <p className="big">{t.wavesOf(fmtWaves(castMl), t[tareType])}</p>
-            <p className="small">{fmtVolumeMl(castMl, units)} / {castG.toFixed(1)} g{staffText(castMl)}</p>
+            <p className="big">{t.tareAmountOf(fmtVolumeMl(castMl, units), t[tareType])}</p>
+            <p className="small">{t.tareAmountDetail(castG.toFixed(1), ((castG * tarePct) / 100).toFixed(1))}{staffText(castMl)}</p>
+            <p className="small">{t.bowlSaltTotal(((bowlG * STRENGTH_BANDS[strength].low) / 100).toFixed(1), ((bowlG * STRENGTH_BANDS[strength].high) / 100).toFixed(1))}</p>
+            {!locked && atBase.ok && !atBase.centered && (
+              <p className="small">{t.atBaseShare(fmtVolumeMl(baseTareMl, units), ceil1(atBase.lowPct), floor1(atBase.highPct), tarePct.toFixed(2))}</p>
+            )}
             <Say witch={LEADER} t={t} costume={costume}>{t.order}</Say>
           </div>
 
@@ -168,8 +181,8 @@ export function BowlView({ t, state }: { t: Strings; state: AppState }) {
                 <>
                   {snap.topG > 0 ? (
                     <>
-                      <p className="big">{t.wavesOf(fmtWaves(topMl), t[tareType])}</p>
-                      <p className="small">{fmtVolumeMl(topMl, units)} / {topG.toFixed(1)} g{staffText(topMl)}</p>
+                      <p className="big">{t.tareAmountOf(fmtVolumeMl(topMl, units), t[tareType])}</p>
+                      <p className="small">{t.tareAmountDetail(topG.toFixed(1), ((topG * tarePct) / 100).toFixed(1))}{staffText(topMl)}</p>
                     </>
                   ) : <p>{t.noTopUp}</p>}
                   {snap.capped && <p>{t.cappedTwo}</p>}
@@ -225,12 +238,64 @@ function OilStep({ t, state, locked, oilMl, guide, set }: {
           {methods.map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
       </>}
       <label>{t.oilFinish}<select disabled={locked || !!page} value={page?.finish ?? b.oilFinish} onChange={(e) => set({ oilFinish: e.target.value as OilFinish })}>{(['mixed', 'floated'] as const).map((x) => <option key={x} value={x}>{t.oilFinishes[x]}</option>)}</select></label>
-      <label>{t.oilAmount} ({t.waves})
-        <NumberField disabled={locked || !!page} value={String(oilMl / 5)} parse={parseOilWaves} onCommit={(ml) => set({ oilMl: ml })} invalidHint={t.amountInvalid} />
+      <label>{t.oilAmount} (ml)
+        <NumberField disabled={locked || !!page} value={String(oilMl)} parse={parseOilMl} onCommit={(ml) => set({ oilMl: ml })} invalidHint={t.amountInvalid} />
       </label>
-      <p className="big">{oilMl / 5} {t.waves} <span className="small">({oilMl} ml)</span></p>
-      <p className="small">{t.oilGuide(String(guide.minWaves), String(guide.maxWaves))}</p>
+      <p className="big">{fmtVolumeMl(oilMl, state.settings.units)}</p>
+      <p className="small">{t.oilGuide(String(guide.minMl), String(guide.maxMl))}</p>
       <p>{t.oilOrder}</p>
+    </div>
+  );
+}
+
+const MANUAL = '__manual';
+const ceil1 = (v: number) => (Math.ceil(v * 10 - 1e-9) / 10).toFixed(1);
+const floor1 = (v: number) => (Math.floor(v * 10 + 1e-9) / 10).toFixed(1);
+
+/** The broth alone reaches the band's top: no tare fits (owner decision 2026-11-24). */
+function NoRoomCard({ t, range, strength, costume }: { t: Strings; range: { low: number; high: number }; strength: Strength; costume: boolean }) {
+  return (
+    <div className={`card ${range.high >= 2 ? 'salinity-warning' : ''}`}>
+      <p>{t.noTareRoom(fmtSalinity(range.low), fmtSalinity(range.high), t.strengths[strength], t.strengthBands[strength])}</p>
+      {range.high >= 2 && <><p>{t.warningTwo}</p><Say witch="niboshi" t={t} costume={costume}>{t.niboshiWarning}</Say></>}
+    </div>
+  );
+}
+
+/** No tare yet: how much salt the bowl needs, and how salty the tare must be at this amount per bowl. */
+function TareDesign({ t, state, bowlG, strength, range, density, goTare, set }: {
+  t: Strings; state: AppState; bowlG: number; strength: Strength; range: { low: number; high: number }; density: number;
+  goTare?: () => void; set: (p: Parameters<typeof setBowlInputs>[1]) => void;
+}) {
+  const units = state.settings.units;
+  const share = state.bowl.tareShare > 0 ? state.bowl.tareShare : BASE_TARE_SHARE;
+  const tareMl = tareMlFor(bowlG, share);
+  const r = tareTarget({ bowlG, tareMl, density, soupLowPct: range.low, soupHighPct: range.high, strength });
+  if (!r.ok && r.reason === 'no-room-for-tare') return <NoRoomCard t={t} range={range} strength={strength} costume={state.settings.theme === 'costume'} />;
+  const g = (v: number) => v.toFixed(1);
+  const bowls = state.plan.bowls;
+  const batchMl = bowls * tareMl;
+  return (
+    <div className="card tare-design">
+      <h3>{t.saltNeedTitle}</h3>
+      {r.ok && <>
+        <p>{t.saltTotal(fmtVolumeMl(bowlG, units), t.strengths[strength], t.strengthBands[strength], g(r.budget.totalLowG), g(r.budget.totalHighG))}</p>
+        <p>{r.centered
+          ? t.saltFromBrothOne(g(r.budget.brothLowG), g(r.budget.brothHighG), g(r.tareSaltLowG))
+          : t.saltFromBroth(g(r.budget.brothLowG), g(r.budget.brothHighG), g(r.tareSaltLowG), g(r.tareSaltHighG))}</p>
+      </>}
+      <label>{t.tarePerBowl}
+        <NumberField value={String(tareMl)} parse={(x) => { const v = parseDecimal(x); return v !== null && v > 0 && v < bowlG ? v : null; }}
+          onCommit={(ml) => set({ tareShare: ml / bowlG })} invalidHint={t.amountInvalid} />
+        <span className="small">{t.tareShareHint((share * 100).toFixed(1))}</span>
+      </label>
+      {r.ok ? <>
+        <p className="big">{r.centered ? t.tareNeedsPctOne(fmtVolumeMl(tareMl, units), r.lowPct.toFixed(1)) : t.tareNeedsPct(fmtVolumeMl(tareMl, units), ceil1(r.lowPct), floor1(r.highPct))}</p>
+        {r.tooSalty && <p>{t.tareTooSalty}</p>}
+        {bowls > 0 && <p className="small">{t.tareBatch(bowls, batchMl >= 1000 ? fmtVolumeL(batchMl / 1000, units) : fmtVolumeMl(batchMl, units))}</p>}
+      </> : <p>{t.notCalculated}</p>}
+      <p className="small">{t.tareBuildHint}</p>
+      {goTare && <button type="button" onClick={goTare}>{t.goBuildTare}</button>}
     </div>
   );
 }

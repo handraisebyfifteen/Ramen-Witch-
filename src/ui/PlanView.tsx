@@ -9,14 +9,17 @@ import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, va
 import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
 import { Witch6 } from '../engine/timeline';
-import { GroupImage, WitchImage } from './art';
+import { pickedWitches, WitchSelect } from './WitchSelect';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { Strings } from '../i18n/strings';
 import { update } from '../store/store';
 import { AppState, PlanState } from '../store/types';
 import { fmtVolumeL, fmtWeightG } from './format';
+import { canSharePot, PORK_BONES, PorkBones, porkBoneKinds } from '../engine/sharedPot';
+import { soupName } from './soupName';
 
-const WITCHES: Witch6[] = ['katsuobushi', 'chicken', 'pork', 'kombu', 'shellfish', 'niboshi'];
+const WA_DASHI: readonly SoupKey[] = ['kombu', 'katsuobushi', 'niboshi', 'shellfish'];
+const ANIMAL: readonly SoupKey[] = ['chicken_chintan', 'chicken_paitan', 'pork'];
 
 export function setPlan(patch: Partial<PlanState>) {
   update((s) => ({ ...s, plan: { ...s.plan, ...patch } }));
@@ -36,13 +39,24 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
   const onlyShellfishRich = !plan.parts.some((p) => hasRichness(p.soup));
   const cap = potCapacityMl(plan.pot.diameter, plan.pot.depth);
   const costume = settings.theme === 'costume';
-  const toggleWitch = (w: Witch6) => {
+  const soups = plan.parts.map((p) => p.soup);
+  const porkBones: PorkBones = plan.porkBones ?? 'pork';
+  const waCount = soups.filter((soup) => WA_DASHI.includes(soup)).length;
+  const hasAnimal = soups.some((soup) => ANIMAL.includes(soup));
+  const shared = combo.sharedPot;
+  const bonesText = (kg: number) => {
+    const split = porkBoneKinds(porkBones, kg);
+    return porkBones === 'pork-beef' ? ` (${t.porkBeefSplit(fmtWeightG(split.porkKg * 1000, units), fmtWeightG(split.beefKg * 1000, units))})` : '';
+  };
+  const toggleWitch = (w: Witch6): boolean => {
     const has = plan.parts.some((p) => witchOfSoup(p.soup) === w);
     if (has) {
-      if (plan.parts.length > 1) setPlan({ parts: plan.parts.filter((p) => witchOfSoup(p.soup) !== w) });
+      if (plan.parts.length <= 1) return false;
+      setPlan({ parts: plan.parts.filter((p) => witchOfSoup(p.soup) !== w) });
     } else {
       setPlan({ parts: [...plan.parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }] });
     }
+    return true;
   };
 
   const setPart = (i: number, patch: Partial<{ soup: SoupKey; share: number }>) =>
@@ -50,19 +64,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
 
   return (
     <section>
-      <GroupImage t={t} costume={costume} />
-      <h3>{t.pickWitches}</h3>
-      <div className="witch-cards">
-        {WITCHES.map((w) => {
-          const on = plan.parts.some((p) => witchOfSoup(p.soup) === w);
-          return (
-            <button key={w} type="button" aria-pressed={on} className={`witch-card ${on ? 'on' : ''}`} onClick={() => toggleWitch(w)}>
-              <WitchImage witch={w} t={t} costume={costume} mode="portrait" size={88} />
-              <span>{t.witches[w]}</span>
-            </button>
-          );
-        })}
-      </div>
+      <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />
       {plan.parts.some((p) => witchOfSoup(p.soup) === 'chicken') && (
         <label>{t.chickenStyle}
           <select value={plan.parts.find((p) => witchOfSoup(p.soup) === 'chicken')?.soup} onChange={(e) => {
@@ -74,16 +76,23 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
           </select>
         </label>
       )}
+      {soups.includes('pork') && (
+        <label>{t.porkBones}
+          <select value={porkBones} onChange={(e) => setPlan({ porkBones: e.target.value as PorkBones })}>
+            {PORK_BONES.map((bones) => <option key={bones} value={bones}>{t.porkBonesNames[bones]}</option>)}
+          </select>
+          {porkBones !== 'pork' && <span className="small">{t.beefSameAsPork}</span>}
+        </label>
+      )}
+      {canSharePot(soups) && (
+        <label className="check"><input type="checkbox" checked={plan.sharePot === true} onChange={(e) => setPlan({ sharePot: e.target.checked })} /> {t.sharePot}</label>
+      )}
+      {soups.includes('pork') && soups.includes('chicken_chintan') && <p className="small">{t.sharedPotNoChintan}</p>}
       {plan.parts.length > 1 && plan.parts.map((p, i) => (
-        <label key={p.soup}>{t.soups[p.soup]}: {t.share}
+        <label key={p.soup}>{soupName(t, p.soup, porkBones)}: {t.share}
           <input type="number" min={1} value={p.share} onChange={(e) => setPart(i, { share: Math.max(1, +e.target.value) })} />
         </label>
       ))}
-      {plan.parts.length > 1 && costume && (
-        <div className="combo-strip" aria-label={t.comboNames[comboName(plan.parts.length)]}>
-          {plan.parts.map((p) => <WitchImage key={p.soup} witch={witchOfSoup(p.soup)} t={t} costume mode="figure" size={72} lazy decorative />)}
-        </div>
-      )}
 
       {showRichness && (
         <label>{t.richness}
@@ -135,6 +144,8 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         <h3>{t.comboNames[comboName(plan.parts.length)]}</h3>
         {combo.synergy === 'strong' && <p className="small">{t.synergyStrong}</p>}
         {combo.synergy === 'light' && <p className="small">{t.synergyLight}</p>}
+        {hasAnimal && waCount > 0 && <p className="small">{t.animalWaSeparate}</p>}
+        {waCount > 1 && <p className="small">{t.waDashiStock}</p>}
         <p>{t.finished}: <b>{fmtVolumeL(finishedL, units)}</b></p>
         {/* Owner decision 2026-11-24: plain guidance, never green and never "use less shellfish". */}
         {noTareRoom && <div className="plain-note">
@@ -144,17 +155,42 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         </div>}
       </div>
 
+      {shared && (() => {
+        const fit = fitsPot(plan.pot.type, cap, shared.requiredPotVolumeL * 1000, plan.pot.makerLineMl);
+        return (
+          <div className="card shared-pot">
+            <h3>{t.sharedPotTitle} ({fmtVolumeL(shared.finishedL, units)})</h3>
+            <p>{shared.chickenInAfterMin > 0 ? t.chickenInAfter(t.fmtDuration(shared.chickenInAfterMin)) : t.chickenInAtStart}</p>
+            <p>{t.porkBonesNames[porkBones]}: <b>{fmtWeightG(shared.porkKg * 1000, units)}</b>{bonesText(shared.porkKg)}</p>
+            <p>{t.chickenBones}: <b>{fmtWeightG(shared.chickenKg * 1000, units)}</b></p>
+            <p>{t.startWater}: <b>{fmtVolumeL(shared.startWaterL, units)}</b></p>
+            <p>{t.chickenWater}: <b>{fmtVolumeL(shared.chickenWaterL, units)}</b></p>
+            <p>{t.needVolume}: <b>{fmtVolumeL(shared.requiredPotVolumeL, units)}</b></p>
+            <p className="small">{t.coverNote}</p>
+            <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
+              {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
+            <button onClick={() => {
+              update((s) => ({ ...s, cook: { soup: 'pork', index: 0, timerStartedAt: null } }));
+              go('cook');
+            }}>{t.goCook}</button>
+          </div>
+        );
+      })()}
+
       {combo.parts.map((part) => {
         const ing = part.plan.ingredient;
+        const inShared = shared?.soups.includes(part.soup) ?? false;
         const need = requiredPotVolumeL(part.plan);
         const fit = fitsPot(plan.pot.type, cap, need * 1000, plan.pot.makerLineMl);
         return (
           <div className="card" key={part.soup}>
-            <h3>{t.soups[part.soup]}{combo.parts.length > 1 ? ` (${fmtVolumeL(part.finishedL, units)})` : ''}</h3>
+            <h3>{soupName(t, part.soup, porkBones)}{combo.parts.length > 1 ? ` (${fmtVolumeL(part.finishedL, units)})` : ''}</h3>
             <p>{ing.kind === 'bones' ? t.bones : ing.kind === 'shellfish' ? t.shellOn : t.dashiMat}:{' '}
-              <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b></p>
-            <p>{t.startWater}: <b>{fmtVolumeL(part.plan.waterL, units)}</b></p>
-            <p>{t.needVolume}: <b>{fmtVolumeL(need, units)}</b></p>
+              <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b>{part.soup === 'pork' && ing.kind === 'bones' ? bonesText(ing.kg) : ''}</p>
+            {inShared ? <p className="small">{t.inSharedPot}</p> : <>
+              <p>{t.startWater}: <b>{fmtVolumeL(part.plan.waterL, units)}</b></p>
+              <p>{t.needVolume}: <b>{fmtVolumeL(need, units)}</b></p>
+            </>}
             {TYPEABLE.includes(part.soup) && (
               <AmountInput t={t} units={units} soup={part.soup} grams={ing.kind === 'dashi' ? ing.g : ing.kg * 1000} typed={part.plan.typed}
                 onChange={(g) => setPlan({ amountsG: { ...(plan.amountsG ?? {}), [part.soup]: g } })}
@@ -180,14 +216,16 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
                 </div>
               );
             })()}
-            {ing.kind === 'bones' && <p className="small">{t.coverNote}</p>}
+            {ing.kind === 'bones' && !inShared && <p className="small">{t.coverNote}</p>}
             {part.kombuTooStrong && <p>{t.kombuWarn}</p>}
-            <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
-              {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
-            <button onClick={() => {
-              update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null } }));
-              go('cook');
-            }}>{t.goCook}</button>
+            {!inShared && <>
+              <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
+                {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
+              <button onClick={() => {
+                update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null } }));
+                go('cook');
+              }}>{t.goCook}</button>
+            </>}
           </div>
         );
       })}

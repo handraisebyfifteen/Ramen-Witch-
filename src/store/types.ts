@@ -6,6 +6,7 @@ import { RegionId } from '../data/regions';
 import { Lang } from '../i18n/strings';
 import { Assist } from '../engine/timeline';
 import { SoupKey } from '../engine/plan';
+import type { PorkBones } from '../engine/sharedPot';
 import { UnitSystem } from '../ui/format';
 import type { DensityCalibration } from '../engine/density';
 import type { IngredientProfile, TareSlot } from '../engine/ingredientProfile';
@@ -50,6 +51,10 @@ export interface PlanState {
    */
   amountsG: Partial<Record<SoupKey, number>>;
   advanced?: AdvancedBatchState;
+  /** Owner, 2026-11-29: cook pork and chicken paitan in one pot. Used only when the combo can share a pot. */
+  sharePot?: boolean;
+  /** Owner, 2026-11-29: the pork witch's bones (pork, beef, or both). Absent means pork. */
+  porkBones?: PorkBones;
 }
 
 export interface CookState {
@@ -174,6 +179,10 @@ export interface BowlSnapshot {
 /** The current bowl. Persisted. Once `level` is set, only the new-bowl action clears it (fixed rule 3). */
 export interface BowlState {
   tareId: string | null;
+  /** With no tare page: 'design' works out the tare salinity the taste needs; 'manual' takes a typed salt %. */
+  tareMode: 'design' | 'manual';
+  /** Tare per bowl as a share of the bowl's total (owner base: 30 ml in 350 ml). */
+  tareShare: number;
   tareType: TareType;
   tarePct: number;
   bowlG: number;

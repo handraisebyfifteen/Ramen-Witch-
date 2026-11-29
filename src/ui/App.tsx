@@ -8,8 +8,9 @@ import { CookView } from './CookView';
 import { GuestsView } from './GuestsView';
 import { PlanView } from './PlanView';
 import { SettingsView } from './SettingsView';
+import { TareView } from './TareView';
 
-type Tab = 'plan' | 'cook' | 'bowl' | 'chashu' | 'book' | 'guests' | 'settings';
+type Tab = 'plan' | 'cook' | 'tare' | 'bowl' | 'chashu' | 'guests' | 'book' | 'settings';
 
 export function App() {
   const state = useAppState();
@@ -23,8 +24,9 @@ export function App() {
   }, [lang, theme]);
 
   const tabs: [Tab, string][] = [
-    ['plan', t.tabPlan], ['cook', t.tabCook], ['bowl', t.tabBowl], ['chashu', t.tabChashu],
-    ['book', t.tabBook], ['guests', t.tabGuests], ['settings', t.tabSettings],
+    // The cooking order: broth, tare, bowl; then the extras, the records and the settings.
+    ['plan', t.tabPlan], ['cook', t.tabCook], ['tare', t.tabTare], ['bowl', t.tabBowl], ['chashu', t.tabChashu],
+    ['guests', t.tabGuests], ['book', t.tabBook], ['settings', t.tabSettings],
   ];
 
   return (
@@ -37,10 +39,11 @@ export function App() {
       </nav>
       {tab === 'plan' && <PlanView t={t} state={state} go={setTab} />}
       {tab === 'cook' && <CookView t={t} state={state} />}
-      {tab === 'bowl' && <BowlView t={t} state={state} />}
+      {tab === 'bowl' && <BowlView t={t} state={state} goTare={() => setTab('tare')} />}
       {tab === 'chashu' && <ChashuView t={t} state={state} />}
-      {tab === 'book' && <BookView t={t} state={state} goBowl={() => setTab('bowl')} />}
-      {tab === 'guests' && <GuestsView t={t} />}
+      {tab === 'tare' && <TareView t={t} state={state} goBowl={() => setTab('bowl')} />}
+      {tab === 'book' && <BookView t={t} state={state} />}
+      {tab === 'guests' && <GuestsView t={t} costume={theme === 'costume'} />}
       {tab === 'settings' && <SettingsView t={t} state={state} />}
     </main>
   );

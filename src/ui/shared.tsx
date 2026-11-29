@@ -92,7 +92,7 @@ export function Cauldron({ progress, label }: { progress: number; label: string 
   const bone = `rgb(${lerp(190, 244)},${lerp(140, 241)},${lerp(90, 255)})`;
   const scale = 1 - 0.55 * p;
   return (
-    <figure className="deco cauldron" aria-label={label}>
+    <figure className="cauldron" aria-label={label}>
       <svg viewBox="0 0 160 110" width="160" height="110" role="img">
         <ellipse cx="80" cy="30" rx="56" ry="12" fill="#f2c14e" opacity="0.85" />
         <g transform={`translate(80 28) scale(${scale}) translate(-80 -28)`}>

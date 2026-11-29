@@ -3,7 +3,8 @@ import { renderToString } from 'react-dom/server';
 import { STRINGS } from '../i18n/strings';
 import { defaultState } from '../store/store';
 import { exportTare, pageWaveRise } from '../engine/exportText';
-import { BookView } from './BookView';
+import { TareView } from './TareView';
+import { SettingsView } from './SettingsView';
 import { checkPhotoPatch, initialLabelForm, LabelCalculator, labelFormView, LabelPhotoSlot, LabelPhotoSlotApi, stepText } from './LabelCalculator';
 import { convertLabel } from '../engine/labelConversion';
 import { TarePage } from '../store/types';
@@ -101,26 +102,27 @@ describe('Calculate from label: the form', () => {
   });
 });
 
-describe('Recipe Book tare page: label button, profiles and density', () => {
+describe('Tare tab page: label button, profiles and density', () => {
   const page: TarePage = {
     id: 'm', name: 'miso tare', type: 'miso', finalG: null,
     ingredients: [{ name: 'miso', grams: 100, saltPct: 12, roles: ['salt', 'extract'], crest: 'glutamate', color: '#a85b32' }, { name: 'white sugar', grams: 20, saltPct: 0 }],
   };
 
   it('every salt % row has "Calculate from label", and the profile section is there', () => {
-    const html = renderToString(<BookView t={en} state={defaultState()} />);
+    const html = renderToString(<TareView t={en} state={defaultState()} />);
     expect(html).toContain(en.labelCalc);
-    expect(html).toContain(en.profilesTitle);
+    // Profiles moved to Settings with the tools (owner, 2026-11-29).
+    expect(renderToString(<SettingsView t={en} state={defaultState()} />)).toContain(en.profilesTitle);
   });
 
   it('a page without a measurement shows the starting density; a measured page shows and exports its own', () => {
     const s = defaultState();
     s.book.tares = [page];
-    expect(html(<BookView t={en} state={s} />)).toContain(`${en.densityTitle}: 1.2 g/ml`);
+    expect(html(<TareView t={en} state={s} />)).toContain(`${en.densityTitle}: 1.2 g/ml`);
     expect(exportTare(page, en)).toContain('Density: 1.2 g/ml (starting value)');
     const measured = { ...page, density: { gPerMl: 1.25, volumeMl: 100, weightG: 125, measuredOn: '2026-11-28' } };
     s.book.tares = [measured];
-    expect(html(<BookView t={en} state={s} />)).toContain(`${en.densityTitle}: 1.25 g/ml`);
+    expect(html(<TareView t={en} state={s} />)).toContain(`${en.densityTitle}: 1.25 g/ml`);
     expect(exportTare(measured, en)).toContain('Density: 1.25 g/ml (measured on 2026-11-28: 100 ml = 125 g)');
     expect(pageWaveRise(measured)).toBeGreaterThan(pageWaveRise(page));
   });
@@ -129,7 +131,7 @@ describe('Recipe Book tare page: label button, profiles and density', () => {
     const s = defaultState();
     s.book.ingredients = [{ id: 'p', name: 'red miso', saltPct: 12.5, densityGPerMl: null, source: 'label', checkedOn: '2026-11-28' }];
     s.book.tares = [{ ...page, ingredients: [{ ...page.ingredients[0], profileId: 'p' }] }];
-    const out = html(<BookView t={en} state={s} />);
+    const out = html(<TareView t={en} state={s} />);
     expect(out).toContain(en.profileNone);
     expect(out).toContain('red miso (12.5%)');
   });

@@ -28,7 +28,7 @@ describe('views render without crashing (both languages, every soup)', () => {
       }
       const s = defaultState();
       s.settings.region = 'JP';
-      for (const v of [<ChashuView t={t} state={s} />, <BookView t={t} state={s} />, <GuestsView t={t} />, <SettingsView t={t} state={s} />])
+      for (const v of [<ChashuView t={t} state={s} />, <BookView t={t} state={s} />, <GuestsView t={t} costume />, <SettingsView t={t} state={s} />])
         expect(renderToString(v).length).toBeGreaterThan(50);
       s.settings.region = null;
       expect(renderToString(<ChashuView t={t} state={s} />)).toContain(t.confirm);

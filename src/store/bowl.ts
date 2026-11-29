@@ -7,7 +7,7 @@ import { effectiveTareType } from '../engine/circle';
 
 export function setBowlInputs(
   s: AppState,
-  patch: Partial<Pick<BowlState, 'tareId' | 'tareType' | 'tarePct' | 'bowlG' | 'oilId' | 'oilKind' | 'oilMethod' | 'oilName' | 'oilMl' | 'oilFinish'>>,
+  patch: Partial<Pick<BowlState, 'tareId' | 'tareMode' | 'tareShare' | 'tareType' | 'tarePct' | 'bowlG' | 'oilId' | 'oilKind' | 'oilMethod' | 'oilName' | 'oilMl' | 'oilFinish'>>,
 ): AppState {
   if (s.bowl.level !== null) return s;
   return { ...s, bowl: { ...s.bowl, ...patch } };

@@ -13,5 +13,5 @@
 .label-ingredients li { border-top: 1px solid #5a4a96; padding: 6px 0; overflow-wrap: anywhere; }
 .label-ingredients li.excluded { opacity: .55; }
 .label-confirm q, .label-confirm b { overflow-wrap: anywhere; }
-html[data-theme='plain'] .label-photo-pick .button-like { background: #fff; border-color: #888; }
-html[data-theme='plain'] .label-confirm fieldset, html[data-theme='plain'] .label-ingredients li { border-color: #bbb; }
+html[data-theme='plain'] .label-photo-pick .button-like { background: #fffaf0; border-color: #b8955a; }
+html[data-theme='plain'] .label-confirm fieldset, html[data-theme='plain'] .label-ingredients li { border-color: #d9c49a; }

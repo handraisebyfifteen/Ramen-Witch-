@@ -9,12 +9,13 @@ const defaultAdvanced = (): AdvancedBatchState => ({
   handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [],
 });
 const allPorkParts: PorkPart[] = ['leg', 'head', 'chicken-feet', 'back-bones', 'niboshi'];
-const timeText = (min: number) => {
-  const day = Math.floor(min / 1440);
+/** "HH:MM" on the clock. */
+const clockText = (min: number) => {
   const value = ((min % 1440) + 1440) % 1440;
-  const text = `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
-  return day === 0 ? text : `${day > 0 ? '+' : ''}${day}d ${text}`;
+  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 };
+/** A clock time in the schedule. Starts before midnight say "the day before"; a pork schedule never ends on a later day. */
+const timeText = (min: number, t: Strings) => (min < 0 ? t.dayBefore(clockText(min)) : clockText(min));
 
 export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings; state: AppState; editable?: boolean }) {
   const a = state.plan.advanced ?? defaultAdvanced();
@@ -43,7 +44,7 @@ export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings
     {soups.includes('chicken_chintan') && <div className="item">
       <label className="check"><input disabled={!editable} type="checkbox" checked={a.chintanPrewarm} onChange={(e) => set({ chintanPrewarm: e.target.checked })} /> {t.optionalPrewarm}</label>
       <label>{t.skimChoice}<select disabled={!editable} value={a.skimScum} onChange={(e) => set({ skimScum: e.target.value as AdvancedBatchState['skimScum'] })}><option value="skim">{t.skimChoices.skim}</option><option value="leave">{t.skimChoices.leave}</option></select></label>
-      <p className="small">{t.totalCookTime(`${chintan.totalDurationMin / 60} h`)}</p>
+      <p className="small">{t.totalCookTime(t.fmtDuration(chintan.totalDurationMin))}</p>
     </div>}
     {soups.includes('pork') && <div className="item">
       <h4>{t.porkParts}</h4>
@@ -51,9 +52,9 @@ export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings
         if (a.porkParts.includes(part) && a.porkParts.length === 1) return;
         set({ porkParts: a.porkParts.includes(part) ? a.porkParts.filter((x) => x !== part) : [...a.porkParts, part] });
       }} /> {t.porkPartNames[part]}</label>)}</div>
-      <label>{t.finishTime}<input disabled={!editable} type="time" value={timeText(a.porkFinishAtMin).slice(-5)} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (Number.isFinite(h + m)) set({ porkFinishAtMin: h * 60 + m }); }} /></label>
-      <label>10–14 h<input disabled={!editable} type="number" min={10} max={14} step={1} value={a.legHeadHours} onChange={(e) => set({ legHeadHours: +e.target.value })} /></label>
-      {pork.calculated && <><p className="small">{t.totalCookTime(`${pork.totalDurationMin / 60} h`)}</p><ul>{pork.additions.map((x) => <li key={x.part}>{t.addAt(t.porkPartNames[x.part], timeText(x.startAtMin))}</li>)}</ul></>}
+      <label>{t.finishTime}<input disabled={!editable} type="time" value={clockText(a.porkFinishAtMin)} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (Number.isFinite(h + m)) set({ porkFinishAtMin: h * 60 + m }); }} /></label>
+      <label>{t.legHeadHours}<input disabled={!editable} type="number" min={10} max={14} step={1} value={a.legHeadHours} onChange={(e) => set({ legHeadHours: +e.target.value })} /></label>
+      {pork.calculated && <><p>{t.startAt(timeText(pork.startAtMin, t))}</p><p className="small">{t.totalCookTime(t.fmtDuration(pork.totalDurationMin))}</p><ul>{pork.additions.map((x) => <li key={x.part}>{t.addAt(t.porkPartNames[x.part], timeText(x.startAtMin, t))}</li>)}</ul></>}
       <label className="check"><input disabled={!editable} type="checkbox" checked={a.handBlenderFinish} onChange={(e) => set({ handBlenderFinish: e.target.checked })} /> {t.handBlenderFinish}</label>
       {a.handBlenderFinish && <p>{t.hotSplashWarning}</p>}
     </div>}

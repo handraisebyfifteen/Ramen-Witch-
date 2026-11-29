@@ -1,26 +1,19 @@
-import { useRef, useState } from 'react';
-import { BONE_KG_PER_L, DASHI_G_PER_L, PotType, POT_MAX_FILL, SHELLFISH_KG_PER_L, TareType } from '../data/constants';
-import { exportChashu, exportOil, exportSession, exportSoup, exportTare, exportTools, pageWaveRise, tarePageSalinity } from '../engine/exportText';
+import { useState, type ReactNode } from 'react';
+import { BONE_KG_PER_L, DASHI_G_PER_L, PotType, POT_MAX_FILL, SHELLFISH_KG_PER_L } from '../data/constants';
+import { exportChashu, exportOil, exportSession, exportSoup, exportTools } from '../engine/exportText';
 import { OilFinish, OilKind, OilMethod } from '../data/oils';
 import { parseOilWaves, validOilMl } from '../engine/oil';
 import { SOUP_KEYS, SoupKey } from '../engine/plan';
 import { Strings } from '../i18n/strings';
-import { selectTareForBowl } from '../store/bowl';
 import { uid, update } from '../store/store';
-import { AppState, Book, SoupPage, TarePage } from '../store/types';
-import { ALL_CRESTS, ALL_INGREDIENT_ROLES, availableTareIngredients, Crest, enrichTareIngredient, IngredientRole, resolveIngredientMetadata, TareIngredientKey } from '../data/tareIngredients';
-import { checkProfile, deleteProfile, IngredientProfile, labelPromptFor, linkSlot, ProfileSource, profileFor, saveProfile, syncPages, TareSlot, unlinkSlot } from '../engine/ingredientProfile';
-import { calibrateDensity, densityInUse, isUnusualDensity } from '../engine/density';
+import { AppState, Book, SoupPage } from '../store/types';
+import { checkProfile, deleteProfile, ProfileSource, saveProfile } from '../engine/ingredientProfile';
 import { localDate } from '../engine/date';
-import { LabelCalculator, LabelPhotoPatch, LabelPhotoSlot } from './LabelCalculator';
+import { LabelCalculator, LabelPhotoSlot } from './LabelCalculator';
 import { LabelPhotoEntry } from './label/LabelPhotoEntry';
-import { effectiveTareType } from '../engine/circle';
-import { MagicCircle, safeCircleColor } from './MagicCircle';
 import { ExportButtons } from './shared';
 import { NumberField } from './NumberField';
 import { parseDecimal, parseSaltPct } from '../engine/parseNumber';
-
-const parseGrams = (x: string) => { const v = parseDecimal(x); return v !== null && v >= 0 ? v : null; };
 
 const edit = (fn: (b: Book) => Book) => update((s) => ({ ...s, book: fn(s.book) }));
 
@@ -33,15 +26,12 @@ function defaultPerL(soup: SoupKey): number {
   return DASHI_G_PER_L[soup];
 }
 
-export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: AppState; goBowl?: () => void }) {
+/** Records: the pages and cooking logs the witches keep. Tares are built in the Tare tab; profiles and tools live in Settings. */
+export function BookView({ t, state }: { t: Strings; state: AppState }) {
   const { book } = state;
   return (
-    // Optional AI label reader in every "Calculate from label" form here; renders nothing without VITE_LABEL_API_URL.
-    <LabelPhotoSlot.Provider value={(api) => <LabelPhotoEntry lang={state.settings.lang} onApply={api.apply} onManualFallback={api.manualFallback} onActiveChange={api.setPhotoActive} />}>
     <section>
       <h2>{t.bookTitle}</h2>
-      <TareSection t={t} state={state} goBowl={goBowl} />
-      <ProfileSection t={t} book={book} />
       <SoupSection t={t} book={book} />
       <details className="card" open>
         <summary>{t.sessionRecords}</summary>
@@ -55,7 +45,6 @@ export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: A
           </div>
         ))}
       </details>
-      <ToolsSection t={t} book={book} />
       <OilSection t={t} book={book} />
       <details className="card">
         <summary>{t.chashuPages}</summary>
@@ -69,9 +58,19 @@ export function BookView({ t, state, goBowl = () => {} }: { t: Strings; state: A
         ))}
       </details>
     </section>
+  );
+}
+
+/** Optional AI label reader in every "Calculate from label" form; renders nothing without VITE_LABEL_API_URL. */
+export function LabelPhotoProvider({ lang, children }: { lang: AppState['settings']['lang']; children: ReactNode }) {
+  return (
+    <LabelPhotoSlot.Provider value={(api) => <LabelPhotoEntry lang={lang} onApply={api.apply} onManualFallback={api.manualFallback} onActiveChange={api.setPhotoActive} />}>
+      {children}
     </LabelPhotoSlot.Provider>
   );
 }
+
+const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
 
 function OilSection({ t, book }: { t: Strings; book: Book }) {
   const [draft, setDraft] = useState<{ name: string; kind: OilKind; method: OilMethod; amountMl: number; finish: OilFinish }>({ name: '', kind: 'animal', method: 'render', amountMl: 5, finish: 'floated' });
@@ -102,271 +101,11 @@ function OilSection({ t, book }: { t: Strings; book: Book }) {
   );
 }
 
-const emptyTareIngredient = (): TareSlot => ({ name: '', grams: 0, saltPct: 0 });
-const emptyTarePage = (): TarePage => ({ id: '', name: '', type: 'shoyu', ingredients: [emptyTareIngredient()], finalG: null });
-
-/** Which row has "Calculate from label" open, and whether it opened by itself (R1.5). */
-type LabelOpen = { index: number; auto: boolean } | null;
-
-function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl: () => void }) {
-  const { book, settings, plan, bowl } = state;
-  const profiles = book.ingredients;
-  const pairedSoups = plan.parts.map((part) => part.soup);
-  const [rawDraft, setDraft] = useState<TarePage>(emptyTarePage);
-  // Linked rows always show their profile's current salt % (a profile may change while the page is open).
-  const draft = syncPages([rawDraft], profiles)[0];
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [labelOpen, setLabelOpen] = useState<LabelOpen>(null);
-  // Rows whose salt % was applied from a label in this editor, so "Save as profile" records the right source.
-  const [fromLabel, setFromLabel] = useState<ReadonlySet<number>>(new Set());
-  const builderRef = useRef<HTMLHeadingElement>(null);
-  const available = availableTareIngredients(settings.useUmamiProducts);
-  const [catalogKey, setCatalogKey] = useState<TareIngredientKey>('table-salt');
-  const setRows = (ingredients: TareSlot[]) => setDraft({ ...draft, type: effectiveTareType(draft.type, ingredients), ingredients });
-  const setRow = (i: number, patch: Partial<TareSlot>) => setRows(draft.ingredients.map((row, j) => (j === i ? { ...row, ...patch } : row)));
-  const replaceRow = (i: number, row: TareSlot) => setRows(draft.ingredients.map((old, j) => (j === i ? row : old)));
-  const markLabel = (i: number, on: boolean) => setFromLabel((set) => {
-    const next = new Set(set);
-    if (on) next.add(i); else next.delete(i);
-    return next;
-  });
-  const normalized = (page: TarePage): TarePage => {
-    const ingredients = page.ingredients.map(enrichTareIngredient);
-    return syncPages([{ ...page, type: effectiveTareType(page.type, ingredients), ingredients }], profiles)[0];
-  };
-  const reset = () => { setDraft(emptyTarePage()); setEditingId(null); setLabelOpen(null); setFromLabel(new Set()); };
-  const save = () => {
-    if (editingId && book.tares.some((p) => p.id === editingId)) {
-      const page = normalized({ ...draft, id: editingId, name: draft.name || t.tare });
-      edit((b) => ({ ...b, tares: b.tares.map((p) => (p.id === editingId ? page : p)) }));
-    } else {
-      const page = normalized({ ...draft, id: uid(), name: draft.name || t.tare });
-      edit((b) => ({ ...b, tares: [page, ...b.tares] }));
-    }
-    reset();
-  };
-  const startEdit = (page: TarePage) => {
-    setDraft(structuredClone(page));
-    setEditingId(page.id);
-    setLabelOpen(null);
-    setFromLabel(new Set());
-    builderRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  };
-  const useForBowl = (page: TarePage) => {
-    update((s) => selectTareForBowl(s, page));
-    goBowl();
-  };
-  const applyLabel = (index: number, saltPct: number) => {
-    const row = draft.ingredients[index];
-    const profile = row ? profileFor(row, profiles) : undefined;
-    if (profile) edit((b) => saveProfile(b, { ...profile, saltPct, source: 'label', checkedOn: localDate() }));
-    setRow(index, { saltPct });
-    markLabel(index, true);
-    setLabelOpen(null);
-  };
-  /** A photo result confirmed in the photo flow: one update for the row, and its profile when it uses one. */
-  const applyPhoto = (index: number, patch: LabelPhotoPatch) => {
-    const row = draft.ingredients[index];
-    if (!row) return;
-    const profile = profileFor(row, profiles);
-    if (patch.saltPct !== undefined && profile) edit((b) => saveProfile(b, { ...profile, saltPct: patch.saltPct as number, source: 'label', checkedOn: localDate() }));
-    setRow(index, patch);
-    if (patch.saltPct !== undefined) markLabel(index, true);
-    setLabelOpen(null);
-  };
-  const saveRowAsProfile = (index: number) => {
-    const row = draft.ingredients[index];
-    if (!row) return;
-    const checked = checkProfile({
-      id: uid(), name: row.name, saltPct: row.saltPct, densityGPerMl: null,
-      source: fromLabel.has(index) ? 'label' : 'manual', checkedOn: localDate(),
-    });
-    if (!checked.ok) return;
-    edit((b) => saveProfile(b, checked.profile));
-    replaceRow(index, linkSlot(row, checked.profile));
-  };
-  return (
-    <details className="card" open>
-      <summary>{t.tarePages}</summary>
-      {book.tares.length === 0 && <p className="small">{t.noItems}</p>}
-      {book.tares.map((page) => {
-        const effective = effectiveTareType(page.type, page.ingredients);
-        return <div key={page.id} className="item tare-page">
-          <h3>{page.name} ({t[effective]})</h3>
-          <MagicCircle page={page} strength={settings.strength} pairedSoups={pairedSoups} t={t} costume={settings.theme === 'costume'}
-            canSummon={bowl.level === null} onSummonComplete={() => useForBowl(page)} />
-          <p className="small">{t.wandPower}: {tarePageSalinity(page).toFixed(2)}% / {t.riseOneWave} {pageWaveRise(page).toFixed(2)} {t.points}</p>
-          <DensityCalibrationForm t={t} page={page} />
-          <pre className="small">{exportTare(page, t)}</pre>
-          <ExportButtons t={t} text={exportTare(page, t)} name={`tare-${page.name}`} />
-          <button onClick={() => useForBowl(page)} disabled={bowl.level !== null}>{t.useForBowl}</button>
-          <button onClick={() => startEdit(page)}>{t.editTare}</button>
-          <button onClick={() => edit((b) => ({ ...b, tares: b.tares.filter((x) => x.id !== page.id) }))}>{t.delete}</button>
-        </div>;
-      })}
-      <h3 ref={builderRef}>{editingId ? t.editingTare(draft.name || t.tare) : t.addTare}</h3>
-      <div className="tare-builder">
-        <div className="tare-circle-preview">
-          <MagicCircle page={draft} strength={settings.strength} pairedSoups={pairedSoups} t={t} costume={settings.theme === 'costume'} />
-          <p className="small">{t.sweetGuide}</p>
-          <p className="small">{t.wandPower}: {tarePageSalinity(draft).toFixed(2)}%</p>
-        </div>
-        <div className="tare-side-panel">
-          <label>{t.name}<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-          <label>{t.type}
-            <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: effectiveTareType(e.target.value as TareType, draft.ingredients) })}>
-              {(['shoyu', 'shio', 'miso'] as const).map((key) => <option key={key} value={key}>{t[key]}</option>)}
-            </select>
-          </label>
-          <label>{t.ingredientCatalog}<select value={catalogKey} onChange={(e) => setCatalogKey(e.target.value as TareIngredientKey)}>
-            {available.map((item) => <option key={item.key} value={item.key}>{t.ingredientNames[item.key]}</option>)}
-          </select></label>
-          <button type="button" onClick={() => {
-            const item = available.find((candidate) => candidate.key === catalogKey) ?? available[0];
-            if (!item) return;
-            const ingredient: TareSlot = { name: item.aliases[0], grams: 0, saltPct: 0, roles: [...item.roles], crest: item.crest, color: item.color };
-            const kept = draft.ingredients.map((row, i) => ({ row, i })).filter(({ row }) => row.name.trim() !== '');
-            const ingredients = [...kept.map(({ row }) => row), ingredient];
-            // Blank rows are dropped, so row numbers move; carry the "from a label" marks along.
-            setFromLabel(new Set(kept.flatMap(({ i }, j) => (fromLabel.has(i) ? [j] : []))));
-            setRows(ingredients);
-            // Placing a variable-salt ingredient opens the label form by itself (R1.5).
-            setLabelOpen(labelPromptFor(ingredient) === 'open' ? { index: ingredients.length - 1, auto: true } : null);
-          }}>{t.addFromCatalog}</button>
-          {!settings.useUmamiProducts && <p className="small">{t.noUmamiProductsNote}</p>}
-          {draft.ingredients.map((row, index) => <TareIngredientEditor key={index} ingredient={row} tareType={effectiveTareType(draft.type, draft.ingredients)} t={t}
-            profiles={profiles}
-            label={labelOpen?.index === index ? labelOpen : null}
-            onOpenLabel={() => setLabelOpen({ index, auto: false })}
-            onCloseLabel={() => setLabelOpen(null)}
-            onApplyLabel={(saltPct) => applyLabel(index, saltPct)}
-            onApplyPhoto={(patch) => applyPhoto(index, patch)}
-            onNameDone={() => {
-              if (labelOpen === null && row.saltPct === 0 && labelPromptFor(row) === 'open') setLabelOpen({ index, auto: true });
-            }}
-            onSaveAsProfile={() => saveRowAsProfile(index)}
-            onChange={(patch) => { if (patch.saltPct !== undefined) markLabel(index, false); setRow(index, patch); }}
-            onReplace={(next) => replaceRow(index, next)} />)}
-          <button onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, emptyTareIngredient()] })}>{t.addRow}</button>
-          <label>{t.finalWeight}<input type="number" min={0} value={draft.finalG ?? ''} onChange={(e) => setDraft({ ...draft, finalG: e.target.value === '' ? null : +e.target.value })} /></label>
-          <button onClick={save}>{editingId ? t.saveTareChanges : t.save}</button>
-          {editingId && <button type="button" onClick={reset}>{t.cancelEdit}</button>}
-        </div>
-      </div>
-    </details>
-  );
-}
-
-const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
-
-function TareIngredientEditor({ ingredient, tareType, t, profiles, label, onOpenLabel, onCloseLabel, onApplyLabel, onApplyPhoto, onNameDone, onSaveAsProfile, onChange, onReplace }: {
-  ingredient: TareSlot; tareType: TareType; t: Strings; profiles: readonly IngredientProfile[];
-  label: LabelOpen; onOpenLabel: () => void; onCloseLabel: () => void; onApplyLabel: (saltPct: number) => void;
-  onApplyPhoto: (patch: LabelPhotoPatch) => void;
-  onNameDone: () => void; onSaveAsProfile: () => void;
-  onChange: (patch: Partial<TareSlot>) => void; onReplace: (row: TareSlot) => void;
-}) {
-  const meta = resolveIngredientMetadata(ingredient);
-  const roles = ingredient.roles ?? meta.roles;
-  const profile = profileFor(ingredient, profiles);
-  const prompt = labelPromptFor(ingredient);
-  const toggleRole = (role: IngredientRole) => {
-    const next = roles.includes(role) ? roles.filter((item) => item !== role) : [...roles, role];
-    onChange({ roles: next, crest: next.includes('extract') ? (ingredient.crest ?? meta.crest ?? 'unknown') : undefined });
-  };
-  return <fieldset className="tare-ingredient-editor">
-    <legend>{ingredient.name || t.ingredientRow}</legend>
-    <input aria-label={t.ingredientRow} placeholder={t.ingredientRow} value={ingredient.name} onChange={(e) => onChange({ name: e.target.value })} onBlur={onNameDone} />
-    {profiles.length > 0 && <label>{t.profileSlot}
-      <select value={profile?.id ?? ''} onChange={(e) => {
-        const chosen = profiles.find((p) => p.id === e.target.value);
-        onReplace(chosen ? linkSlot(ingredient, chosen) : unlinkSlot(ingredient));
-      }}>
-        <option value="">{t.profileNone}</option>
-        {profiles.map((p) => <option key={p.id} value={p.id}>{p.name} ({fmt(p.saltPct)}%)</option>)}
-      </select>
-    </label>}
-    <div className="row">
-      <NumberField ariaLabel={t.grams} placeholder={t.grams} value={String(ingredient.grams)} parse={parseGrams} onCommit={(grams) => onChange({ grams })} />
-      <NumberField ariaLabel={t.saltPct} placeholder={t.saltPct} value={String(ingredient.saltPct)} parse={parseSaltPct} onCommit={(saltPct) => onChange({ saltPct })} invalidHint={t.saltPctInvalid}
-        disabled={profile !== undefined} />
-      <button type="button" className="label-calc-open" aria-expanded={label !== null} onClick={label ? onCloseLabel : onOpenLabel}>{t.labelCalc}</button>
-    </div>
-    {profile && <p className="small">{t.profileLinked(fmt(profile.saltPct), t.profileSources[profile.source], profile.checkedOn)}
-      {profile.densityGPerMl !== null && ingredient.grams > 0 && <> {fmt(profile.densityGPerMl, 3)} g/ml, {t.approxMl(fmt(ingredient.grams / profile.densityGPerMl, 1))}</>}</p>}
-    {!label && !profile && prompt === 'offer' && ingredient.saltPct === 0 &&
-      <button type="button" className="link" onClick={onOpenLabel}>{t.labelOffer}</button>}
-    {label && <LabelCalculator t={t} onApply={onApplyLabel} onPhotoApply={onApplyPhoto} onCancel={onCloseLabel}
-      note={[label.auto ? t.labelVaries : '', profile ? t.labelUpdatesProfile(profile.name) : ''].filter(Boolean).join(' ') || undefined} />}
-    {!profile && ingredient.name.trim() !== '' && <button type="button" onClick={onSaveAsProfile}>{t.profileFromSlot}</button>}
-    <span className="small">{t.roles}</span>
-    <div className="circle-role-options">{ALL_INGREDIENT_ROLES.map((role) => <label className="check" key={role}>
-      <input type="checkbox" checked={roles.includes(role)} onChange={() => toggleRole(role)} /> {t.circleRoles[role]}
-    </label>)}</div>
-    {roles.includes('extract') && <label>{t.crest}<select value={ingredient.crest ?? meta.crest ?? 'unknown'} onChange={(e) => onChange({ crest: e.target.value as Crest })}>
-      {ALL_CRESTS.map((crest) => <option key={crest} value={crest}>{t.crestNames[crest]}</option>)}
-    </select></label>}
-    <label>{t.ingredientColor}<input type="color" value={safeCircleColor(ingredient.color ?? meta.color)} onChange={(e) => onChange({ color: safeCircleColor(e.target.value) })} /></label>
-    {tareType === 'shio' && <>
-      <label className="check"><input type="checkbox" checked={ingredient.carrierLiquidMl !== undefined} onChange={(e) => onChange({ carrierLiquidMl: e.target.checked ? 0 : undefined })} /> {t.shioCarrier}</label>
-      {ingredient.carrierLiquidMl !== undefined && <label>{t.carrierLiquidMl}<input type="number" min={0} step="any" value={ingredient.carrierLiquidMl} onChange={(e) => onChange({ carrierLiquidMl: Math.max(0, +e.target.value) })} /></label>}
-    </>}
-    <button type="button" onClick={() => onChange({ roles: undefined, crest: undefined, color: undefined })}>{t.inferFromName}</button>
-  </fieldset>;
-}
-
-/** Density calibration on a saved tare page (R4.2): known ml + measured g → g/ml, stored with the date. */
-function DensityCalibrationForm({ t, page }: { t: Strings; page: TarePage }) {
-  const [volumeText, setVolumeText] = useState('');
-  const [weightText, setWeightText] = useState('');
-  const inUse = densityInUse(page.type, page.density);
-  const volume = parseDecimal(volumeText);
-  const weight = parseDecimal(weightText);
-  const typed = volumeText.trim() !== '' || weightText.trim() !== '';
-  const result = typed ? calibrateDensity(volume ?? Number.NaN, weight ?? Number.NaN, localDate()) : null;
-  const setDensity = (density: TarePage['density']) => edit((b) => ({
-    ...b,
-    tares: b.tares.map((p) => {
-      if (p.id !== page.id) return p;
-      if (density) return { ...p, density };
-      const { density: _old, ...rest } = p;
-      void _old;
-      return rest;
-    }),
-  }));
-  return (
-    <details className="density-calibration">
-      <summary>{t.densityTitle}: {fmt(inUse.gPerMl, 3)} g/ml</summary>
-      <p className="small">{inUse.source === 'calibrated'
-        ? t.densityCalibrated(fmt(inUse.gPerMl, 3), fmt(inUse.calibration.volumeMl, 1), fmt(inUse.calibration.weightG, 1), inUse.calibration.measuredOn)
-        : t.densityFallback(fmt(inUse.gPerMl), t[inUse.tareType])}</p>
-      <div className="row">
-        <label>{t.densityVolume}<input type="text" inputMode="decimal" value={volumeText} onChange={(e) => setVolumeText(e.target.value)} /></label>
-        <label>{t.densityWeight}<input type="text" inputMode="decimal" value={weightText} onChange={(e) => setWeightText(e.target.value)} /></label>
-      </div>
-      {result && !result.ok && <p className="small" role="status">{t.densityInvalid}</p>}
-      {result?.ok && <>
-        <p>{t.densityPreview(fmt(result.calibration.weightG, 1), fmt(result.calibration.volumeMl, 1), fmt(result.calibration.gPerMl, 3))}</p>
-        {isUnusualDensity(result.calibration.gPerMl) && <p className="small">{t.densityUnusual}</p>}
-      </>}
-      <div className="row">
-        <button type="button" disabled={!result?.ok} onClick={() => {
-          if (!result?.ok) return;
-          setDensity(result.calibration);
-          setVolumeText('');
-          setWeightText('');
-        }}>{t.densitySave}</button>
-        {page.density && <button type="button" onClick={() => setDensity(undefined)}>{t.densityClear}</button>}
-      </div>
-    </details>
-  );
-}
-
 type ProfileDraft = { id: string | null; name: string; saltText: string; densityText: string; checkedOn: string; source: ProfileSource };
 const emptyProfileDraft = (): ProfileDraft => ({ id: null, name: '', saltText: '', densityText: '', checkedOn: localDate(), source: 'manual' });
 
 /** Saved ingredient profiles (R3.4). Editing one updates every tare page slot that uses it. */
-function ProfileSection({ t, book }: { t: Strings; book: Book }) {
+export function ProfileSection({ t, book }: { t: Strings; book: Book }) {
   const [draft, setDraft] = useState<ProfileDraft>(emptyProfileDraft);
   const [labelOpen, setLabelOpen] = useState(false);
   const [invalid, setInvalid] = useState(false);
@@ -446,7 +185,7 @@ function SoupSection({ t, book }: { t: Strings; book: Book }) {
   );
 }
 
-function ToolsSection({ t, book }: { t: Strings; book: Book }) {
+export function ToolsSection({ t, book }: { t: Strings; book: Book }) {
   const [spoon, setSpoon] = useState({ name: '', ml: 5 });
   const [pot, setPot] = useState<{ name: string; type: PotType; diameter: number; depth: number }>({ name: '', type: 'stock', diameter: 30, depth: 30 });
   const tools = book.tools;

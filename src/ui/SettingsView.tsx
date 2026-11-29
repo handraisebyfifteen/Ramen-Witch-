@@ -7,6 +7,7 @@ import { AppState, Settings } from '../store/types';
 import { Assist } from '../engine/timeline';
 import { UnitSystem } from './format';
 import { ALL_STRENGTHS, Strength } from '../data/strength';
+import { LabelPhotoProvider, ProfileSection, ToolsSection } from './BookView';
 
 export function SettingsView({ t, state }: { t: Strings; state: AppState }) {
   const s = state.settings;
@@ -51,6 +52,11 @@ export function SettingsView({ t, state }: { t: Strings; state: AppState }) {
           <option value="costume">{t.themeCostume}</option><option value="plain">{t.themePlain}</option>
         </select>
       </label>
+      {/* Set once and reused: the ingredients' salt % and the spoons, ladle and pots. */}
+      <LabelPhotoProvider lang={s.lang}>
+        <ProfileSection t={t} book={state.book} />
+      </LabelPhotoProvider>
+      <ToolsSection t={t} book={state.book} />
       <BackupCard t={t} state={state} />
       <div className="card"><h3>{t.coreTip}</h3><p>{t.tip}</p><p className="small">{t.safety}</p></div>
     </section>

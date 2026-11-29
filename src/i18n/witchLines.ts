@@ -19,7 +19,7 @@
 // Chicken and pork both speak the six shared bone steps (setup, boil, top-up, stop, reduce, strain). The cooking
 // guide looks lines up by step only, so those lines suit either bone witch.
 
-import type { StepKey } from '../engine/timeline';
+import type { StepKey, Witch6 } from '../engine/timeline';
 import type { Lang } from './strings';
 
 export interface WitchLines {
@@ -31,6 +31,8 @@ export interface WitchLines {
   niboshiWarning: string;
   /** The broth witch's chant while the circle summons the bowl. */
   summonChant: (witch: string) => string;
+  /** What each witch says on the plan page's select screen when she is in focus. */
+  selectLines: Record<Witch6, string>;
 }
 
 const ja: WitchLines = {
@@ -51,6 +53,7 @@ const ja: WitchLines = {
     // Pork (豚骨), pork only
     blanch: '下ゆでだ！ 汚れを出す！ ついでに骨も増やしとく？',
     discardBlanch: 'ゆで汁は捨てる！ えっ飲まないの？ 捨てる！ 新しい水！',
+    addChicken: 'お待たせ、鶏の出番！ 骨がかぶるまで水を足してね！',
 
     // Katsuobushi (かつお節), the leader
     kfHeat: 'おい豚骨！ つまみに触るな！ 火加減は画面のとおりだ！',
@@ -86,6 +89,14 @@ const ja: WitchLines = {
   leaderLine: 'こせ！ 急いで冷ませ！ 冷蔵庫だ！ 出しっぱなしは許さんぞ！',
   niboshiWarning: '警告線だ。止めないよ。自分の舌で確かめな。',
   summonChant: (witch) => `${witch}: 魔法陣よ、回れ。タレよ、輝け。いでよ、ラーメン！`,
+  selectLines: {
+    katsuobushi: 'あたしが仕切る。火を止めてから入れろ。いいな！',
+    chicken: 'はーい出番！ 静かに煮れば澄む、ぐらぐらなら白く濁るよ！',
+    pork: '骨は多いほど濃くなる！ 下ゆでしてから強火でいくぞー！',
+    kombu: 'ふわぁ…呼んだ？ 沸く前に、わたしを出してねぇ…',
+    shellfish: '冷たい水から始めます。殻が開いたら、早めに引き上げます。',
+    niboshi: '選んだの？ ふん。頭とワタは取れよ。苦くなるから。',
+  },
 };
 
 const en: WitchLines = {
@@ -106,6 +117,7 @@ const en: WitchLines = {
     // Pork, pork only
     blanch: 'Blanch time! Boil the gunk out! Sneak in more bones? No?',
     discardBlanch: 'Dump that water! What, we don’t drink it? Dump! Fresh water!',
+    addChicken: 'My turn, finally! Chicken in, water up till the bones hide!',
 
     // Katsuobushi, the leader
     kfHeat: 'Hey, Pork! Hands off the dial! Heat as the screen says!',
@@ -141,6 +153,14 @@ const en: WitchLines = {
   leaderLine: 'Strain! Cool fast! Fridge! Nobody leaves broth out!',
   niboshiWarning: 'That’s the warning line. I won’t stop you. Taste and decide.',
   summonChant: (witch) => `${witch}: Circle, turn. Tare, shine. Ramen, rise!`,
+  selectLines: {
+    katsuobushi: 'I run this kitchen. Heat off, then the flakes go in. Got it?',
+    chicken: 'I’m in! Gentle simmer for clear, rolling boil for creamy!',
+    pork: 'More bones, richer broth! Blanch first, then full blast!',
+    kombu: '…Yawn. You called? Take me out before it boils…',
+    shellfish: 'We start in cold water. Lift us out soon after the shells open.',
+    niboshi: 'You picked me? Hmph. Heads and guts off, or it turns bitter.',
+  },
 };
 
 export const WITCH_LINES: Record<Lang, WitchLines> = { ja, en };

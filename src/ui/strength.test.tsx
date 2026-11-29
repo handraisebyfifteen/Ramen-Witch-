@@ -31,7 +31,7 @@ describe('strength settings and expected range (brief v3.0)', () => {
       }
     });
     it(`${lang}: Bowl shows a numeric expected range and selected strength`, () => {
-      const s = defaultState(); s.settings.strength = 'firm';
+      const s = defaultState(); s.settings.strength = 'firm'; s.bowl.tareMode = 'manual';
       const html = renderToString(<BowlView t={t} state={s} />);
       expect(html).toContain(esc(t.strengths.firm));
       expect(html).toMatch(/1\.\d\d%/);
@@ -97,7 +97,7 @@ describe('v3 display and migration regressions', () => {
     const html = renderToString(<BowlView t={STRINGS.en} state={s} />);
     expect(html).toContain('Regular');
     expect(html).toContain('0.78%-0.88%'); // from the stored 15 ml, not a recomputed v3 Strong cast
-    expect(html).toContain('3 waves');
+    expect(html).toContain('15 ml');
   });
   it('Minimal assist shows chintan 85°C, 93°C maximum and never rolling', () => {
     const s = defaultState(); s.settings.assist = 'minimal'; s.cook = { soup: 'chicken_chintan', index: 1, timerStartedAt: null };
@@ -110,7 +110,7 @@ describe('v3 display and migration regressions', () => {
 
 describe('owner first-cast examples (2026-11-24)', () => {
   it('Strong + shellfish 1.0 kg/L recommends 22.5 ml and shows 1.99%, not 2.00% or green', () => {
-    const s = defaultState();
+    const s = defaultState(); s.bowl.tareMode = 'manual';
     s.settings.strength = 'strong';
     s.plan.parts = [{ soup: 'shellfish', share: 1 }];
     s.plan.bowls = 1; s.plan.bowlMl = 350; s.plan.amountsG = { shellfish: 350 };
@@ -121,7 +121,7 @@ describe('owner first-cast examples (2026-11-24)', () => {
     expect(html).not.toContain('poison');
   });
   it('a tare at the band lower edge names the weak-tare reason', () => {
-    const s = defaultState(); s.bowl.tarePct = 0.8;
+    const s = defaultState(); s.bowl.tareMode = 'manual'; s.bowl.tarePct = 0.8;
     const html = renderToString(<BowlView t={STRINGS.en} state={s} />);
     expect(html).toContain(STRINGS.en.tareTooWeak);
     expect(html).not.toContain(STRINGS.en.notCalculated);
