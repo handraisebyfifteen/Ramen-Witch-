@@ -1,9 +1,9 @@
 import { TARE_INGREDIENTS } from '../../../src/data/tareIngredients';
 import type { CatalogItemV1, CatalogResponseV1 } from '../../../schema/ingredient-catalog.v1';
 
-/** Version and date of the first seed. Raise SEED_VERSION when the table changes. */
-export const SEED_VERSION = 1;
-export const SEED_CHECKED_DATE = '2026-11-28';
+/** Version and date of the seed. Raise SEED_VERSION when the table changes. v2 (2026-11-30): dried-goods extracts and fish powder. */
+export const SEED_VERSION = 2;
+export const SEED_CHECKED_DATE = '2026-11-30';
 export const SEED_SOURCE = 'brief v3.0 section 6.5, as shipped in src/data/tareIngredients.ts';
 
 const JAPANESE = /[぀-ヿ㐀-鿿]/u;

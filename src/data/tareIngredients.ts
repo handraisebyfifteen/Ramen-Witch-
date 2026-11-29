@@ -7,7 +7,12 @@ export type SweetIcon = 'rice-ear' | 'bee' | 'sugar-pot' | 'plain';
  * How an ingredient behaves in water (owner, 2026-11-29). Liquids and water-soluble solids help a miso tare dissolve;
  * solids that do not dissolve are ground before they go into a miso tare; pastes are what needs dissolving.
  */
-export type IngredientForm = 'liquid' | 'soluble' | 'insoluble' | 'paste';
+/**
+ * How an ingredient goes into a tare (owner, 2026-11-29 and 2026-11-30). A powder does not dissolve but goes in as it
+ * is (fish powder, the inside of a dashi pack); an insoluble solid is a whole dried good, blended in as a
+ * concentrated extract or as powder.
+ */
+export type IngredientForm = 'liquid' | 'soluble' | 'powder' | 'insoluble' | 'paste';
 
 /** Optional on stored ingredients so pages created before the circle remain structurally valid. */
 export interface TareIngredientMetadata {
@@ -43,6 +48,11 @@ export type TareIngredientKey =
   | 'katsuobushi'
   | 'niboshi'
   | 'dried-mushroom'
+  | 'kombu-extract'
+  | 'katsuobushi-extract'
+  | 'niboshi-extract'
+  | 'mushroom-extract'
+  | 'fish-powder'
   | 'clam-stock'
   | 'acid-seasoning'
   | 'dashi-pack';
@@ -141,6 +151,26 @@ export const TARE_INGREDIENTS: readonly TareIngredientDefinition[] = [
     roles: ['extract'], crest: 'guanylate', color: TARE_INGREDIENT_COLORS.mushroom, form: 'insoluble',
   },
   {
+    key: 'kombu-extract', aliases: ['kombu extract', 'kelp extract', '昆布エキス', 'こんぶエキス'],
+    roles: ['extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.sea, form: 'liquid',
+  },
+  {
+    key: 'katsuobushi-extract', aliases: ['katsuobushi extract', 'bonito extract', '鰹節エキス', 'かつお節エキス', '鰹エキス', 'かつおエキス'],
+    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.soy, form: 'liquid',
+  },
+  {
+    key: 'niboshi-extract', aliases: ['niboshi extract', 'dried sardine extract', '煮干しエキス', 'にぼしエキス'],
+    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.sea, form: 'liquid',
+  },
+  {
+    key: 'mushroom-extract', aliases: ['mushroom extract', 'shiitake extract', 'きのこエキス', '椎茸エキス', 'しいたけエキス'],
+    roles: ['extract'], crest: 'guanylate', color: TARE_INGREDIENT_COLORS.mushroom, form: 'liquid',
+  },
+  {
+    key: 'fish-powder', aliases: ['fish powder', 'bonito powder', 'niboshi powder', '魚粉', '鰹粉', 'かつお粉', '煮干し粉', 'にぼし粉'],
+    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.sea, form: 'powder',
+  },
+  {
     key: 'clam-stock', aliases: ['clam stock', 'clam broth', '貝だし', '貝出汁', 'あさりだし', 'しじみだし'],
     roles: ['extract'], crest: 'succinate', color: TARE_INGREDIENT_COLORS.sea, form: 'liquid',
   },
@@ -151,7 +181,7 @@ export const TARE_INGREDIENTS: readonly TareIngredientDefinition[] = [
   },
   {
     key: 'dashi-pack', aliases: ['dashi pack', 'dashi packet', 'だしパック', '出汁パック'],
-    roles: ['salt', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.neutral, form: 'insoluble',
+    roles: ['salt', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.neutral, form: 'powder',
   },
 ];
 
@@ -203,7 +233,7 @@ export function enrichTareIngredient(input: TareIngredient): TareIngredient {
 }
 
 export const ALL_INGREDIENT_ROLES: IngredientRole[] = ['salt', 'sweet', 'extract'];
-export const ALL_INGREDIENT_FORMS: IngredientForm[] = ['liquid', 'soluble', 'insoluble', 'paste'];
+export const ALL_INGREDIENT_FORMS: IngredientForm[] = ['liquid', 'soluble', 'powder', 'insoluble', 'paste'];
 
 /** The cook's choice wins; otherwise the catalog's form. A name the catalog does not know, with no choice, stays undefined. */
 export function ingredientForm(input: { name: string; form?: IngredientForm }): IngredientForm | undefined {

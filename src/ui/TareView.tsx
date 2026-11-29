@@ -272,9 +272,9 @@ export function misoHintLines(
   const hints = resolveCircle({ tareType: draft.type, ingredients: draft.ingredients, strength: 'regular' }).misoDissolve;
   if (!hints) return [];
   const lines: string[] = [];
-  if (hints.needsLiquid) lines.push(t.misoNeedsLiquid);
-  const grind = hints.grindIndexes.map((i) => draft.ingredients[i]?.name.trim() ?? '').filter((name) => name !== '');
-  if (grind.length > 0) lines.push(t.misoGrind(grind.join(lang === 'ja' ? '、' : ', ')));
+  if (hints.needsLiquid) lines.push(t.misoAlone);
+  const whole = hints.wholeIndexes.map((i) => draft.ingredients[i]?.name.trim() ?? '').filter((name) => name !== '');
+  if (whole.length > 0) lines.push(t.misoWhole(whole.join(lang === 'ja' ? '、' : ', ')));
   if (target && nowPct > target.highPct) {
     const tareG = draft.finalG !== null && draft.finalG > 0 ? draft.finalG : draft.ingredients.reduce((sum, row) => sum + Math.max(0, row.grams), 0);
     const midPct = (target.lowPct + target.highPct) / 2;
