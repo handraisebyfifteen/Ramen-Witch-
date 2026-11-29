@@ -180,18 +180,36 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - A miso tare is basically built like a shoyu tare, usually together with soy sauce, and sweetener and extract are blended in as well (owner: 「味噌も基本醤油と一緒。甘味もエキスもあわせる」).
 - The circle rules do not change: the core stays a triquetra, soy sauce is a glutamate crest, and mirin joins the sweet ring and adds its rice crest. The circle already treats miso and shoyu alike: complete = salt + sweet + extract.
 - Hint (owner chose to show it): when a miso tare's circle holds miso or another paste seasoning and no liquid seasoning, the circle shows one line: miso alone does not dissolve well; add soy sauce or mirin. The owner: 「味噌単体じゃまず話にならない」. It is a cooking hint, never a judgment that an ingredient is wrong (brief 6.5).
-  - Not decided: the exact wording, and which ingredients count as a liquid seasoning.
+  - What dissolves the miso (owner, later on 2026-11-29): liquids and water-soluble solids both count. Every ingredient has one of four forms:
+
+    | Form | Catalog ingredients | Dissolves the miso |
+    |---|---|---|
+    | Liquid | soy sauce, fish sauce, mirin, sake, ponzu and vinegar, clam stock, honey | Yes |
+    | Water-soluble solid | salt, white sugar, unrefined sugar, MSG | Yes |
+    | Solid that does not dissolve | kombu, katsuobushi, niboshi, dried mushroom, dashi pack | No |
+    | Paste | miso (and doubanjiang, gochujang and the like) | No: it is what needs dissolving |
+
+  - Catalog ingredients get their form from the app. The owner asked for it to follow the food composition table (「成分表である程度決めて欲しい」); the first values above are Claude's and are not yet checked against the table. For a name the catalog does not know, the cook picks the form, next to the roles: 「使ってる本人が水溶性か、固形かわかる」. The cook's choice always wins.
+  - A solid that does not dissolve, placed in a miso tare, gets a second line: grind it before it goes in (「固形のものは粉砕しないとダメ」).
+  - The amount is worked back from the finished bowl, not a fixed ratio (「仕上がりからの逆算」). The Bowl tab's tare target (the tare salt % the bowl asks for) gives it: when the miso tare is saltier than the target, the line says about how many grams of liquid bring it into the target. Example: 100 g of miso at 12.4% salt to an 8% target takes about 55 g of a salt-free liquid; a salty liquid such as soy sauce takes more, and one as salty as the target cannot do it.
+  - Draft wording: 「味噌だけでは溶けにくい。醤油や味醂などの水分と合わせると溶けやすくなる」, shown under the circle where 「不足: 甘味」 appears.
 
 ### 2. One pot or separate pots in a combo
 - Animal broths (pork, chicken, bones, meat) can share one pot. Pork and chicken in one pot is quite common.
   - Paitan (rolling boil): the pork starts first (blanch, then the rolling boil) and the chicken goes in about 2 hours later. With the current times (pork 8 h, chicken paitan 6 h) both finish together.
   - Chintan: everything can go in together from the start.
   - Chicken chintan with a rolling-boil pork in one pot is not possible: the heats conflict. The owner notes that pork chintan shops are extremely rare.
-  - Claude's reading, to confirm: a one-pot chintan means the pork is a chintan too. The app has no pork chintan, so only the one-pot paitan is built for now.
+  - A one-pot chintan means the pork is a chintan too (owner confirmed: a pot has one heat, 「どう熱が伝わるか」). The app has no pork chintan, so only the one-pot paitan is built for now.
+  - Later on 2026-11-29 the owner added: pork and chicken in one pot is actually not that common; when animal bones do share a pot, beef sometimes goes in too. Beef bone broth is needed, and so is a mixed animal broth (not a hodgepodge). Beef bones can go in with the pork: the method is almost the same (「取り方ほぼ一緒」). Brief 7.2 already gives beef broth 0%-0.1%, like chicken and pork.
+  - Beef (owner approved Claude's proposal, later on 2026-11-29):
+    - No new witch. The pork witch also takes beef bones; the bones are pork, beef, or pork and beef.
+    - Beef uses the pork method and times (blanch, then the rolling boil). Claude noted that seolleongtang (a beef paitan) is often simmered longer than 10 hours; the owner kept the pork time anyway (「一緒でいいよ」). Bones per liter start at the pork values (light 0.55, standard 0.7, rich 1.0 kg/L) as provisional values for owner review.
+    - A mixed animal pot: pork and beef go in together from the start; chicken paitan goes in about 2 hours later.
+  - All of it is built before the contest deadline (owner: 「全部やるよ」).
 - Animal broth with wa-dashi (kombu, katsuobushi, niboshi, shellfish): always separate pots. They are combined in the bowl, or when cold (the brief 5 tip: chilled animal broth with the fat removed, 3 : 1 by volume, reheated before serving). Combining in the bowl is new.
-- Wa-dashi with wa-dashi: the usual way is to extract each one on its own, stock it, and combine later (owner: 「和出汁は基本独自にとってストックして合わせる」). Extracting separately gives a cleaner broth. Mixing from the start is allowed but does not give a clean broth. The owner chose to let the app offer one pot here, with a one-line note saying so.
-  - Not decided: how a shared wa-dashi pot runs (steps and heat).
-- The combo name still follows the number of witches: one pot of pork and chicken is still a Double Brew. (Claude's proposal; not confirmed.)
+- Wa-dashi with wa-dashi: the usual way is to extract each one on its own, stock it, and combine later (owner: 「和出汁は基本独自にとってストックして合わせる」). Extracting separately gives a cleaner broth. Mixing from the start is allowed but does not give a clean broth. The app does not offer one pot for wa-dashi (owner, later on 2026-11-29): fat already in the pot gets in the way of extraction, and a hodgepodge still gives flavor but is not beautiful work. The app shows a one-line note instead: extract each on its own, stock it, and combine.
+- The combo name still follows the number of witches (owner confirmed): one pot of pork and chicken is a Double Brew. A pot of pork and beef has only the pork witch, so it is a Solo Brew.
 
 ### 3. When it is built
-- Not built yet: the one-pot plan and cooking guide, the wa-dashi note and the miso hint. They change the Plan, Cook and Tare screens, which the demo feedback work (2026-11-29) is rebuilding, so they wait until that work is merged.
+- Built first, on branch `miso-tare-hint`: the four forms in the ingredient catalog (`src/data/tareIngredients.ts`), the miso hint check in the circle (`misoDissolve`) and the dilution amount (`src/engine/misoTare.ts`). They touch no screen.
+- Not built yet: the screens and wording for the miso hint, the form choice for a new ingredient, the wa-dashi note, and the one-pot plan and cooking guide. They change the Plan, Cook and Tare screens, which the demo feedback work (2026-11-29) is rebuilding, so they wait until that work is merged.

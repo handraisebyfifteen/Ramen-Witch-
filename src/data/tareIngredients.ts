@@ -3,6 +3,11 @@
 export type IngredientRole = 'salt' | 'sweet' | 'extract';
 export type Crest = 'glutamate' | 'inosinate' | 'guanylate' | 'succinate' | 'acid' | 'unknown';
 export type SweetIcon = 'rice-ear' | 'bee' | 'sugar-pot' | 'plain';
+/**
+ * How an ingredient behaves in water (owner, 2026-11-29). Liquids and water-soluble solids help a miso tare dissolve;
+ * solids that do not dissolve are ground before they go into a miso tare; pastes are what needs dissolving.
+ */
+export type IngredientForm = 'liquid' | 'soluble' | 'insoluble' | 'paste';
 
 /** Optional on stored ingredients so pages created before the circle remain structurally valid. */
 export interface TareIngredientMetadata {
@@ -11,6 +16,8 @@ export interface TareIngredientMetadata {
   color?: string;
   /** Shio tare: ml of the liquid that carries dissolved salt (brief v3.3 6.3). */
   carrierLiquidMl?: number;
+  /** The cook's own choice, for an ingredient the catalog does not know (owner, 2026-11-29). */
+  form?: IngredientForm;
 }
 
 /** Shared shape for Recipe Book ingredients once store types adopt the optional metadata. */
@@ -47,6 +54,7 @@ export interface TareIngredientDefinition {
   crest?: Crest;
   color: string;
   sweetIcon?: SweetIcon;
+  form: IngredientForm;
 }
 
 // Visual starting values. They identify ingredients, never quantity or judgment, and none is green.
@@ -72,78 +80,78 @@ export const TARE_INGREDIENT_COLORS = {
 export const TARE_INGREDIENTS: readonly TareIngredientDefinition[] = [
   {
     key: 'table-salt', aliases: ['table salt', 'plain salt', 'refined salt', 'salt', '食塩', '精製塩', '塩'],
-    roles: ['salt'], color: TARE_INGREDIENT_COLORS.salt,
+    roles: ['salt'], color: TARE_INGREDIENT_COLORS.salt, form: 'soluble',
   },
   {
     key: 'mineral-salt', aliases: ['sea salt', 'rock salt', 'natural salt', 'mineral salt', '海塩', '海水塩', '岩塩', '自然塩'],
-    roles: ['salt', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.salt,
+    roles: ['salt', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.salt, form: 'soluble',
   },
   {
     key: 'soy-sauce', aliases: ['soy sauce', 'shoyu', 'shōyu', '醤油', 'しょうゆ'],
-    roles: ['salt', 'extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.soy,
+    roles: ['salt', 'extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.soy, form: 'liquid',
   },
   {
     key: 'miso', aliases: ['miso', '味噌', 'みそ'],
-    roles: ['salt', 'extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.miso,
+    roles: ['salt', 'extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.miso, form: 'paste',
   },
   {
     key: 'fish-sauce', aliases: ['fish sauce', '魚醤', 'ナンプラー', 'しょっつる'],
-    roles: ['salt', 'extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.fishSauce,
+    roles: ['salt', 'extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.fishSauce, form: 'liquid',
   },
   {
     key: 'white-sugar', aliases: ['white sugar', 'refined white sugar', 'granulated sugar', 'sugar', '白砂糖', '上白糖', 'グラニュー糖', '砂糖'],
-    roles: ['sweet'], color: TARE_INGREDIENT_COLORS.sugar, sweetIcon: 'sugar-pot',
+    roles: ['sweet'], color: TARE_INGREDIENT_COLORS.sugar, sweetIcon: 'sugar-pot', form: 'soluble',
   },
   {
     key: 'mirin', aliases: ['mirin', 'みりん', '味醂'],
-    roles: ['sweet', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.mirin, sweetIcon: 'rice-ear',
+    roles: ['sweet', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.mirin, sweetIcon: 'rice-ear', form: 'liquid',
   },
   {
     key: 'honey', aliases: ['honey', '蜂蜜', 'はちみつ', 'ハチミツ'],
-    roles: ['sweet', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.honey, sweetIcon: 'bee',
+    roles: ['sweet', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.honey, sweetIcon: 'bee', form: 'liquid',
   },
   {
     key: 'unrefined-sweetener',
     aliases: ['brown sugar', 'raw sugar', 'unrefined sugar', 'unrefined sweetener', '黒砂糖', '黒糖', 'きび砂糖', '甜菜糖'],
-    roles: ['sweet', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.honey, sweetIcon: 'plain',
+    roles: ['sweet', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.honey, sweetIcon: 'plain', form: 'soluble',
   },
   {
     key: 'sake', aliases: ['sake', 'cooking sake', '日本酒', '料理酒', '酒'],
-    roles: ['extract'], crest: 'succinate', color: TARE_INGREDIENT_COLORS.sake,
+    roles: ['extract'], crest: 'succinate', color: TARE_INGREDIENT_COLORS.sake, form: 'liquid',
   },
   {
     key: 'kombu', aliases: ['kombu', 'kelp', '昆布', 'こんぶ'],
-    roles: ['extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.sea,
+    roles: ['extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.sea, form: 'insoluble',
   },
   {
     key: 'msg', aliases: ['msg', 'monosodium glutamate', 'グルタミン酸ナトリウム', 'うま味調味料'],
-    roles: ['extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.salt,
+    roles: ['extract'], crest: 'glutamate', color: TARE_INGREDIENT_COLORS.salt, form: 'soluble',
   },
   {
     key: 'katsuobushi', aliases: ['katsuobushi', 'bonito flakes', 'dried bonito', '鰹節', 'かつお節'],
-    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.soy,
+    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.soy, form: 'insoluble',
   },
   {
     key: 'niboshi', aliases: ['niboshi', 'dried sardines', '煮干し', 'にぼし'],
-    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.sea,
+    roles: ['extract'], crest: 'inosinate', color: TARE_INGREDIENT_COLORS.sea, form: 'insoluble',
   },
   {
     key: 'dried-mushroom',
     aliases: ['dried shiitake', 'dried shiitake mushroom', 'dried mushroom', 'dried mushrooms', '干し椎茸', '干ししいたけ', '乾燥きのこ'],
-    roles: ['extract'], crest: 'guanylate', color: TARE_INGREDIENT_COLORS.mushroom,
+    roles: ['extract'], crest: 'guanylate', color: TARE_INGREDIENT_COLORS.mushroom, form: 'insoluble',
   },
   {
     key: 'clam-stock', aliases: ['clam stock', 'clam broth', '貝だし', '貝出汁', 'あさりだし', 'しじみだし'],
-    roles: ['extract'], crest: 'succinate', color: TARE_INGREDIENT_COLORS.sea,
+    roles: ['extract'], crest: 'succinate', color: TARE_INGREDIENT_COLORS.sea, form: 'liquid',
   },
   {
     key: 'acid-seasoning',
     aliases: ['ponzu', 'vinegar', 'rice vinegar', 'citrus', 'ume', 'ponzu sauce', 'ポン酢', 'ぽん酢', '酢', '米酢', '柑橘', '梅', '梅酢'],
-    roles: ['salt', 'extract'], crest: 'acid', color: TARE_INGREDIENT_COLORS.acid,
+    roles: ['salt', 'extract'], crest: 'acid', color: TARE_INGREDIENT_COLORS.acid, form: 'liquid',
   },
   {
     key: 'dashi-pack', aliases: ['dashi pack', 'dashi packet', 'だしパック', '出汁パック'],
-    roles: ['salt', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.neutral,
+    roles: ['salt', 'extract'], crest: 'unknown', color: TARE_INGREDIENT_COLORS.neutral, form: 'insoluble',
   },
 ];
 
@@ -195,6 +203,13 @@ export function enrichTareIngredient(input: TareIngredient): TareIngredient {
 }
 
 export const ALL_INGREDIENT_ROLES: IngredientRole[] = ['salt', 'sweet', 'extract'];
+export const ALL_INGREDIENT_FORMS: IngredientForm[] = ['liquid', 'soluble', 'insoluble', 'paste'];
+
+/** The cook's choice wins; otherwise the catalog's form. A name the catalog does not know, with no choice, stays undefined. */
+export function ingredientForm(input: { name: string; form?: IngredientForm }): IngredientForm | undefined {
+  if (input.form !== undefined && ALL_INGREDIENT_FORMS.includes(input.form)) return input.form;
+  return input.name.trim() === '' ? undefined : ingredientDefinitionForName(input.name)?.form;
+}
 export const ALL_CRESTS: Crest[] = ['glutamate', 'inosinate', 'guanylate', 'succinate', 'acid', 'unknown'];
 
 export function isIngredientColor(value: unknown): value is string {
