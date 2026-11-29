@@ -42,6 +42,7 @@ describe('plan: one pot for pork and chicken paitan (owner, 2026-11-29)', () => 
       expect(html).toContain(esc(t.sharedPotTitle));
       expect(html).toContain(esc(t.chickenInAfter(t.fmtDuration(shared.chickenInAfterMin))));
       expect(html).toContain(esc(t.chickenWater));
+      expect(html).toContain(esc(t.chickenTimeGuide));
       expect(count(html, esc(t.inSharedPot))).toBe(2);
       expect(count(html, `>${esc(t.goCook)}</button>`)).toBe(1);
     });
