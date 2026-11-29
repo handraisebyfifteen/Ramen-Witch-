@@ -218,7 +218,7 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Cook: the one pot is cooked from the pork's guide, with the "add chicken" step; chicken paitan points to the pork pot. A one-pot record teaches no amounts, because the bones are mixed.
   - Tare: for a miso core, the hint lines under the circle (no liquid, solids to grind, liquid to the middle of the target), and a form choice per ingredient, opened by itself when the catalog does not know the name.
   - Saved state and backups keep the one-pot choice, the bones and a cook-chosen form; older backups get separate pots and pork bones.
-- Found while building (2026-11-29): the app's pork boil is not 8 hours by default. The advanced pork schedule starts with leg bones at 12 hours, so the cooking guide boils 12 hours and the chicken goes in 6 hours in (both still finish together). The owner's "about 2 hours later" assumed 8 hours. To confirm with the owner.
+- Found while building (2026-11-29): the app's pork boil is not 8 hours by default. The advanced pork schedule starts with leg bones at 12 hours, so the cooking guide boils 12 hours and the chicken goes in 6 hours in (both still finish together). The owner's "about 2 hours later" assumed 8 hours. Owner, later on 2026-11-29: either way is within the error; the time also depends on the water and can shift by about 2-4 hours. So the chicken still goes in when both finish together, and the one-pot card says the time is a guide that can shift by 2-4 hours with the water.
 
 ## Demo feedback (owner, 2026-11-29)
 - Cooking guide: a timer step can be finished before its timer ends, with a second confirmation ("ダブルチェック"). Before, Done stayed disabled until time was up.

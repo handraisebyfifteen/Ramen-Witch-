@@ -161,6 +161,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
           <div className="card shared-pot">
             <h3>{t.sharedPotTitle} ({fmtVolumeL(shared.finishedL, units)})</h3>
             <p>{shared.chickenInAfterMin > 0 ? t.chickenInAfter(t.fmtDuration(shared.chickenInAfterMin)) : t.chickenInAtStart}</p>
+            <p className="small">{t.chickenTimeGuide}</p>
             <p>{t.porkBonesNames[porkBones]}: <b>{fmtWeightG(shared.porkKg * 1000, units)}</b>{bonesText(shared.porkKg)}</p>
             <p>{t.chickenBones}: <b>{fmtWeightG(shared.chickenKg * 1000, units)}</b></p>
             <p>{t.startWater}: <b>{fmtVolumeL(shared.startWaterL, units)}</b></p>
