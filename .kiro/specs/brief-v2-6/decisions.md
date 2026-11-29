@@ -38,7 +38,7 @@
 |---|---|---|
 | Shoyu | Starts from a five-pointed star, point up | The seasoning itself is the lead. Extracts and sugar fill in around it |
 | Shio | Starts from a seed-of-life figure and grows toward a flower-of-life figure as ingredients are placed | The lead is the base dashi, the extracts and the sugar. The salt dissolves and supports. It is the counterpart of shoyu |
-| Miso | Starts from a triquetra (confirmed by the owner later on 2026-11-23) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added |
+| Miso | Starts from a triquetra (confirmed by the owner later on 2026-11-23) | The seasoning itself is the lead. When the salt is short, soy sauce or salt is added. (2026-11-29: a miso tare is always a blend; see "Broth pots and the miso tare" below) |
 
 The triquetra is the traditional form: one line that makes three crossing leaves. It is not the form with three arms spiraling from the center (a triskele).
 
@@ -121,6 +121,7 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Extract crests are icons. They are not packed like the sweet-ring beads: each extract ingredient appears as exactly 2 icons, placed symmetrically (opposite each other) between the inner and outer rings.
 - One tare has one salt core. A shoyu tare and a shio tare never take miso.
 - Miso (and other paste seasonings) is the special case: soy sauce and salt can be added to a miso tare. When they are, they do not become a second core; they appear as extract crests around the miso triquetra.
+  - 2026-11-29: in practice this is the normal case, not an exception. See "Broth pots and the miso tare" below.
 - What leads in each tare: in a shio tare the extract is the star and salt supports it. In a shoyu or miso tare the seasoning itself is the star and the extract supports it. This is why the shio core is the Seed of Life that grows toward the Flower of Life as extracts are added, while the shoyu and miso cores stay their own figure and the crests sit around them.
 - Salt added to a shoyu tare keeps the shoyu core. The salt only adds to the salinity and gets no extract crest, because plain salt carries no extract. (Soy sauce or salt added to a miso tare still appear as extract crests, as recorded above.)
 
@@ -170,3 +171,27 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Each log line also carries the route and the error's class name. Never a message, body, label text or number.
   - Kiro's unfinished SAM backend (`infra/`, only on `review-fixes`) is not merged; `backend/` replaces it. It stays in git history.
   - The GitHub Pages build passes `VITE_LABEL_API_URL` from a repository variable.
+
+## Broth pots and the miso tare (owner, 2026-11-29)
+
+### 1. A miso tare is a blend (合わせ)
+- Miso alone hardly dissolves in water. A miso tare adds liquid seasonings, such as soy sauce or mirin, to raise the water content so that it dissolves (the owner's word: 水溶率).
+- So soy sauce or mirin in a miso tare is the normal case, not the exception recorded on 2026-11-26. The first reason is to make the miso dissolve; making up short salt comes second. Plain salt adds salt but no water, so it does not help the miso dissolve.
+- A miso tare is basically built like a shoyu tare, usually together with soy sauce, and sweetener and extract are blended in as well (owner: 「味噌も基本醤油と一緒。甘味もエキスもあわせる」).
+- The circle rules do not change: the core stays a triquetra, soy sauce is a glutamate crest, and mirin joins the sweet ring and adds its rice crest. The circle already treats miso and shoyu alike: complete = salt + sweet + extract.
+- Hint (owner chose to show it): when a miso tare's circle holds miso or another paste seasoning and no liquid seasoning, the circle shows one line: miso alone does not dissolve well; add soy sauce or mirin. The owner: 「味噌単体じゃまず話にならない」. It is a cooking hint, never a judgment that an ingredient is wrong (brief 6.5).
+  - Not decided: the exact wording, and which ingredients count as a liquid seasoning.
+
+### 2. One pot or separate pots in a combo
+- Animal broths (pork, chicken, bones, meat) can share one pot. Pork and chicken in one pot is quite common.
+  - Paitan (rolling boil): the pork starts first (blanch, then the rolling boil) and the chicken goes in about 2 hours later. With the current times (pork 8 h, chicken paitan 6 h) both finish together.
+  - Chintan: everything can go in together from the start.
+  - Chicken chintan with a rolling-boil pork in one pot is not possible: the heats conflict. The owner notes that pork chintan shops are extremely rare.
+  - Claude's reading, to confirm: a one-pot chintan means the pork is a chintan too. The app has no pork chintan, so only the one-pot paitan is built for now.
+- Animal broth with wa-dashi (kombu, katsuobushi, niboshi, shellfish): always separate pots. They are combined in the bowl, or when cold (the brief 5 tip: chilled animal broth with the fat removed, 3 : 1 by volume, reheated before serving). Combining in the bowl is new.
+- Wa-dashi with wa-dashi: the usual way is to extract each one on its own, stock it, and combine later (owner: 「和出汁は基本独自にとってストックして合わせる」). Extracting separately gives a cleaner broth. Mixing from the start is allowed but does not give a clean broth. The owner chose to let the app offer one pot here, with a one-line note saying so.
+  - Not decided: how a shared wa-dashi pot runs (steps and heat).
+- The combo name still follows the number of witches: one pot of pork and chicken is still a Double Brew. (Claude's proposal; not confirmed.)
+
+### 3. When it is built
+- Not built yet: the one-pot plan and cooking guide, the wa-dashi note and the miso hint. They change the Plan, Cook and Tare screens, which the demo feedback work (2026-11-29) is rebuilding, so they wait until that work is merged.
