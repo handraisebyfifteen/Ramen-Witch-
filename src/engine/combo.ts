@@ -2,6 +2,7 @@ import { Richness } from '../data/constants';
 import { kombuWarning } from './batch';
 import { Overrides, Plan, planBatchL, SoupKey } from './plan';
 import { combineSoupRanges, Range } from './salinity';
+import { canSharePot, SharedPot, sharedPot } from './sharedPot';
 
 export interface ComboPart {
   soup: SoupKey;
@@ -26,19 +27,29 @@ export interface ComboPlan {
   finishedL: number;
   parts: { soup: SoupKey; finishedL: number; plan: Plan; kombuTooStrong: boolean }[];
   soupSalinity: Range;
+  /** Pork and chicken paitan in one pot, when asked for and allowed (owner, 2026-11-29). Null otherwise. */
+  sharedPot: SharedPot | null;
 }
 
 export function planCombo(
   parts: ComboPart[],
   richness: Richness,
   finishedL: number,
-  opts: { overrides?: Overrides; kombuGPerL?: number; amountsG?: Partial<Record<SoupKey, number>> } = {},
+  opts: {
+    overrides?: Overrides;
+    kombuGPerL?: number;
+    amountsG?: Partial<Record<SoupKey, number>>;
+    /** Cook pork and chicken paitan in one pot. Ignored for combos that cannot share a pot. */
+    sharePot?: boolean;
+    /** The pork's rolling boil in minutes, when the schedule changes it; decides when the chicken goes in. */
+    porkBoilMin?: number;
+  } = {},
 ): ComboPlan {
   const total = parts.reduce((s, p) => s + p.share, 0) || 1;
   const isCombo = parts.length > 1;
   const out = parts.map((p) => {
     const l = (finishedL * p.share) / total;
-    const { amountsG, ...rest } = opts;
+    const { amountsG, sharePot: _sharePot, porkBoilMin: _porkBoilMin, ...rest } = opts;
     const plan = planBatchL(p.soup, richness, l, { isCombo, ...rest, amountG: amountsG?.[p.soup] });
     const kombuTooStrong =
       p.soup === 'kombu' && plan.ingredient.kind === 'dashi' && kombuWarning(plan.ingredient.g / l, isCombo);
@@ -50,5 +61,6 @@ export function planCombo(
     finishedL,
     parts: out,
     soupSalinity: combineSoupRanges(out.map((o) => ({ volume: o.finishedL, range: o.plan.soupSalinity }))),
+    sharedPot: opts.sharePot && canSharePot(parts.map((p) => p.soup)) ? sharedPot(out, opts.porkBoilMin) : null,
   };
 }

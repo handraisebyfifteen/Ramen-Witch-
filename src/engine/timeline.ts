@@ -3,7 +3,7 @@ import { SoupKey } from './plan';
 
 export type StepKey =
   | 'bonesSetup' | 'heat85' | 'heatBoil' | 'holdChintan' | 'boilTopup' | 'stopTopping' | 'boilReduce'
-  | 'blanch' | 'discardBlanch'
+  | 'blanch' | 'discardBlanch' | 'addChicken'
   | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
   | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
   | 'shCold' | 'shOpen' | 'shHold' | 'shPull'
@@ -38,6 +38,8 @@ export interface TimelineOpts {
   niboshiSecondG?: number;
   skimScum?: 'skim' | 'leave';
   kombuReplacementAmountsG?: readonly number[];
+  /** Pork only: chicken paitan shares the pork pot and goes in this many minutes into the rolling boil (sharedPot.ts). */
+  chickenInPot?: { afterMin: number };
 }
 
 function segments(
@@ -55,6 +57,30 @@ function durationSegments(prefix: string, key: StepKey, witch: Witch6, durationM
     return { id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost, params: { n: Math.floor((offsetMin + index * 60) / 60) + 1, of: Math.ceil(totalMin / 60) } };
   });
 }
+/**
+ * Put `step` at `atMin` minutes of timer time counted from `startIndex`, splitting the timer step that the moment
+ * falls inside. Steps without a timer take no time, so a step at a boundary goes before them.
+ */
+function insertAtMinute(steps: Step[], startIndex: number, atMin: number, step: Step): Step[] {
+  let elapsed = 0;
+  for (let i = startIndex; i < steps.length; i++) {
+    if (elapsed >= atMin) return [...steps.slice(0, i), step, ...steps.slice(i)];
+    const length = steps[i].timerMin ?? 0;
+    if (elapsed + length > atMin) {
+      const before = atMin - elapsed;
+      return [
+        ...steps.slice(0, i),
+        { ...steps[i], id: `${steps[i].id}a`, timerMin: before },
+        step,
+        { ...steps[i], id: `${steps[i].id}b`, timerMin: length - before, important: false },
+        ...steps.slice(i + 1),
+      ];
+    }
+    elapsed += length;
+  }
+  return [...steps.slice(0, -1), step, ...steps.slice(-1)];
+}
+
 /** Sequential step list. Each step is confirmed by hand; timer steps count down. */
 export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
   const M = METHOD;
@@ -95,6 +121,13 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         ...durationSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin),
         { id: 'strain', key: 'strain', witch: 'pork', important: true },
       ];
+      if (opts.chickenInPot) {
+        const afterHeat = steps.findIndex((step) => step.id === 'heat') + 1;
+        const atMin = Math.min(Math.max(0, opts.chickenInPot.afterMin), totalMin);
+        steps = insertAtMinute(steps, afterHeat, atMin, {
+          id: 'add-chicken', key: 'addChicken', witch: 'chicken', important: true, ghost: 'heat', params: { min: atMin },
+        });
+      }
       break;
     }
     case 'katsuobushi': {

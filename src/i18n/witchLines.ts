@@ -53,6 +53,7 @@ const ja: WitchLines = {
     // Pork (豚骨), pork only
     blanch: '下ゆでだ！ 汚れを出す！ ついでに骨も増やしとく？',
     discardBlanch: 'ゆで汁は捨てる！ えっ飲まないの？ 捨てる！ 新しい水！',
+    addChicken: 'お待たせ、鶏の出番！ 骨がかぶるまで水を足してね！',
 
     // Katsuobushi (かつお節), the leader
     kfHeat: 'おい豚骨！ つまみに触るな！ 火加減は画面のとおりだ！',
@@ -116,6 +117,7 @@ const en: WitchLines = {
     // Pork, pork only
     blanch: 'Blanch time! Boil the gunk out! Sneak in more bones? No?',
     discardBlanch: 'Dump that water! What, we don’t drink it? Dump! Fresh water!',
+    addChicken: 'My turn, finally! Chicken in, water up till the bones hide!',
 
     // Katsuobushi, the leader
     kfHeat: 'Hey, Pork! Hands off the dial! Heat as the screen says!',
