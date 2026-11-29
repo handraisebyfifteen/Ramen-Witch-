@@ -112,13 +112,13 @@ export function ChashuView({ t, state, initialMeat = 'pork', initialBeefStyle = 
           <option value="yakibuta">{t.yakibuta}</option>
         </select>
       </label>
-      <label>{t.shape}
-        <select value={shape} onChange={(e) => setShape(e.target.value as Shape)}>
-          <option value="block">{t.block}</option>
-          <option value="roll">{t.roll}</option>
-        </select>
-      </label>
-      <label>{t.thickness}<input type="number" min={0} step={0.5} value={cm} onChange={(e) => setCm(+e.target.value)} /></label>
+      {/* Owner, 2026-11-29: chashu is a block by default. Rolling is an exception the cook opts into. */}
+      <div className="thickness-field">
+        <BlockDiagram roll={shape === 'roll'} />
+        <label>{t.thickness}<input type="number" min={0} step={0.5} value={cm} onChange={(e) => setCm(+e.target.value)} /></label>
+      </div>
+      <p className="small">{shape === 'roll' ? t.rollMeasure : t.blockFirst}</p>
+      <label className="check"><input type="checkbox" checked={shape === 'roll'} onChange={(e) => setShape(e.target.checked ? 'roll' : 'block')} /> {t.rollOption}</label>
       <label className="check"><input type="checkbox" checked={fridge} onChange={(e) => setFridge(e.target.checked)} /> {t.fromFridge}</label>
       {meat === 'pork' && shape === 'roll' && (
         <p className="small">{rule.rolledLines ? t.rolledAU : rule.rolledNeedsOwnerReview ? t.rolledReview : ''}</p>
@@ -179,5 +179,32 @@ export function ChashuView({ t, state, initialMeat = 'pork', initialBeefStyle = 
       <label>{t.name}<input value={name} onChange={(e) => { setName(e.target.value); setSavedMsg(false); }} /></label>
       <button disabled={savedMsg} onClick={save}>{savedMsg ? t.saved : t.saveChashu}</button>
     </section>
+  );
+}
+
+/** Which side to measure: the thinnest side of a block, or the diameter of a roll's cut face. */
+function BlockDiagram({ roll }: { roll: boolean }) {
+  return (
+    <svg className="block-diagram" viewBox="0 0 120 80" width="120" height="80" aria-hidden="true">
+      {roll ? (
+        <>
+          <path d="M38 16 H100 A12 26 0 0 1 100 68 H38 Z" className="meat-side" />
+          <line x1="62" y1="16" x2="62" y2="68" className="twine" /><line x1="84" y1="16" x2="84" y2="68" className="twine" />
+          <ellipse cx="38" cy="42" rx="15" ry="26" className="meat-face" />
+          <path d="M38 42 a2.5 3 0 1 1 5 0 a5 7 0 1 1 -10 0 a7.5 11 0 1 1 15 0 a10 15.5 0 1 1 -20 0" className="meat-fat thin" />
+          <line x1="12" y1="16" x2="12" y2="68" className="measure" />
+          <path d="M8 20 L12 14 L16 20 M8 64 L12 70 L16 64" className="measure" />
+        </>
+      ) : (
+        <>
+          <path d="M22 30 L42 16 H108 L88 30 Z" className="meat-top" />
+          <path d="M88 30 L108 16 V50 L88 64 Z" className="meat-side" />
+          <rect x="22" y="30" width="66" height="34" className="meat-face" />
+          <line x1="28" y1="40" x2="82" y2="40" className="meat-fat" /><line x1="28" y1="52" x2="82" y2="52" className="meat-fat" />
+          <line x1="12" y1="30" x2="12" y2="64" className="measure" />
+          <path d="M8 34 L12 28 L16 34 M8 60 L12 66 L16 60" className="measure" />
+        </>
+      )}
+    </svg>
   );
 }

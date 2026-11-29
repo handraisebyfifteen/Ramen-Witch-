@@ -174,6 +174,10 @@ export interface BowlSnapshot {
 /** The current bowl. Persisted. Once `level` is set, only the new-bowl action clears it (fixed rule 3). */
 export interface BowlState {
   tareId: string | null;
+  /** With no tare page: 'design' works out the tare salinity the taste needs; 'manual' takes a typed salt %. */
+  tareMode: 'design' | 'manual';
+  /** Tare per bowl as a share of the bowl's total (owner base: 30 ml in 350 ml). */
+  tareShare: number;
   tareType: TareType;
   tarePct: number;
   bowlG: number;

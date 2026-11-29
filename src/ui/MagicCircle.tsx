@@ -17,6 +17,10 @@ interface Props {
   costume: boolean;
   canSummon?: boolean;
   onSummonComplete?: () => void;
+  /** Tare salt % now and the band the Bowl tab asks for: drawn as a gauge ring around the circle. */
+  gauge?: { nowPct: number; lowPct: number; highPct: number } | null;
+  /** A ripple in the ingredient's colour each time something is tossed in. */
+  pulse?: { key: number; color: string } | null;
 }
 
 const crestMark: Record<Crest, string> = {
@@ -44,7 +48,7 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon = true, onSummonComplete }: Props) {
+export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon = true, onSummonComplete, gauge, pulse }: Props) {
   const circle = useMemo(() => resolveCircle({ tareType: page.type, ingredients: page.ingredients, strength, pairedSoups, finalG: page.finalG }), [page, strength, pairedSoups]);
   const [phase, setPhase] = useState<CirclePhase>('idle');
   const timers = useRef<number[]>([]);
@@ -53,7 +57,7 @@ export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon
   const extractRotor = useRef<SVGGElement>(null);
   const motion = useRef({ last: 0, start: 0, sweet: 0, extract: 0 });
   const prefersReducedMotion = useReducedMotion();
-  const reduce = prefersReducedMotion || !costume;
+  const reduce = prefersReducedMotion;
   const clearTimers = () => {
     timers.current.forEach(window.clearTimeout); timers.current = [];
     if (frame.current !== null) window.cancelAnimationFrame(frame.current);
@@ -100,11 +104,16 @@ export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon
   const phaseClass = phase === 'complete' ? 'complete' : phase;
   const summary = t.circleSummary(t.coreNames[circle.coreType], circle.sweetBeads.length, circle.extractContributions.length * 2);
 
+  const gaugeState = gauge ? (gauge.nowPct < gauge.lowPct ? 'under' : gauge.nowPct > gauge.highPct ? 'over' : 'in') : null;
+
   return (
-    <div className={`magic-circle-wrap ${costume ? 'costume' : 'plain'} ${phaseClass}`} data-core={circle.coreType} data-complete={circle.complete}>
+    <div className={`magic-circle-wrap ${costume ? 'costume' : 'plain'} ${phaseClass} ${gaugeState ? `gauge-${gaugeState}` : ''}`} data-core={circle.coreType} data-complete={circle.complete}>
+      {pulse && <span key={pulse.key} className="pour-ripple" style={{ borderColor: pulse.color }} aria-hidden="true" />}
+      {gaugeState === 'in' && <span key={`lock-${Math.round(gauge!.nowPct * 100)}`} className="gauge-lock" aria-hidden="true" />}
       <svg className={`magic-circle-svg ${circle.acidGlow ? 'acid-glow' : ''}`} viewBox="0 0 400 400" width="400" height="400" role="img" aria-label={`${t.magicCircle}: ${summary}`}>
         <title>{t.magicCircle}: {summary}</title>
         <circle className="circle-outer" cx="200" cy="200" r={circle.outerRadius} />
+        {gauge && <GaugeRing r={circle.outerRadius + 11} {...gauge} />}
         {circle.sweetBeads.length > 0 && <g ref={sweetRotor} className="circle-sweet-rotor" aria-hidden="true">
           <circle className="circle-sweet-band" cx="200" cy="200" r="112" />
           {circle.sweetBeads.map((bead, index) => <g key={index} transform={`translate(${bead.x} ${bead.y})`}>
@@ -153,7 +162,29 @@ export function MagicCircle({ page, strength, pairedSoups, t, costume, canSummon
       {onSummonComplete && <button type="button" className="summon-button" onClick={summon} disabled={!canSummon || phase === 'summoning' || phase === 'charging' || phase === 'reveal'}>
         {!canSummon ? t.summonLocked : phase === 'idle' || phase === 'complete' ? t.summon : t.summoning}
       </button>}
-      {phase === 'reveal' && costume && <div className="summon-veil" aria-hidden="true" />}
+      {phase === 'reveal' && <div className="summon-veil" aria-hidden="true" />}
     </div>
+  );
+}
+
+/**
+ * The target ring around the circle (owner, 2026-11-29): the gold arc is the salt % the Bowl tab asks for,
+ * the bright arc is the tare's salt % now. Starts at the top and runs clockwise. Never green.
+ */
+function GaugeRing({ r, nowPct, lowPct, highPct }: { r: number; nowPct: number; lowPct: number; highPct: number }) {
+  const max = Math.max(20, highPct * 1.5);
+  const c = 2 * Math.PI * r;
+  const len = (pct: number) => (Math.min(max, Math.max(0, pct)) / max) * c;
+  const deg = (Math.min(max, Math.max(0, nowPct)) / max) * 360;
+  return (
+    <g className="gauge-ring" aria-hidden="true">
+      <circle className="gauge-track" cx="200" cy="200" r={r} />
+      <circle className="gauge-zone" cx="200" cy="200" r={r} transform="rotate(-90 200 200)"
+        strokeDasharray={`${len(highPct) - len(lowPct)} ${c}`} strokeDashoffset={-len(lowPct)} />
+      <circle className="gauge-fill" cx="200" cy="200" r={r} transform="rotate(-90 200 200)" strokeDasharray={`${len(nowPct)} ${c}`} />
+      <g className="gauge-spark-turn" style={{ transform: `rotate(${deg}deg)` }}>
+        <circle className="gauge-spark" cx="200" cy={200 - r} r="5" />
+      </g>
+    </g>
   );
 }

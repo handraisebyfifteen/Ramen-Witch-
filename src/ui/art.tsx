@@ -30,7 +30,8 @@ export const LEADER: Witch6 = 'katsuobushi';
 interface ImgProps {
   witch: Witch6;
   t: Strings;
-  costume: boolean;
+  /** Kept for callers; the witches appear in both themes (owner, 2026-11-29). */
+  costume?: boolean;
   /** `portrait`: the upper body in a square card. `figure`: the whole figure at the given height. */
   mode?: 'portrait' | 'figure';
   size?: number;
@@ -39,19 +40,21 @@ interface ImgProps {
   decorative?: boolean;
 }
 
-/** A witch picture. Renders nothing in the plain theme. */
-export function WitchImage({ witch, t, costume, mode = 'figure', size = 96, lazy = false, decorative = false }: ImgProps) {
-  if (!costume) return null;
+/**
+ * A witch picture. The witches are the characters, not a Halloween costume, so they show in both themes
+ * (owner, 2026-11-29). The Halloween extras (the group picture, the costumed guests, the ghost) stay costume-only.
+ */
+export function WitchImage({ witch, t, mode = 'figure', size = 96, lazy = false, decorative = false }: ImgProps) {
   const a = WITCH_ART[witch];
   const alt = decorative ? '' : t.witches[witch];
   if (mode === 'portrait') {
     return (
-      <img className="deco witch-img portrait" src={a.src} alt={alt} width={size} height={size}
+      <img className="witch-img portrait" src={a.src} alt={alt} width={size} height={size}
         loading={lazy ? 'lazy' : undefined} style={{ objectFit: 'cover', objectPosition: 'top' }} />
     );
   }
   return (
-    <img className="deco witch-img" src={a.src} alt={alt} width={Math.round((size * a.w) / a.h)} height={size}
+    <img className="witch-img" src={a.src} alt={alt} width={Math.round((size * a.w) / a.h)} height={size}
       loading={lazy ? 'lazy' : undefined} />
   );
 }
@@ -61,12 +64,8 @@ export function GroupImage({ t, costume }: { t: Strings; costume: boolean }) {
   return <img className="deco group-img" src={GROUP_ART.src} alt={t.groupAlt} width={GROUP_ART.w} height={GROUP_ART.h} />;
 }
 
-/**
- * A witch says a line. The line is a PLACEHOLDER: the owner writes the real dialogue.
- * In the plain theme there is no picture; the line shows as text with the witch's name.
- */
-export function Say({ witch, t, costume, children, lazy }: { witch: Witch6; t: Strings; costume: boolean; children: ReactNode; lazy?: boolean }) {
-  if (!costume) return <p className="small"><b>{t.witches[witch]}:</b> {children}</p>;
+/** A witch says a line, with her picture, in both themes. The line is a PLACEHOLDER: the owner writes the real dialogue. */
+export function Say({ witch, t, children, lazy }: { witch: Witch6; t: Strings; costume?: boolean; children: ReactNode; lazy?: boolean }) {
   return (
     <div className="say">
       <WitchImage witch={witch} t={t} costume mode="figure" size={96} lazy={lazy} />

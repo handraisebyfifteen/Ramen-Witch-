@@ -86,7 +86,7 @@ describe('broth leaves no room for tare (owner decision 2026-11-24)', () => {
     it(`${lang}: Bowl shows the broth range and band, never zero waves or the old line`, () => {
       const html = renderToString(<BowlView t={t} state={shellfish()} />);
       expect(html).toContain(esc(t.noTareRoom('0.10', '1.32', t.strengths.regular, t.strengthBands.regular)));
-      expect(html).not.toContain(esc(t.wavesOf('0', t.shoyu)));
+      expect(html).not.toContain(esc(t.tareAmountOf('0 ml', t.shoyu)));
       expect(html).not.toContain('firstCastZero');
       expect(html).not.toContain(esc(t.firstCast));
     });
@@ -96,7 +96,7 @@ describe('broth leaves no room for tare (owner decision 2026-11-24)', () => {
       expect(html).toContain('salinity-warning');
       expect(html).toContain(esc(t.warningTwo));
       expect(html).toContain(esc(t.niboshiWarning));
-      expect(html).not.toContain(esc(t.wavesOf('0', t.shoyu)));
+      expect(html).not.toContain(esc(t.tareAmountOf('0 ml', t.shoyu)));
     });
     it(`${lang}: Plan recommends missing inosinate and glutamate and shows no fixed-ratio guidance, never green or less shellfish`, () => {
       const s = shellfish();

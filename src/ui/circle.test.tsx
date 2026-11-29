@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { STRINGS } from '../i18n/strings';
 import { defaultState } from '../store/store';
 import { TarePage } from '../store/types';
-import { BookView } from './BookView';
+import { TareView } from './TareView';
 import { MagicCircle } from './MagicCircle';
 import { exportTare } from '../engine/exportText';
 
@@ -74,7 +74,7 @@ describe('Recipe Book circle integration', () => {
   it('shows a circle and Summon on each saved tare page and a live draft circle', () => {
     const state = defaultState();
     state.book.tares = [page('shoyu')];
-    const html = renderToString(<BookView t={STRINGS.en} state={state} goBowl={() => {}} />);
+    const html = renderToString(<TareView t={STRINGS.en} state={state} goBowl={() => {}} />);
     expect((html.match(/magic-circle-svg/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(html).toContain(STRINGS.en.summon);
     expect(html).toContain(STRINGS.en.roles);
@@ -84,7 +84,7 @@ describe('Recipe Book circle integration', () => {
     const state = defaultState();
     state.book.tares = [page('shoyu')];
     state.bowl.level = 5;
-    const html = renderToString(<BookView t={STRINGS.en} state={state} goBowl={() => {}} />);
+    const html = renderToString(<TareView t={STRINGS.en} state={state} goBowl={() => {}} />);
     expect(html).toContain(STRINGS.en.summonLocked);
     expect(html).toContain('disabled=""');
   });

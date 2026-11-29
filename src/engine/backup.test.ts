@@ -8,7 +8,7 @@ import { AppState } from '../store/types';
 function filled(): AppState {
   const s = defaultState();
   s.settings.region = 'JP';
-  s.book.tares = [{ id: 't1', name: 'shoyu', type: 'shoyu', ingredients: [{ name: 'x', grams: 100, saltPct: 16, roles: ['salt', 'sweet', 'extract'], crest: 'guanylate', color: '#123456' }], finalG: 90 }];
+  s.book.tares = [{ id: 't1', name: 'shoyu', type: 'shoyu', ingredients: [{ name: 'x', grams: 100, saltPct: 16, roles: ['salt', 'sweet', 'extract'], crest: 'guanylate', color: '#123456' }, { name: 'soy sauce', grams: 50, saltPct: 14.5, roles: ['salt', 'extract'], crest: 'glutamate', color: '#7a3528', saltStandard: 'koikuchi' }], finalG: 90 }];
   s.book.soups = [{ id: 's1', name: 'mine', soup: 'pork', richness: 'rich', perL: 1, note: 'n' }];
   s.book.sessions = [{
     id: 'e1', date: '2026-11-18', soup: 'niboshi', richness: 'standard', potName: 'big', plannedL: 3, actualL: 2.8, waterL: 3.5,

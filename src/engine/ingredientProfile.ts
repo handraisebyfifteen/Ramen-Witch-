@@ -23,6 +23,8 @@ export interface IngredientProfile {
 /** A tare-page ingredient row. `profileId` makes the row a template slot. */
 export interface TareSlot extends TareIngredient {
   profileId?: string;
+  /** The salt % is the food-composition-table value for this kind (src/data/saltStandards.ts) until the cook types another. */
+  saltStandard?: string;
 }
 
 /** The pieces of a tare page this module reads and writes. */

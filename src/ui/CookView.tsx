@@ -16,6 +16,8 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const { plan, cook, settings, book } = state;
   const now = useNow(500);
   const buzzed = useRef<string>('');
+  // Finishing a timer step early takes two taps: Done, then the confirm button (the step id is remembered).
+  const [earlyFor, setEarlyFor] = useState<string | null>(null);
   const combo = planFromState(state);
   const finishedL = combo.finishedL;
 
@@ -46,6 +48,14 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   }, [timerOver, step, soup, cook.index]);
 
   const setCook = (patch: Partial<AppState['cook']>) => update((s) => ({ ...s, cook: { ...s.cook, ...patch } }));
+  const stepKey = `${soup}:${cook.index}`;
+  const early = !!step?.timerMin && !timerOver;
+  const askingEarly = early && earlyFor === stepKey;
+  const finishStep = () => {
+    if (early && !askingEarly) { setEarlyFor(stepKey); return; }
+    setEarlyFor(null);
+    setCook({ index: cook.index + 1, timerStartedAt: null });
+  };
 
   if (!soup) {
     return (
@@ -101,9 +111,17 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
               {timerOver && <p>{t.timerDone}</p>}
             </>
           ) : null}
-          <button disabled={!!step.timerMin && !timerOver} onClick={() => setCook({ index: cook.index + 1, timerStartedAt: null })}>
-            {step.timerMin ? t.done : t.next}
-          </button>
+          {askingEarly ? (
+            <div className="confirm-early" role="alertdialog" aria-label={t.done}>
+              <p>{timerRunning ? t.doneEarlyAsk(fmtClock(leftSec)) : t.doneEarlyNotStarted}</p>
+              <div className="row">
+                <button className="confirm" onClick={finishStep}>{t.doneEarlyConfirm}</button>
+                <button onClick={() => setEarlyFor(null)}>{t.keepWaiting}</button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={finishStep}>{step.timerMin ? t.done : t.next}</button>
+          )}
         </div>
       ) : (
         <>
@@ -121,7 +139,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
           ))}
         </ol>
       )}
-      <button onClick={() => setCook({ soup: null, index: 0, timerStartedAt: null })}>{t.resetCook}</button>
+      <button onClick={() => { setEarlyFor(null); setCook({ soup: null, index: 0, timerStartedAt: null }); }}>{t.resetCook}</button>
     </section>
   );
 }

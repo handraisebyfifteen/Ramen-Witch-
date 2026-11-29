@@ -8,7 +8,7 @@ import { MIN_TARGET_C } from './chashu';
 import { BEEF_ROAST_REGIONS, BeefStyle, Meat } from '../data/meatRegions';
 import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
-import { ALL_CRESTS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor, TareIngredient } from '../data/tareIngredients';
+import { ALL_CRESTS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor } from '../data/tareIngredients';
 import { resolveCircle } from './circle';
 import { calibrateDensity, DensityCalibration } from './density';
 import { checkProfile, IngredientProfile, syncPages, TareSlot } from './ingredientProfile';
@@ -68,8 +68,10 @@ function tare(v: unknown): TarePage {
     const carrierLiquidMl = i.carrierLiquidMl === undefined ? undefined : num(i.carrierLiquidMl, 0, 1e6);
     // Added with ingredient profiles. Older backups do not have it; a dangling id is rejected in parseBackup.
     const profileId = i.profileId === undefined ? undefined : str(i.profileId, 64);
-    const row: TareIngredient = enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color, carrierLiquidMl });
-    return profileId === undefined ? row : { ...row, profileId };
+    // Added 2026-11-29: which food-table kind the salt % came from. Only a label; the salt % itself is above.
+    const saltStandard = i.saltStandard === undefined ? undefined : str(i.saltStandard, 40);
+    const row: TareSlot = enrichTareIngredient({ name: str(i.name), grams: num(i.grams, 0, 1e6), saltPct: num(i.saltPct, 0, 100), roles, crest, color, carrierLiquidMl });
+    return { ...row, ...(profileId === undefined ? {} : { profileId }), ...(saltStandard === undefined ? {} : { saltStandard }) };
   });
   const core = resolveCircle({ tareType, ingredients, strength: 'regular' });
   const page: TarePage = {
