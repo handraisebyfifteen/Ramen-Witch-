@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { TareType } from '../data/constants';
-import { OilFinish, OilKind, OilMethod, OIL_CHOICES } from '../data/oils';
-import { oilGuide, parseOilMl } from '../engine/oil';
+import { liquidWhenCold, OilFinish, OilKind, OilMethod, OIL_CHOICES, LIQUID_COLD_CHOICES } from '../data/oils';
+import { oilGuideState, oilTeaspoons, OIL_GUIDE_ML, parseOilMl, SETS_WHEN_CHILLED } from '../engine/oil';
 import { BASE_TARE_SHARE, tareMlFor, tareTarget } from '../engine/tareTarget';
 import { parseDecimal } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
@@ -84,7 +84,6 @@ export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; go
   const warning = display === 'warning';
   const oilPage = b.oilId ? book.oils.find((x) => x.id === b.oilId) ?? null : null;
   const oilMl = oilPage?.amountMl ?? b.oilMl;
-  const oil = oilGuide(castMl);
   const staff = book.tools.staffMl;
   const staffText = (ml: number) => (staff ? ` / ${t.perStaff((ml / staff).toFixed(2))}` : '');
   const calculated = locked ? true : cast.ok;
@@ -139,7 +138,11 @@ export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; go
       {hasShellfish && tareType === 'shoyu' && <Say witch="shellfish" t={t} costume={costume}>{t.shellfishShoyuTip}</Say>}
 
       {design ? (
-        <TareDesign t={t} state={state} bowlG={bowlG} strength={strength} range={range} density={density} goTare={goTare} set={set} />
+        <>
+          <TareDesign t={t} state={state} bowlG={bowlG} strength={strength} range={range} density={density} goTare={goTare} set={set} />
+          {/* Owner, 2026-11-30: while the tare is still being planned, the oil is planned too: which oil, chicken oil or an aroma oil. */}
+          <OilStep t={t} state={state} locked={locked} oilMl={oilMl} set={set} planning />
+        </>
       ) : !calculated ? (
         castError === 'no-room-for-tare' ? <NoRoomCard t={t} range={range} strength={strength} costume={costume} /> : (
           <div className="card">{castError === 'tare-too-weak' ? <p>{t.tareTooWeak}</p> : <p>{t.notCalculated}</p>}</div>
@@ -164,7 +167,7 @@ export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; go
             <Say witch={LEADER} t={t} costume={costume}>{t.order}</Say>
           </div>
 
-          <OilStep t={t} state={state} locked={locked} tareMl={castMl} oilMl={oilMl} guide={oil} set={set} />
+          <OilStep t={t} state={state} locked={locked} oilMl={oilMl} set={set} />
           <h3>{t.tasteOnce}</h3>
           <div className="levels">
             {ALL_SALT_LEVELS.map((l) => (
@@ -206,20 +209,35 @@ export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; go
   );
 }
 
-function OilStep({ t, state, locked, oilMl, guide, set }: {
-  t: Strings; state: AppState; locked: boolean; tareMl: number; oilMl: number; guide: ReturnType<typeof oilGuide>;
+function OilStep({ t, state, locked, oilMl, set, planning = false }: {
+  t: Strings; state: AppState; locked: boolean; oilMl: number;
+  /** On the tare design screen: the card is about which oil to get ready, with the amount for the plan's bowls. */
+  planning?: boolean;
   set: (p: Parameters<typeof setBowlInputs>[1]) => void;
 }) {
   const b = state.bowl;
+  const cold = b.coldSoup;
   const page = b.oilId ? state.book.oils.find((x) => x.id === b.oilId) ?? null : null;
   const kind = page?.kind ?? b.oilKind;
   const canTakeToday = state.plan.parts.some((p) => p.soup === 'chicken_chintan' || p.soup === 'chicken_paitan' || p.soup === 'pork');
   const method = page?.method ?? (b.oilMethod === 'from-broth' && !canTakeToday ? 'render' : b.oilMethod);
-  const methods: OilMethod[] = canTakeToday ? ['from-broth', 'render', 'render-75', 'same-day-skim', 'water-clear', 'slow-infusion', 'infuse'] : ['render', 'render-75', 'water-clear', 'slow-infusion', 'infuse'];
+  const allMethods: OilMethod[] = canTakeToday ? ['from-broth', 'render', 'render-75', 'same-day-skim', 'water-clear', 'slow-infusion', 'infuse'] : ['render', 'render-75', 'water-clear', 'slow-infusion', 'infuse'];
+  // Owner, 2026-11-30: a cold soup never takes oil that sets, so only plant oil that stays liquid is offered.
+  const methods = cold ? allMethods.filter(liquidWhenCold) : allMethods;
+  const setsWhenChilled = state.plan.parts.some((p) => SETS_WHEN_CHILLED.includes(p.soup));
+  const guideState = oilGuideState(oilMl);
+  const setCold = (on: boolean) => {
+    if (!on) { set({ coldSoup: false }); return; }
+    const choice = LIQUID_COLD_CHOICES.find((x) => x.id === b.oilName && liquidWhenCold(b.oilMethod)) ?? LIQUID_COLD_CHOICES[0];
+    set({ coldSoup: true, oilKind: choice.kind, oilName: choice.id, oilMethod: choice.method });
+  };
   return (
     <div className="card oil-step">
-      <h3>{t.oil}</h3>
-      <p className="small">{t.oilRequired}</p>
+      <h3>{planning ? t.oilPlanTitle : t.oil}</h3>
+      <p className="small">{planning ? t.oilPlanIntro : t.oilIntro}</p>
+      <label className="check"><input type="checkbox" checked={cold} disabled={locked} onChange={(e) => setCold(e.target.checked)} /> {t.coldSoup}</label>
+      {cold && <p className="small">{t.coldSoupOil}</p>}
+      {cold && setsWhenChilled && <p className="small">{t.coldRichBroth}</p>}
       <label>{t.oilPages}
         <select disabled={locked} value={b.oilId ?? ''} onChange={(e) => set({ oilId: e.target.value || null })}>
           <option value="">{t.manual}</option>
@@ -228,7 +246,7 @@ function OilStep({ t, state, locked, oilMl, guide, set }: {
       </label>
       {!page && <>
         <label>{t.oilKind}<select disabled={locked} value={kind} onChange={(e) => { const kind = e.target.value as OilKind; const first = OIL_CHOICES.find((x) => x.kind === kind)!; set({ oilKind: kind, oilName: first.id, oilMethod: first.method }); }}>
-          {(['animal', 'aroma'] as const).map((x) => <option key={x} value={x}>{t.oilKinds[x]}</option>)}
+          {(['animal', 'aroma'] as const).map((x) => <option key={x} value={x} disabled={cold && x === 'animal'}>{t.oilKinds[x]}</option>)}
         </select></label>
         <label>{t.name}<select disabled={locked} value={b.oilName} onChange={(e) => {
           const choice = OIL_CHOICES.find((x) => x.id === e.target.value);
@@ -237,13 +255,16 @@ function OilStep({ t, state, locked, oilMl, guide, set }: {
         <label>{t.oilMethod}<select disabled={locked} value={method} onChange={(e) => set({ oilMethod: e.target.value as OilMethod })}>
           {methods.map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
       </>}
+      {cold && page && !liquidWhenCold(page.method) && <p className="small" role="status">{t.coldSoupPageNotPlant}</p>}
       <label>{t.oilFinish}<select disabled={locked || !!page} value={page?.finish ?? b.oilFinish} onChange={(e) => set({ oilFinish: e.target.value as OilFinish })}>{(['mixed', 'floated'] as const).map((x) => <option key={x} value={x}>{t.oilFinishes[x]}</option>)}</select></label>
       <label>{t.oilAmount} (ml)
-        <NumberField disabled={locked || !!page} value={String(oilMl)} parse={parseOilMl} onCommit={(ml) => set({ oilMl: ml })} invalidHint={t.amountInvalid} />
+        <NumberField disabled={locked || !!page} value={String(oilMl)} parse={parseOilMl} onCommit={(ml) => set({ oilMl: ml })} invalidHint={t.oilAmountHint} />
       </label>
-      <p className="big">{fmtVolumeMl(oilMl, state.settings.units)}</p>
-      <p className="small">{t.oilGuide(String(guide.minMl), String(guide.maxMl))}</p>
-      <p>{t.oilOrder}</p>
+      <p className="big">{fmtVolumeMl(oilMl, state.settings.units)}{oilMl > 0 && ` (${t.teaspoons(oilTeaspoons(oilMl))})`}</p>
+      <p className="small">{t.oilGuide(String(OIL_GUIDE_ML.low), String(OIL_GUIDE_ML.high))}</p>
+      {guideState !== 'inside' && <p className="small" role="status">{{ none: t.oilNone, below: t.oilBelowGuide, above: t.oilAboveGuide }[guideState]}</p>}
+      {planning && state.plan.bowls > 0 && oilMl > 0 && <p className="small">{t.oilBatch(state.plan.bowls, fmtVolumeMl(oilMl * state.plan.bowls, state.settings.units))}</p>}
+      {!planning && <p>{t.oilOrder}</p>}
     </div>
   );
 }

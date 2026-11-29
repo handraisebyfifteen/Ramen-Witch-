@@ -194,6 +194,8 @@ export interface BowlState {
   oilName: string;
   oilMl: number;
   oilFinish: OilFinish;
+  /** A cold soup (owner, 2026-11-30): its oil is a plant oil. */
+  coldSoup: boolean;
 }
 
 export interface AppState {

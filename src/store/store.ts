@@ -34,7 +34,7 @@ export function defaultState(): AppState {
     },
     cook: { soup: null, index: 0, timerStartedAt: null },
     book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {}, ingredients: [] },
-    bowl: { tareId: null, tareMode: 'design', tareShare: BASE_TARE_SHARE, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5, oilFinish: 'floated' },
+    bowl: { tareId: null, tareMode: 'design', tareShare: BASE_TARE_SHARE, tareType: 'shoyu', tarePct: 16, bowlG: 350, level: null, snapshot: null, oilId: null, oilKind: 'animal', oilMethod: 'render', oilName: 'chicken-oil', oilMl: 5, oilFinish: 'floated', coldSoup: false },
   };
 }
 

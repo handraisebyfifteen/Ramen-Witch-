@@ -9,6 +9,7 @@ import { BEEF_ROAST_REGIONS } from '../data/meatRegions';
 import { resolveIngredientMetadata } from '../data/tareIngredients';
 import { effectiveTareType } from './circle';
 import { densityInUse } from './density';
+import { oilTeaspoons } from './oil';
 
 const r = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
@@ -99,5 +100,5 @@ export function exportChashu(c: ChashuPage, t: Strings): string {
 }
 
 export function exportOil(o: OilPage, t: Strings): string {
-  return [`# ${o.name}`, `${t.oilKind}: ${t.oilKinds[o.kind]}`, `${t.oilMethod}: ${t.oilMethods[o.method]}`, `${t.oilAmount}: ${o.amountMl / 5} ${t.waves} (${o.amountMl} ml)`, `${t.oilFinish}: ${t.oilFinishes[o.finish ?? 'floated']}`].join('\n');
+  return [`# ${o.name}`, `${t.oilKind}: ${t.oilKinds[o.kind]}`, `${t.oilMethod}: ${t.oilMethods[o.method]}`, `${t.oilAmount}: ${o.amountMl} ml${o.amountMl > 0 ? ` (${t.teaspoons(oilTeaspoons(o.amountMl))})` : ''}`, `${t.oilFinish}: ${t.oilFinishes[o.finish ?? 'floated']}`].join('\n');
 }

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { BONE_KG_PER_L, DASHI_G_PER_L, PotType, POT_MAX_FILL, SHELLFISH_KG_PER_L } from '../data/constants';
 import { exportChashu, exportOil, exportSession, exportSoup, exportTools } from '../engine/exportText';
 import { OilFinish, OilKind, OilMethod } from '../data/oils';
-import { parseOilWaves, validOilMl } from '../engine/oil';
+import { parseOilMl, validOilMl } from '../engine/oil';
 import { SOUP_KEYS, SoupKey } from '../engine/plan';
 import { Strings } from '../i18n/strings';
 import { uid, update } from '../store/store';
@@ -95,7 +95,7 @@ function OilSection({ t, book }: { t: Strings; book: Book }) {
       <label>{t.oilMethod}<select value={draft.method} onChange={(e) => setDraft({ ...draft, method: e.target.value as OilMethod })}>
         {(['from-broth', 'render', 'render-75', 'same-day-skim', 'water-clear', 'slow-infusion', 'infuse'] as const).map((x) => <option key={x} value={x}>{t.oilMethods[x]}</option>)}</select></label>
       <label>{t.oilFinish}<select value={draft.finish} onChange={(e) => setDraft({ ...draft, finish: e.target.value as OilFinish })}>{(['mixed', 'floated'] as const).map((x) => <option key={x} value={x}>{t.oilFinishes[x]}</option>)}</select></label>
-      <label>{t.oilAmount} ({t.waves})<NumberField value={String(draft.amountMl / 5)} parse={parseOilWaves} onCommit={(amountMl) => setDraft({ ...draft, amountMl })} invalidHint={t.amountInvalid} /></label>
+      <label>{t.oilAmount} (ml)<NumberField value={String(draft.amountMl)} parse={parseOilMl} onCommit={(amountMl) => setDraft({ ...draft, amountMl })} invalidHint={t.oilAmountHint} /></label>
       <button onClick={add}>{t.save}</button>
     </details>
   );
