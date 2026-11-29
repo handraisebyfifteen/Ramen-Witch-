@@ -106,6 +106,17 @@ describe('cook: the one pot', () => {
       expect(pork).toContain(esc(t.steps.addChicken.text({})));
     });
 
+    it(`${lang}: the prep note follows the bones, and every bone is cracked with a hammer`, () => {
+      for (const bones of ['pork', 'beef', 'pork-beef'] as const) {
+        const s = withParts('pork');
+        s.plan.porkBones = bones;
+        s.cook = { soup: 'pork', index: 0, timerStartedAt: null };
+        const html = renderToString(<CookView t={t} state={s} />);
+        expect(html).toContain(esc(t.bonePrep[bones]));
+        for (const other of ['pork', 'beef', 'pork-beef'] as const) if (other !== bones) expect(html).not.toContain(esc(t.bonePrep[other]));
+      }
+    });
+
     it(`${lang}: the soup list shows the one pot instead of the chicken`, () => {
       const s = withParts('pork', 'chicken_paitan');
       s.plan.sharePot = true;

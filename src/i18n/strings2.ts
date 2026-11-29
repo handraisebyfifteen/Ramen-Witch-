@@ -212,6 +212,11 @@ const en2 = {
   porkSoupNames: { pork: 'Pork bones', beef: 'Beef bones', 'pork-beef': 'Pork and beef bones' } as Record<string, string>,
   porkBeefSplit: (pork: string, beef: string) => `pork ${pork} + beef ${beef}`,
   beefSameAsPork: 'Beef bones use the pork method, times and amounts.',
+  bonePrep: {
+    pork: 'Prep: singe hair off trotters. Crack the leg bones with a hammer so marrow can come out. Back bones give broth quickly.',
+    beef: 'Prep: beef bones are big. Cut them with a hacksaw or crack them with a hammer so marrow can come out.',
+    'pork-beef': 'Prep: singe hair off trotters. Crack the leg bones with a hammer; cut the big beef bones with a hacksaw or crack them with a hammer, so marrow can come out. Back bones give broth quickly.',
+  } as Record<string, string>,
   sharePot: 'Cook the pork pot and the chicken paitan in one pot',
   sharedPotTitle: 'One pot: pork witch and chicken paitan',
   chickenInAfter: (time: string) => `The chicken bones go in ${time} into the rolling boil, so both finish together.`,
@@ -235,7 +240,6 @@ const en2 = {
   prepFacts: {
     chicken_chintan: 'Prep: remove kidneys and liver from frames; rinse quickly in a little water. Long soaking washes flavor away. Clip chicken-foot nails and score the feet.',
     chicken_paitan: 'Prep: remove kidneys and liver from frames; rinse quickly, blanch, and clip/score chicken feet.',
-    pork: 'Prep: singe hair off trotters. Crack leg bones so marrow can come out. Back bones give broth quickly.',
     kombu: 'Kombu from different regions gives different broth. Replace spent kombu after 1-2 hours and count every addition.',
     niboshi: 'Niboshi adds aroma and character on top of the base from kombu and katsuobushi.',
   } as Record<string,string>,
@@ -519,6 +523,11 @@ const ja2: typeof en2 = {
   porkSoupNames: { pork: '豚骨', beef: '牛骨', 'pork-beef': '豚骨と牛骨' },
   porkBeefSplit: (pork, beef) => `豚骨 ${pork} ＋ 牛骨 ${beef}`,
   beefSameAsPork: '牛骨は豚骨と同じ取り方・時間・量で炊きます。',
+  bonePrep: {
+    pork: '下処理: 豚足の毛を焼き、ゲンコツはハンマーで割って髄を出しやすくします。背骨は早く味が出ます。',
+    beef: '下処理: 牛骨は大きいので、糸のこで切るかハンマーで割って、髄を出しやすくします。',
+    'pork-beef': '下処理: 豚足の毛を焼き、ゲンコツはハンマーで、大きい牛骨は糸のこかハンマーで割って、髄を出しやすくします。背骨は早く味が出ます。',
+  },
   sharePot: '豚骨の鍋と鶏白湯を一つの鍋で炊く',
   sharedPotTitle: '一つの鍋: 豚骨の魔女と鶏白湯',
   chickenInAfter: (time) => `鶏ガラは、強火で炊き始めてから${time}後に入れます。両方が同時に仕上がります。`,
@@ -541,7 +550,6 @@ const ja2: typeof en2 = {
   prepFacts: {
     chicken_chintan: '下処理: 鶏ガラの腎臓と肝臓を取り、少量の水ですばやく洗います。長く水に浸すとうま味が抜けます。鶏足は爪を切り、切れ目を入れます。',
     chicken_paitan: '下処理: 鶏ガラの腎臓と肝臓を取り、すばやく洗って下ゆでします。鶏足は爪を切り、切れ目を入れます。',
-    pork: '下処理: 豚足の毛を焼き、ゲンコツを割って髄を出しやすくします。背骨は早く味が出ます。',
     kombu: '産地の違う昆布は違うだしになります。1〜2時間で出がらしになった昆布を交換し、全部の量を数えます。',
     niboshi: '煮干しは、昆布と鰹節が作る土台に香りと個性を加えます。',
   },

@@ -88,11 +88,12 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const partPlan = part?.plan ?? planBatchL(soup, plan.richness, finishedL, { overrides: book.overrides });
   const plannedL = part?.finishedL ?? finishedL;
   const shown = visibleSteps(steps, settings.assist);
+  const prep = soup === 'pork' ? t.bonePrep[plan.porkBones ?? 'pork'] : t.prepFacts[soup];
 
   return (
     <section>
       <h3>{sharedHere ? t.sharedPotTitle : soupName(t, soup, plan.porkBones)}</h3>
-      {t.prepFacts[soup] && settings.assist !== 'minimal' && <p className="card small">{t.prepFacts[soup]}</p>}
+      {prep && settings.assist !== 'minimal' && <p className="card small">{prep}</p>}
       <div className="card"><h3>{t.oil}</h3>
         {(soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') && <p>{t.todayOil}</p>}
         <p className="small">{t.otherOilMethods}</p>
