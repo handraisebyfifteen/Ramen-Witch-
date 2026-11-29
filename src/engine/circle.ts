@@ -9,6 +9,7 @@ import {
   TareIngredientKey,
   resolveIngredientMetadata,
 } from '../data/tareIngredients';
+import { MisoDissolveHints, misoDissolveHints } from './misoTare';
 import { SoupKey } from './plan';
 
 export const CIRCLE_CENTER = 200;
@@ -114,6 +115,8 @@ export interface ResolvedCircle {
   coreScale: number;
   /** Shio only: sweet amount divided by carrier-liquid ml. Guide only, never judged. */
   sweetRatioPct: number | null;
+  /** Miso core only: whether the paste has something to dissolve it, and which solids to grind. Null otherwise. */
+  misoDissolve: MisoDissolveHints | null;
 }
 
 const BROTH_CRESTS: Record<SoupKey, Crest> = {
@@ -332,6 +335,7 @@ export function resolveCircle(input: CircleInput): ResolvedCircle {
     pairedBrothCrests,
     shioCircleCount,
     saltShare, coreScale, sweetRatioPct,
+    misoDissolve: misoDissolveHints(coreType, input.ingredients),
   };
 }
 
