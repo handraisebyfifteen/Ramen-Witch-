@@ -53,13 +53,13 @@ describe('timeline', () => {
     expect(total('katsuobushi')).toBe(2);
     expect(totalTimerMin(buildTimeline('katsuobushi', { thickCutKatsuobushi: true }))).toBe(5);
   });
-  it('bone soups stop topping up at the half', () => {
+  it('bone soups top up whenever the bones show, to the end, with no half-way stop (owner, 2026-12-01)', () => {
     for (const soup of ['chicken_paitan', 'pork'] as const) {
       const steps = buildTimeline(soup);
-      const stop = steps.findIndex((s) => s.key === 'stopTopping');
-      const timed = steps.slice(0, stop).filter((s) => s.key === 'boilTopup').length;
-      expect(timed * 60).toBe((soup === 'pork' ? 480 : 360) / 2);
-      expect(steps.slice(stop).some((s) => s.key === 'boilTopup')).toBe(false);
+      const heat = steps.findIndex((s) => s.key === 'heatBoil');
+      const strain = steps.findIndex((s) => s.key === 'strain');
+      expect(steps.slice(heat + 1, strain).every((s) => s.key === 'boilTopup')).toBe(true);
+      expect(totalTimerMin(steps.slice(heat + 1, strain))).toBe(soup === 'pork' ? 480 : 360);
     }
   });
   it('every soup ends with exactly one final step and progress is monotonic', () => {
@@ -264,7 +264,7 @@ describe('v3.3 cooking timeline options', () => {
   });
   it('uses the longest selected pork-part duration', () => {
     const steps = buildTimeline('pork', { porkTotalMin: 12 * 60 });
-    expect(steps.filter((x) => x.key === 'boilTopup' || x.key === 'boilReduce')).toHaveLength(12);
+    expect(steps.filter((x) => x.key === 'boilTopup')).toHaveLength(12);
   });
 });
 
@@ -272,7 +272,7 @@ describe('v3.3 fractional pork cook timeline', () => {
   it('keeps every minute of an 11 h and a 13.5 h schedule', () => {
     for (const total of [11 * 60, 13.5 * 60]) {
       const steps = buildTimeline('pork', { porkTotalMin: total });
-      const boil = steps.filter((x) => x.key === 'boilTopup' || x.key === 'boilReduce').reduce((sum, x) => sum + (x.timerMin ?? 0), 0);
+      const boil = steps.filter((x) => x.key === 'boilTopup').reduce((sum, x) => sum + (x.timerMin ?? 0), 0);
       expect(boil).toBe(total);
     }
   });

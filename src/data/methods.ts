@@ -8,6 +8,15 @@ export const METHOD = {
   niboshi: { soakMin: 30, simmerMin: 5 },
 } as const;
 
+/**
+ * Bone swap for pork and chicken paitan (owner, 2026-12-01: some shops boil 8 or 12 hours, lift the bones out, put in
+ * new bones and keep boiling for 24 hours or more). The swap hours are the owner's. The 24-hour total and new bones
+ * equal in weight to the first are Claude's provisional values, for owner review.
+ */
+export const BONE_SWAP = { atHours: [8, 12] as const, totalHours: 24 } as const;
+export type BoneSwapH = (typeof BONE_SWAP.atHours)[number];
+export type BoneSwapSoup = 'pork' | 'chicken_paitan';
+
 /** How bones are cleaned before the long boil (owner, 2026-11-30). */
 export type PreCook = 'blanch' | 'steam';
 export const PRE_COOKS: readonly PreCook[] = ['blanch', 'steam'];

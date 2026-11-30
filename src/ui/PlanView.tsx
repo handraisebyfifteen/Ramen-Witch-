@@ -3,7 +3,7 @@ import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
 import { STRENGTH_BANDS } from '../data/strength';
 import { comboName } from '../engine/combo';
 import { expectedBrix, levelOf, suggestAfterThin } from '../engine/richness';
-import { clampBowlMl, planFromState } from '../store/planFromState';
+import { boneSwapAtH, clampBowlMl, planFromState } from '../store/planFromState';
 import { fitsPot, maxFillMl, potCapacityMl } from '../engine/pot';
 import { boneKgPerL } from '../engine/batch';
 import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, validTypedAmount, witchOfSoup } from '../engine/plan';
@@ -180,15 +180,16 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         const inShared = shared?.soups.includes(part.soup) ?? false;
         // Blended niboshi: water just covers it and the grams are the cook's own (owner, 2026-12-01).
         const blend = part.plan.waterToCover === true;
+        // Bone swap (owner, 2026-12-01): the new bones weigh the same as the first.
+        const swapH = boneSwapAtH(state, part.soup);
         const need = requiredPotVolumeL(part.plan);
         const fit = fitsPot(plan.pot.type, cap, need * 1000, plan.pot.makerLineMl);
         return (
           <div className="card" key={part.soup}>
             <h3>{soupName(t, part.soup, porkBones)}{combo.parts.length > 1 ? ` (${fmtVolumeL(part.finishedL, units)})` : ''}</h3>
-            {blend && !part.plan.typed ? <p>{t.dashiMat}: <b>{t.blendAmountAsk}</b></p> : (
-              <p>{ing.kind === 'bones' ? t.bones : ing.kind === 'shellfish' ? t.shellOn : t.dashiMat}:{' '}
-                <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b>{part.soup === 'pork' && ing.kind === 'bones' ? bonesText(ing.kg) : ''}</p>
-            )}
+            <p>{ing.kind === 'bones' ? t.bones : ing.kind === 'shellfish' ? t.shellOn : t.dashiMat}:{' '}
+              <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b>{part.soup === 'pork' && ing.kind === 'bones' ? bonesText(ing.kg) : ''}</p>
+            {swapH && ing.kind === 'bones' && <p>{t.swapBonesLine(swapH)}: <b>{fmtWeightG(ing.kg * 1000, units)}</b></p>}
             {blend ? <>
               <p>{t.startWater}: <b>{t.waterToCover}</b></p>
               <p className="small">{t.blendTarget(fmtVolumeL(part.finishedL, units))}</p>

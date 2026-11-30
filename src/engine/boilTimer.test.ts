@@ -2,33 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { STRINGS } from '../i18n/strings';
 import { boilTimerChoices, buildTimeline, totalTimerMin } from './timeline';
 
-const boil = (steps: ReturnType<typeof buildTimeline>) => steps.filter((s) => ['holdChintan', 'boilTopup', 'boilReduce'].includes(s.key));
+const boil = (steps: ReturnType<typeof buildTimeline>) => steps.filter((s) => ['holdChintan', 'boilTopup'].includes(s.key));
 
 describe('long-boil timer length, picked before cooking (owner, 2026-11-30)', () => {
-  it('a 12-hour pork boil: 1 h × 12, 2 h × 6, 3 h × 4, 6 h × 2; 12 h is the same as 6 h because of the half stop', () => {
+  it('a 12-hour pork boil: 1 h × 12, 2 h × 6, 3 h × 4, 6 h × 2, 12 h × 1 (no half stop, owner 2026-12-01)', () => {
     const choices = boilTimerChoices('pork', { porkTotalMin: 720 });
     expect(choices).toEqual([
       { everyH: 1, timersMin: Array(12).fill(60) },
       { everyH: 2, timersMin: Array(6).fill(120) },
       { everyH: 3, timersMin: Array(4).fill(180) },
       { everyH: 6, timersMin: [360, 360] },
+      { everyH: 12, timersMin: [720] },
     ]);
   });
 
   it('chintan and paitan offer only the lengths that change the timers', () => {
     expect(boilTimerChoices('chicken_chintan').map((c) => c.timersMin)).toEqual([[60, 60, 60, 60], [120, 120], [180, 60], [240]]);
-    expect(boilTimerChoices('chicken_paitan').map((c) => c.timersMin)).toEqual([Array(6).fill(60), [120, 60, 120, 60], [180, 180]]);
+    expect(boilTimerChoices('chicken_paitan').map((c) => c.timersMin)).toEqual([Array(6).fill(60), [120, 120, 120], [180, 180], [360]]);
     for (const soup of ['katsuobushi', 'kombu', 'shellfish', 'niboshi'] as const) expect(boilTimerChoices(soup)).toEqual([]);
   });
 
-  it('the total time and the half stop never move, whatever the length', () => {
+  it('the total time never moves, whatever the length', () => {
     for (const soup of ['chicken_chintan', 'chicken_paitan', 'pork'] as const) {
       const base = buildTimeline(soup);
       for (const everyH of [1, 2, 3, 6, 12]) {
         const steps = buildTimeline(soup, { boilEveryMin: everyH * 60 });
         expect(totalTimerMin(steps)).toBe(totalTimerMin(base));
-        const stop = steps.findIndex((s) => s.key === 'stopTopping');
-        if (soup !== 'chicken_chintan') expect(totalTimerMin(boil(steps.slice(0, stop)))).toBe(totalTimerMin(boil(base)) / 2);
+        expect(totalTimerMin(boil(steps))).toBe(totalTimerMin(boil(base)));
       }
     }
   });

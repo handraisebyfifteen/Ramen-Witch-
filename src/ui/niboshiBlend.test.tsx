@@ -31,11 +31,11 @@ describe('blended niboshi: water to cover, blend it all, no straining (owner, 20
     expect(buildTimeline('niboshi').map((s) => s.key)).toEqual(['nbPrep', 'nbSoak', 'nbSimmer', 'nbStrain']);
   });
 
-  it('the salt stays in, so the broth counts like the shellfish broth; the grams are the cook’s own', () => {
+  it('the salt stays in, so the broth counts like the shellfish broth; the grams start at 200 g/L (owner left it to Claude)', () => {
     const blend = planBatchL('niboshi', 'standard', 1.2, { niboshiBlend: true });
     expect(blend.soupSalinity).toEqual(planBatchL('shellfish', 'standard', 1.2).soupSalinity);
-    expect(blend.ingredient).toEqual({ kind: 'dashi', g: 0 });
-    expect(blend).toMatchObject({ typed: false, waterL: 0, waterToCover: true });
+    expect(blend.ingredient.kind === 'dashi' && blend.ingredient.g).toBeCloseTo(240, 10);
+    expect(blend).toMatchObject({ perL: 200, typed: false, waterL: 0, waterToCover: true });
     expect(planBatchL('niboshi', 'standard', 1.2, { niboshiBlend: true, amountG: 300 })).toMatchObject({ ingredient: { kind: 'dashi', g: 300 }, perL: 250, typed: true });
     expect(planBatchL('niboshi', 'standard', 1.2).soupSalinity).toEqual({ low: 0.2, high: 0.2 });
   });
@@ -50,12 +50,12 @@ describe('blended niboshi: water to cover, blend it all, no straining (owner, 20
 
   for (const lang of ['ja', 'en'] as const) {
     const t = STRINGS[lang];
-    it(`${lang}: Plan says water to cover, asks for the grams, and shows the method choice`, () => {
+    it(`${lang}: Plan says water to cover, gives the grams, and shows the method choice`, () => {
       const s = blendState();
       const html = renderToString(<PlanView t={t} state={s} go={() => {}} />);
       const finishedL = planFromState(s).parts[0].finishedL;
       expect(html).toContain(esc(t.waterToCover));
-      expect(html).toContain(esc(t.blendAmountAsk));
+      expect(html).toContain(esc(fmtWeightG(200 * finishedL, s.settings.units)));
       expect(html).toContain(esc(t.blendTarget(fmtVolumeL(finishedL, s.settings.units))));
       expect(html).toContain(esc(t.niboshiMethods.blend));
       expect(html).toContain(esc(t.niboshiBlendGuide));
@@ -63,7 +63,6 @@ describe('blended niboshi: water to cover, blend it all, no straining (owner, 20
       expect(html).not.toContain(esc(t.niboshiSoak));
       s.plan.amountsG = { niboshi: 300 };
       const typed = renderToString(<PlanView t={t} state={s} go={() => {}} />);
-      expect(typed).not.toContain(esc(t.blendAmountAsk));
       expect(typed).toContain(esc(fmtWeightG(300, s.settings.units)));
     });
 

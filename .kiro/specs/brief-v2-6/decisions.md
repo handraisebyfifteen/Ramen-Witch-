@@ -281,6 +281,7 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Before the first step of chicken chintan, chicken paitan or pork, the cook screen asks how long each timer runs (「最初にタイマーはどうするか聞くべき。1時間タイマーを１２回やるのか2時間タイマーを６回、それに準じた3時間タイマー、6時間タイマー、12時間タイマー欲しいな」). Before this every long boil ran in one-hour timers.
   - The lengths are 1, 2, 3, 6 and 12 hours. Each choice is shown as the timers it gives for that broth (a 12-hour pork boil: 1時間 × 12回, 2時間 × 6回, 3時間 × 4回, 6時間 × 2回). A length that does not divide the boil leaves a shorter last timer (chintan at 3 hours: 3時間ごと（2回）).
   - Paitan and pork still stop once at the half, where the water top-ups end, so no timer runs past it. A length that gives the same timers as a shorter one is not offered: for a 12-hour pork boil, 12 hours is the same as 6 hours × 2 and is left out. Whether to keep the half stop with long timers is Claude's choice, to be confirmed by the owner.
+  - **Superseded 2026-12-01:** the half stop is gone (see "Long boils: the bones stay under water"). A 12-hour pork boil now also offers 12時間 × 1回; a length is left out only when it gives the same timers as a shorter one (12 hours on a 6-hour paitan).
   - The total time does not change. Each step names the hours it covers (12時間中の3〜4時間目).
   - The shared pot still puts the chicken in at its minute; the timer it falls in is split there.
   - Seafood broths have no long boil and are not asked. A cook already under way from before keeps one-hour timers.
@@ -313,9 +314,9 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Steps: heads and guts off; water just to cover (「基本ヒタヒタになるまで」), overnight in the refrigerator; blend it all with the soaking water; no straining (「越さない」); no heat until it is served (「加熱のタイミングは最後の提供前でも成り立つ」). The last step keeps it in the refrigerator and combines it with chilled broth (「冷やして合わせる。スープはなんでもいい」); the owner's own example is 3 animal broth to 1 niboshi, which matches brief 5's 3 : 1 hint. No step has a timer.
   - The soak (30 minutes or overnight), extraction strength and second addition belong to the clear broth and are hidden for the blend.
 - Salinity: nothing is strained, so the niboshi's own salt stays in. The owner set it to about the shellfish broth (「煮干し本来の塩分を貝と同じくらいでいいんじゃん」): the app uses the shellfish range at its standard amount (0.5 kg/L, 0.1%-0.44%), whatever the grams.
-- Amount: the water only covers the niboshi, so the niboshi sets the volume. The owner gave no grams per finished liter, so there is no starting value: the plan shows the volume needed after blending and asks for the grams the cook uses. The water reads ひたひた, with no liters and no pot check. Switching the method clears a typed niboshi amount, because an amount belongs to one method.
+- Amount: the water only covers the niboshi, so the niboshi sets the volume. The plan shows the volume needed after blending. The water reads ひたひた, with no liters and no pot check. Switching the method clears a typed niboshi amount, because an amount belongs to one method.
   - The cooking record keeps the grams and the volume but proposes no change to the clear broth's 50 g/L, and saves no per-liter value for the next plan.
-  - Open: a grams-per-liter starting value for the blend, if the owner gives one.
+  - Starting value, 2026-12-01: 200 g per liter of blended broth. The owner left it to Claude (「煮干しの初期値は任せるよ。文献調べてご覧」). Published home recipes agree on about 200 g/L for a strong niboshi broth: a blender niboshi ramen uses 60 g with 500 ml water and ends at about 300 ml (haru067.hatenablog.com, 2021-10-21), and a shop owner's home niboshi ramen puts 100 g in 500 ml (note.com/satoshiikuta, 2024-09-22). No source measures a ひたひた blend directly. The cook can still type their own grams.
 - The app names no shop. The owner asked about a known shop's recipe; it is not published, and the method here is the owner's own.
 
 ## Kombu: cold soak overnight, no heat (owner, 2026-12-01)
@@ -324,3 +325,16 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Replacement kombu belongs to the heated method: it is hidden for the cold soak, cleared when the method changes, and never counts toward the cold soak's g/L.
   - The heated soak step no longer says "an overnight soak in the refrigerator also works": the cold soak is its own method now.
 - Amount and salinity stay as for kombu (20 g/L alone, 10 g/L in a combo; 0.1%-0.2%). The owner gave no other numbers; this is Claude's carry-over, for owner review.
+
+## Long boils: the bones stay under water (owner, 2026-12-01)
+- What must hold is that the ingredients stay in the liquid (「基本具材が水分の中に入ってるのがマスト」). The owner picked: top up whenever the bones show, from the start to the end, with no half-way stop.
+  - This replaces brief 7.4 「白湯と豚骨は前半だけ差し水し、その後は予定量まで煮詰める」 for chicken paitan and pork. The steps 「水を足すのはここまで」 and 「予定の量に近づけます」 are gone, and so are their ghost and the timer question's half-stop note. Every long-boil timer says: keep a rolling boil, and whenever the bones show, top up until they are just covered.
+  - The broth still concentrates as the bones break down; the cooking record keeps the volume and the water used.
+  - A 12-hour pork boil can now run on one 12-hour timer.
+
+## Bone swap: new bones at 8 or 12 hours, 24 hours in all (owner, 2026-12-01)
+- Some shops boil for a set time, 8 or 12 hours, lift the bones out, put in new bones and keep boiling for 24 hours or more (「店によっては8時間とか12時間とか一定時間煮込んだら骨も出して新しい骨入れて24時間以上煮込み続けるって時もあるよ」). The owner chose to offer it as an option.
+  - Plan → Method and batch timeline → 骨の入れ替え, for pork and for chicken paitan: 入れ替えない (default), 8時間で入れ替え, 12時間で入れ替え. Not offered when pork and chicken paitan share the pork pot.
+  - Claude's provisional values, for owner review: the boil is 24 hours in all, and the new bones weigh the same as the first. The Plan card lists them as 入れ替え用の骨（N時間目）. With a pork swap, the pork schedule starts 24 hours before the finish and the 10-14 hour input is hidden.
+  - Cook: a reminder to prepare the new bones the same way as the first comes one preparation before the swap (pork: the blanch or the steaming; chicken: that plus cleaning), then the swap step: lift out the old bones, put in the new ones, top up until they are just covered, back to a rolling boil. The timers run on to 24 hours at the length the cook picked.
+  - The cooking record counts both batches of bones and proposes no change to the bones per liter.

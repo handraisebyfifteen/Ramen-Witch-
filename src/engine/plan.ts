@@ -21,7 +21,7 @@ export interface Plan {
   waterL: number;
   /**
    * Blended niboshi (owner, 2026-12-01): the water is whatever just covers the niboshi, so `waterL` is 0 and the plan
-   * names no water volume. The amount is the cook's own; untyped, it is 0 g.
+   * names no water volume.
    */
   waterToCover?: true;
   soupSalinity: Range;
@@ -130,9 +130,9 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
     case 'niboshi': {
       if (soup === 'niboshi' && opts.niboshiBlend) {
         // Owner, 2026-12-01: blended niboshi is not strained, so its own salt stays in the broth; count it like the
-        // shellfish broth at its standard amount. Water just covers the niboshi, so there is no g/L starting value:
-        // the cook types the grams they use.
-        const g = typed ? typedG : 0;
+        // shellfish broth at its standard amount. Water just covers the niboshi; the amount starts at
+        // DASHI_G_PER_L.niboshiBlend per liter of blended broth, and the cook can type their own.
+        const g = typed ? typedG : DASHI_G_PER_L.niboshiBlend * finishedL;
         return {
           finishedL, perL: g / finishedL, typed, ingredient: { kind: 'dashi', g }, waterL: 0, waterToCover: true,
           soupSalinity: soupSalinityRange({ kind: 'shellfish', shellKgPerL: SHELLFISH_KG_PER_L.standard }),

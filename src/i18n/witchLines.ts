@@ -16,7 +16,7 @@
 // - No health claims, no brand names. Nothing suggests leaving broth out; overnight always means the refrigerator.
 // - Use ’ for apostrophes. React escapes ' and some tests look for the raw line in the page.
 //
-// Chicken and pork both speak the six shared bone steps (setup, boil, top-up, stop, reduce, strain). The cooking
+// Chicken and pork both speak the shared bone steps (setup, boil, top-up, strain, bone swap). The cooking
 // guide looks lines up by step only, so those lines suit either bone witch.
 
 import type { StepKey, Witch6 } from '../engine/timeline';
@@ -43,9 +43,9 @@ const ja: WitchLines = {
     steamStart: '蒸し器に骨を並べて蒸す！ アクはここで出す！',
     steamFlip: '上下ひっくり返す！ 火の通りムラは許さない！',
     steamFinish: 'もうちょっと蒸す！ 湯気でぽかぽか！',
-    boilTopup: '水が減ったら足し水！ 骨が出たらかつお節に怒られる！',
-    stopTopping: '足し水はここまで！ 怒られる前にやめる、これ大事！',
-    boilReduce: '混ぜて混ぜて！ 焦がしたら全員まとめて怒られるよ！',
+    boilTopup: '骨が出たら足し水！ 出しっぱなしはかつお節に怒られる！',
+    prepSwapBones: '次の骨の出番が近いよ！ 下処理して待たせといて！',
+    swapBones: '交代の時間！ 古い骨は出して、新しい骨を入れて！',
     strain: 'こしたら余りは急いで冷まして冷蔵庫！ はい解散！',
 
     // Chicken (鶏ガラ), chintan only
@@ -118,9 +118,9 @@ const en: WitchLines = {
     steamStart: 'Into the steamer! The scum comes out here!',
     steamFlip: 'Flip them, top to bottom! Cook them through evenly!',
     steamFinish: 'A little more steam! Nice and toasty!',
-    boilTopup: 'Water low? Top it up! Bare bones get us yelled at!',
-    stopTopping: 'No more water! Stop before the boss yells. Key skill!',
-    boilReduce: 'Stir, stir! Scorch it and we all get yelled at!',
+    boilTopup: 'Bones showing? Water in! Bare bones get us yelled at!',
+    prepSwapBones: 'Next bones up soon! Prep them and keep them waiting!',
+    swapBones: 'Shift change! Old bones out, new bones in!',
     strain: 'Strain, cool the rest fast, refrigerate! Okay, scatter!',
 
     // Chicken, chintan only

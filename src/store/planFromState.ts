@@ -1,4 +1,7 @@
 import { porkReverseSchedule } from '../engine/advancedBatch';
+import { BONE_SWAP, BoneSwapH, BoneSwapSoup } from '../data/methods';
+import { SoupKey } from '../engine/plan';
+import { canSharePot } from '../engine/sharedPot';
 import { planCombo } from '../engine/combo';
 import { AppState } from './types';
 
@@ -12,6 +15,22 @@ export function porkBoilMinFromState(s: AppState): number | undefined {
   const schedule = porkReverseSchedule({ parts: advanced.porkParts, finishAtMin: advanced.porkFinishAtMin, legHeadHours: advanced.legHeadHours, handBlenderFinish: advanced.handBlenderFinish });
   return schedule.calculated ? schedule.totalDurationMin : undefined;
 }
+
+/**
+ * Whether this soup can swap its bones (owner, 2026-12-01): pork and chicken paitan in a pot of their own. When the
+ * two share the pork pot, neither swaps.
+ */
+export function canSwapBones(s: AppState, soup: SoupKey | null | undefined): soup is BoneSwapSoup {
+  if (soup !== 'pork' && soup !== 'chicken_paitan') return false;
+  return !(s.plan.sharePot === true && canSharePot(s.plan.parts.map((p) => p.soup)));
+}
+
+/** The hour this soup's bones are swapped, or undefined. */
+export const boneSwapAtH = (s: AppState, soup: SoupKey | null | undefined): BoneSwapH | undefined =>
+  (canSwapBones(s, soup) ? s.plan.advanced?.boneSwapAtH?.[soup] : undefined);
+
+/** The pork schedule's total hours with a bone swap, for porkReverseSchedule. */
+export const porkSwapTotalHours = (s: AppState): number | undefined => (boneSwapAtH(s, 'pork') ? BONE_SWAP.totalHours : undefined);
 
 /**
  * The one plan for the current state. Plan, Cook and Bowl all use it, so the broth salinity on the bowl screen

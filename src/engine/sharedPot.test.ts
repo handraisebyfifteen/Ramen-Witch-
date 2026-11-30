@@ -6,7 +6,7 @@ import { canSharePot, chickenInAfterMin, porkBoneKinds, sharedPot } from './shar
 import { buildTimeline, Step, totalTimerMin } from './timeline';
 
 const parts = (...soups: SoupKey[]) => soups.map((soup) => ({ soup, share: 1 }));
-const boilMinutes = (steps: Step[]) => steps.filter((s) => s.key === 'boilTopup' || s.key === 'boilReduce').reduce((sum, s) => sum + (s.timerMin ?? 0), 0);
+const boilMinutes = (steps: Step[]) => steps.filter((s) => s.key === 'boilTopup').reduce((sum, s) => sum + (s.timerMin ?? 0), 0);
 
 describe('which soups share a pot (owner, 2026-11-29)', () => {
   it('only the pork pot with chicken paitan', () => {
@@ -99,12 +99,13 @@ describe('the pork timeline with chicken in the pot', () => {
     expect(new Set(shared.map((s) => s.id)).size).toBe(shared.length);
   });
 
-  it('puts the chicken in at the start of the boil, or before the stop step at the half', () => {
+  it('puts the chicken in at the start of the boil, or at its minute in a long boil', () => {
     const start = buildTimeline('pork', { porkTotalMin: 300, chickenInPot: { afterMin: chickenInAfterMin(300) } });
     expect(start.map((s) => s.id).slice(3, 6)).toEqual(['heat', 'prep-chicken', 'add-chicken']);
     const half = buildTimeline('pork', { porkTotalMin: 720, chickenInPot: { afterMin: chickenInAfterMin(720) } });
     const at = half.findIndex((s) => s.key === 'addChicken');
-    expect(half[at + 1].key).toBe('stopTopping');
+    expect(boilMinutes(half.slice(0, at))).toBe(360);
+    expect(half[at + 1].key).toBe('boilTopup');
     expect(boilMinutes(half)).toBe(720);
   });
 

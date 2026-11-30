@@ -2,7 +2,7 @@
 // Nothing is sent anywhere. The region (location) is never written and never imported.
 // Import is all-or-nothing: the file is checked field by field, and a bad file changes nothing.
 import { POT_MAX_FILL } from '../data/constants';
-import { PRE_COOKS } from '../data/methods';
+import { BONE_SWAP, BoneSwapH, PRE_COOKS } from '../data/methods';
 import { AppState, Book, ChashuPage, OilPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
 import { validOilMl } from './oil';
 import { MIN_TARGET_C } from './chashu';
@@ -213,6 +213,20 @@ function typedAmounts(v: unknown): PlanState['amountsG'] {
   return out;
 }
 
+/** Bone swap hours (owner, 2026-12-01): only pork and chicken paitan, only 8 or 12. Older backups have none. */
+function boneSwap(v: unknown): NonNullable<PlanState['advanced']>['boneSwapAtH'] {
+  if (v === undefined) return {};
+  const o = obj(v);
+  if (Object.keys(o).some((k) => k !== 'pork' && k !== 'chicken_paitan')) bad();
+  const out: NonNullable<NonNullable<PlanState['advanced']>['boneSwapAtH']> = {};
+  for (const soup of ['pork', 'chicken_paitan'] as const) {
+    if (o[soup] === undefined) continue;
+    const h = num(o[soup], 0, 100);
+    out[soup] = (BONE_SWAP.atHours as readonly number[]).includes(h) ? (h as BoneSwapH) : bad();
+  }
+  return out;
+}
+
 function advancedPlan(v: unknown): PlanState['advanced'] {
   if (v === undefined) return undefined;
   const o = obj(v);
@@ -226,6 +240,7 @@ function advancedPlan(v: unknown): PlanState['advanced'] {
     niboshiStrength: oneOf(o.niboshiStrength, ['light', 'strong'] as const), niboshiSecondG: num(o.niboshiSecondG, 0, 1e8),
     kombuReplacementAmountsG: arr(o.kombuReplacementAmountsG).map((x) => num(x, 0.000001, 1e8)),
     kombuMethod: o.kombuMethod === undefined ? 'heat' : oneOf(o.kombuMethod, ['heat', 'cold'] as const),
+    boneSwapAtH: boneSwap(o.boneSwapAtH),
   };
 }
 
