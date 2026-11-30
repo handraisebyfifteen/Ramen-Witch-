@@ -11,7 +11,8 @@ export const METHOD = {
 /**
  * Bone swap for pork and chicken paitan (owner, 2026-12-01: some shops boil 8 or 12 hours, lift the bones out, put in
  * new bones and keep boiling for 24 hours or more). The swap hours are the owner's. The 24-hour total and new bones
- * equal in weight to the first are Claude's provisional values, for owner review.
+ * equal in weight to the first are Claude's; no published source gives either for a mid-boil swap (checked
+ * 2026-12-01, see decisions.md).
  */
 export const BONE_SWAP = { atHours: [8, 12] as const, totalHours: 24 } as const;
 export type BoneSwapH = (typeof BONE_SWAP.atHours)[number];
