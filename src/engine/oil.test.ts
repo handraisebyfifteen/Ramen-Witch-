@@ -2,27 +2,31 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { createBackup, parseBackup } from './backup';
 import { finishedSalinity } from './salinity';
-import { oilGuide, parseOilWaves, salinityWithOil, validOilMl } from './oil';
+import { oilGuideState, oilTeaspoons, OIL_GUIDE_ML, parseOilMl, salinityWithOil, validOilMl } from './oil';
 import { defaultState } from '../store/store';
 
 describe('oil (brief v3.0 section 7.6)', () => {
-  it('guide: one wave to about half the tare, shown in half waves', () => {
-    expect(oilGuide(30)).toEqual({ minMl: 5, maxMl: 15, minWaves: 1, maxWaves: 3 });
-    expect(oilGuide(60)).toEqual({ minMl: 5, maxMl: 30, minWaves: 1, maxWaves: 6 });
-    expect(oilGuide(0)).toEqual({ minMl: 5, maxMl: 5, minWaves: 1, maxWaves: 1 });
-    fc.assert(fc.property(fc.double({ min: 0, max: 500, noNaN: true }), (tareMl) => {
-      const g = oilGuide(tareMl);
-      return g.minMl === 5 && g.maxMl >= 5 && (g.maxMl / 2.5) % 1 === 0;
-    }));
+  it('owner, 2026-11-30: 5-15 ml (1-3 teaspoons) is a recommendation; more or less is allowed', () => {
+    expect(OIL_GUIDE_ML).toEqual({ low: 5, high: 15 });
+    expect(oilTeaspoons(5)).toBe(1);
+    expect(oilTeaspoons(7.5)).toBe(1.5);
+    expect(oilGuideState(2.5)).toBe('below');
+    expect(oilGuideState(5)).toBe('inside');
+    expect(oilGuideState(15)).toBe('inside');
+    expect(oilGuideState(30)).toBe('above');
   });
-  it('oil waves are stored in ml, rounded to half waves', () => {
-    expect(parseOilWaves('1')).toBe(5);
-    expect(parseOilWaves('3')).toBe(15);
-    expect(parseOilWaves('1.2')).toBe(5);
-    expect(parseOilWaves('1.3')).toBe(7.5);
-    for (const bad of ['', '0', '0.4', '-1', 'x']) expect(parseOilWaves(bad)).toBeNull();
-    expect(validOilMl(2.5)).toBe(true);
-    expect(validOilMl(0)).toBe(false);
+  it('typed ml are stored in 2.5 ml steps; zero is fine too (owner, 2026-11-30)', () => {
+    expect(parseOilMl('0')).toBe(0);
+    expect(oilGuideState(0)).toBe('none');
+    expect(parseOilMl('2.5')).toBe(2.5);
+    expect(parseOilMl('5')).toBe(5);
+    expect(parseOilMl('6')).toBe(5);
+    expect(parseOilMl('6.5')).toBe(7.5);
+    expect(parseOilMl('40')).toBe(40);
+    for (const bad of ['', '-1', '-2.5', 'x']) expect(parseOilMl(bad)).toBeNull();
+    fc.assert(fc.property(fc.double({ min: 0, max: 500, noNaN: true }), (ml) => validOilMl(parseOilMl(ml.toFixed(1)))));
+    expect(validOilMl(0)).toBe(true);
+    expect(validOilMl(-2.5)).toBe(false);
   });
   it('changing oil never changes salinity (property)', () => {
     fc.assert(fc.property(
@@ -51,6 +55,6 @@ describe('oil (brief v3.0 section 7.6)', () => {
       Object.assign(j.data.book.oils[0], patch);
       return parseBackup(JSON.stringify(j));
     };
-    for (const patch of [{ amountMl: 6 }, { amountMl: 0 }, { amountMl: -5 }, { amountMl: '5' }, { kind: 'food' }, { method: 'fry' }]) expect(bad(patch).ok).toBe(false);
+    for (const patch of [{ amountMl: 6 }, { amountMl: -5 }, { amountMl: '5' }, { kind: 'food' }, { method: 'fry' }]) expect(bad(patch).ok).toBe(false);
   });
 });

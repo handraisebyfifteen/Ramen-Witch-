@@ -18,10 +18,12 @@ const OLD_WORD: Record<Lang, RegExp> = { en: /\bsoups?\b/i, ja: /スープ/ };
 const KEPT: Record<Lang, Record<string, string>> = {
   en: {
     tip: "The owner's core tip, quoted word for word from brief 13. 'The richer the soup' is the bowl result.",
+    coldSoup: 'The soup in the bowl (broth + tare + oil) is served cold, so soup is right (owner, 2026-11-30).',
   },
   ja: {
     tip: 'オーナーの核のヒント (brief 13 の原文どおり)。「スープは濃くなる」は丼の結果。',
     'expectedRange()': 'Expected salinity of the soup in the bowl (broth + tare), so スープ is right.',
+    coldSoup: '丼のスープ (だし+タレ+油) を冷たく出すので、スープが正しい (オーナー、2026-11-30)。',
   },
 };
 

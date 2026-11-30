@@ -11,3 +11,12 @@ export const OIL_CHOICES: OilChoice[] = [
   { id: 'truffle-oil', kind: 'aroma', method: 'infuse' },
   { id: 'soybean-oil', kind: 'aroma', method: 'infuse' },
 ];
+
+/**
+ * Owner, 2026-11-30: a cold soup never takes an oil that sets when cold (animal fat, coconut oil); it takes a plant oil
+ * that stays liquid. Only 'infuse' (aroma drawn into plant oil) gives one; the other methods take or render animal fat,
+ * and 'slow-infusion' steeps niboshi in lard.
+ */
+export const LIQUID_COLD_METHODS: readonly OilMethod[] = ['infuse'];
+export const liquidWhenCold = (method: OilMethod) => LIQUID_COLD_METHODS.includes(method);
+export const LIQUID_COLD_CHOICES = OIL_CHOICES.filter((x) => liquidWhenCold(x.method));
