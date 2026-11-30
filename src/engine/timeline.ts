@@ -9,6 +9,7 @@ export type StepKey =
   | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
   | 'shCold' | 'shOpen' | 'shPull'
   | 'nbPrep' | 'nbSoak' | 'nbSoakFridge' | 'nbSimmer' | 'nbCool' | 'nbSecondRest' | 'nbSecondHeat' | 'nbStrain'
+  | 'nbCover' | 'nbBlend' | 'nbKeepCold'
   | 'chintanPrewarm'
   | 'strain';
 
@@ -24,7 +25,7 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean };
+  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean; blend?: boolean };
   final?: boolean;
 }
 
@@ -36,6 +37,8 @@ export interface TimelineOpts {
   finishedL?: number;
   chintanPrewarm?: boolean;
   porkTotalMin?: number;
+  /** Owner, 2026-12-01: 'blend' soaks the niboshi in water just to cover, blends it all and never strains it. */
+  niboshiMethod?: 'clear' | 'blend';
   niboshiSoak?: '30-minutes' | 'overnight-in-fridge';
   niboshiStrength?: 'light' | 'strong';
   niboshiSecondG?: number;
@@ -207,6 +210,17 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
       ];
       break;
     case 'niboshi': {
+      if (opts.niboshiMethod === 'blend') {
+        // Owner, 2026-12-01: water just to cover, overnight in the fridge, blend it all with the water, no straining,
+        // no heat until it is served. The soak, extraction and second-addition choices belong to the clear broth.
+        steps = [
+          { id: 'prep', key: 'nbPrep', witch: 'niboshi', important: true, params: { blend: true } },
+          { id: 'cover', key: 'nbCover', witch: 'niboshi', important: true },
+          { id: 'blend', key: 'nbBlend', witch: 'niboshi', important: true },
+          { id: 'keep', key: 'nbKeepCold', witch: 'niboshi', important: true },
+        ];
+        break;
+      }
       const strong = opts.niboshiStrength === 'strong';
       steps = [
         { id: 'prep', key: 'nbPrep', witch: 'niboshi', important: true },

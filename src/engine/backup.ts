@@ -222,7 +222,7 @@ function advancedPlan(v: unknown): PlanState['advanced'] {
     porkPreCook: o.porkPreCook === undefined ? 'blanch' : oneOf(o.porkPreCook, PRE_COOKS),
     chickenPreCook: o.chickenPreCook === undefined ? 'steam' : oneOf(o.chickenPreCook, PRE_COOKS),
     porkParts: [...new Set(parts)], porkFinishAtMin: num(o.porkFinishAtMin, 0, 1e6), legHeadHours: num(o.legHeadHours, 10, 14),
-    handBlenderFinish: bool(o.handBlenderFinish), katsuMethod: o.katsuMethod === undefined ? 'owner' : oneOf(o.katsuMethod, ['owner', 'simmer40'] as const), niboshiSoak: oneOf(o.niboshiSoak, ['30-minutes', 'overnight-in-fridge'] as const),
+    handBlenderFinish: bool(o.handBlenderFinish), katsuMethod: o.katsuMethod === undefined ? 'owner' : oneOf(o.katsuMethod, ['owner', 'simmer40'] as const), niboshiMethod: o.niboshiMethod === undefined ? 'clear' : oneOf(o.niboshiMethod, ['clear', 'blend'] as const), niboshiSoak: oneOf(o.niboshiSoak, ['30-minutes', 'overnight-in-fridge'] as const),
     niboshiStrength: oneOf(o.niboshiStrength, ['light', 'strong'] as const), niboshiSecondG: num(o.niboshiSecondG, 0, 1e8),
     kombuReplacementAmountsG: arr(o.kombuReplacementAmountsG).map((x) => num(x, 0.000001, 1e8)),
   };

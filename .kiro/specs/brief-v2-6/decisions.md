@@ -307,3 +307,13 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - The timer question is the one in "Long-boil timers: the cook picks the length first" (1, 2, 3, 6 or 12 hours, asked before the first step, kept with the cook). The 1-4 hours or stage-only choice in `plan.checkEveryH` was not merged.
   - The empty team is the one in "Character select: the team can be empty". The test that nothing shows NaN with no witch was kept.
   - The thin-cut label follows "Katsuobushi and shellfish": 薄削り: 沸騰した湯に入れ、再び沸く前に火を止めて2分, not 約85°Cの湯で2分.
+
+## Niboshi: blended and unstrained (owner, 2026-12-01)
+- Besides the clear broth (simmer and strain), niboshi can be blended (owner: 「頭と腑とって水に一晩つけたやつをそれごとブレンダーに入れて粉砕してスープを作る」). The Plan tab's method options pick 煮出してこす or 粉砕してこさない; clear stays the default.
+  - Steps: heads and guts off; water just to cover (「基本ヒタヒタになるまで」), overnight in the refrigerator; blend it all with the soaking water; no straining (「越さない」); no heat until it is served (「加熱のタイミングは最後の提供前でも成り立つ」). The last step keeps it in the refrigerator and combines it with chilled broth (「冷やして合わせる。スープはなんでもいい」); the owner's own example is 3 animal broth to 1 niboshi, which matches brief 5's 3 : 1 hint. No step has a timer.
+  - The soak (30 minutes or overnight), extraction strength and second addition belong to the clear broth and are hidden for the blend.
+- Salinity: nothing is strained, so the niboshi's own salt stays in. The owner set it to about the shellfish broth (「煮干し本来の塩分を貝と同じくらいでいいんじゃん」): the app uses the shellfish range at its standard amount (0.5 kg/L, 0.1%-0.44%), whatever the grams.
+- Amount: the water only covers the niboshi, so the niboshi sets the volume. The owner gave no grams per finished liter, so there is no starting value: the plan shows the volume needed after blending and asks for the grams the cook uses. The water reads ひたひた, with no liters and no pot check. Switching the method clears a typed niboshi amount, because an amount belongs to one method.
+  - The cooking record keeps the grams and the volume but proposes no change to the clear broth's 50 g/L, and saves no per-liter value for the next plan.
+  - Open: a grams-per-liter starting value for the blend, if the owner gives one.
+- The app names no shop. The owner asked about a known shop's recipe; it is not published, and the method here is the owner's own.

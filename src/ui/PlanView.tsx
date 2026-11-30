@@ -178,14 +178,21 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
       {combo.parts.map((part) => {
         const ing = part.plan.ingredient;
         const inShared = shared?.soups.includes(part.soup) ?? false;
+        // Blended niboshi: water just covers it and the grams are the cook's own (owner, 2026-12-01).
+        const blend = part.plan.waterToCover === true;
         const need = requiredPotVolumeL(part.plan);
         const fit = fitsPot(plan.pot.type, cap, need * 1000, plan.pot.makerLineMl);
         return (
           <div className="card" key={part.soup}>
             <h3>{soupName(t, part.soup, porkBones)}{combo.parts.length > 1 ? ` (${fmtVolumeL(part.finishedL, units)})` : ''}</h3>
-            <p>{ing.kind === 'bones' ? t.bones : ing.kind === 'shellfish' ? t.shellOn : t.dashiMat}:{' '}
-              <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b>{part.soup === 'pork' && ing.kind === 'bones' ? bonesText(ing.kg) : ''}</p>
-            {inShared ? <p className="small">{t.inSharedPot}</p> : <>
+            {blend && !part.plan.typed ? <p>{t.dashiMat}: <b>{t.blendAmountAsk}</b></p> : (
+              <p>{ing.kind === 'bones' ? t.bones : ing.kind === 'shellfish' ? t.shellOn : t.dashiMat}:{' '}
+                <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b>{part.soup === 'pork' && ing.kind === 'bones' ? bonesText(ing.kg) : ''}</p>
+            )}
+            {blend ? <>
+              <p>{t.startWater}: <b>{t.waterToCover}</b></p>
+              <p className="small">{t.blendTarget(fmtVolumeL(part.finishedL, units))}</p>
+            </> : inShared ? <p className="small">{t.inSharedPot}</p> : <>
               <p>{t.startWater}: <b>{fmtVolumeL(part.plan.waterL, units)}</b></p>
               <p>{t.needVolume}: <b>{fmtVolumeL(need, units)}</b></p>
             </>}
@@ -197,7 +204,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
                   setPlan({ amountsG: next, ...(part.soup === 'niboshi' && plan.advanced ? { advanced: { ...plan.advanced, niboshiSecondG: 0 } } : {}), ...(part.soup === 'kombu' && plan.advanced ? { advanced: { ...plan.advanced, kombuReplacementAmountsG: [] } } : {}) });
                 }} />
             )}
-            {TYPEABLE.includes(part.soup) && (
+            {TYPEABLE.includes(part.soup) && !blend && (
               <RichnessInfo t={t} units={units} soup={part.soup} perL={part.plan.perL} kg={ing.kind === 'dashi' ? null : ing.kg}
                 richness={plan.richness} typed={part.plan.typed} bowlMl={bowlMl} />
             )}
@@ -205,7 +212,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
               const last = book.sessions.find((x) => x.soup === part.soup);
               const recommended = recommendedPerL(part.soup, plan.richness, book.overrides, plan.parts.length > 1);
               const next = last?.body === 'thin' && last.usedPerL ? suggestAfterThin(last.usedPerL, recommended) : null;
-              if (!next || !last?.usedPerL || !TYPEABLE.includes(part.soup)) return null;
+              if (blend || !next || !last?.usedPerL || !TYPEABLE.includes(part.soup)) return null;
               const perLText = (v: number) => (ing.kind === 'dashi' ? fmtWeightG(v, units) : fmtWeightG(v * 1000, units));
               return (
                 <div className="card">
@@ -217,8 +224,8 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             {ing.kind === 'bones' && !inShared && <p className="small">{t.coverNote}</p>}
             {part.kombuTooStrong && <p>{t.kombuWarn}</p>}
             {!inShared && <>
-              <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
-                {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
+              {!blend && <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
+                {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>}
               <button onClick={() => {
                 update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null, everyH: null } }));
                 go('cook');

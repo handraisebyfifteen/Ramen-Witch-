@@ -30,7 +30,7 @@ export function defaultState(): AppState {
       amountsG: {},
       sharePot: false,
       porkBones: 'pork',
-      advanced: { chintanPrewarm: false, skimScum: 'skim', porkPreCook: 'blanch', chickenPreCook: 'steam', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12, handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [] },
+      advanced: { chintanPrewarm: false, skimScum: 'skim', porkPreCook: 'blanch', chickenPreCook: 'steam', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12, handBlenderFinish: false, katsuMethod: 'owner', niboshiMethod: 'clear', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [] },
     },
     cook: { soup: null, index: 0, timerStartedAt: null, everyH: null },
     book: { tares: [], soups: [], sessions: [], tools: { spoons: [], staffMl: null, pots: [] }, chashu: [], oils: [], overrides: {}, ingredients: [] },

@@ -23,6 +23,7 @@ export function planFromState(s: AppState) {
   const options = {
     overrides: book.overrides, kombuGPerL: plan.kombuGPerL ?? undefined, amountsG: plan.amountsG ?? {},
     sharePot: plan.sharePot === true, porkBoilMin: porkBoilMinFromState(s),
+    niboshiBlend: plan.advanced?.niboshiMethod === 'blend',
   };
   const base = planCombo(plan.parts, plan.richness, finishedL, options);
   const replacements = plan.advanced?.kombuReplacementAmountsG ?? [];
