@@ -284,3 +284,10 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - The total time does not change. Each step names the hours it covers (12時間中の3〜4時間目).
   - The shared pot still puts the chicken in at its minute; the timer it falls in is split there.
   - Seafood broths have no long boil and are not asked. A cook already under way from before keeps one-hour timers.
+
+## Katsuobushi and shellfish: in first, heat off before the boil (owner, 2026-11-30)
+- For both, the ingredient goes in first and the heat goes off before the water boils (「鰹節も貝もそうなんだけど具材を入れて沸騰する前に火を止める」).
+- Thin-cut katsuobushi: bring the water to the boil, add the flakes, turn off the heat before it boils again, leave 2 minutes off the heat, strain (owner: 「沸騰した鍋に鰹入れるんだよ」). Before this the water was heated to about 85°C and the heat went off before the flakes went in.
+  - The 85°C is gone. It replaces brief 7.4 "about 85°C, never boiling" for katsuobushi. It had been in the code since the first commit and in the brief's method table, with no owner decision on record (owner: 「約８５度でってだれが決めたの？」).
+  - Thick-cut stays as it was (owner's choice: 薄削りだけ変える). It still goes into boiling water, then 5 minutes on low heat, or the 40-minute simmer.
+- Shellfish: from cold water, and when the shells open and the water comes to the boil, the shellfish come out and the heat goes off (owner: 「開いて沸いたら引き上げる」). This replaces brief 7.4 "hold 80-85°C for 10 minutes after the shells open". The hold step and its constants are gone. Shellfish has no timed step now, so the character select shows 「タイマーなし」 instead of 0分.

@@ -44,7 +44,9 @@ export function WitchSelect({ t, costume, picked, onToggle }: {
   const order = picked.indexOf(focus);
   const profile = t.witchProfiles[focus];
   const soups = SOUPS_OF[focus];
-  const timerText = soups.map((soup) => (soups.length > 1 ? `${t.chickenStyleShort[soup]} ${t.fmtDuration(TIMER_MIN[soup])}` : t.fmtDuration(TIMER_MIN[soup])));
+  // Shellfish has no timed step since 2026-11-30 (lifted out at the boil), so it reads "No timer", not "0 min".
+  const timerOf = (soup: SoupKey) => (TIMER_MIN[soup] > 0 ? t.fmtDuration(TIMER_MIN[soup]) : t.csNoTimer);
+  const timerText = soups.map((soup) => (soups.length > 1 ? `${t.chickenStyleShort[soup]} ${timerOf(soup)}` : timerOf(soup)));
 
   const preview = (w: Witch6) => { if (w !== focus) { setFocus(w); setRefused(false); } };
   const pick = (w: Witch6) => { setFocus(w); setRefused(!onToggle(w)); };

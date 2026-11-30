@@ -7,7 +7,7 @@ export type StepKey =
   | 'steamStart' | 'steamFlip' | 'steamFinish' | 'steamRinse' | 'blanchChicken' | 'cleanChicken' | 'prepChicken'
   | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
   | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
-  | 'shCold' | 'shOpen' | 'shHold' | 'shPull'
+  | 'shCold' | 'shOpen' | 'shPull'
   | 'nbPrep' | 'nbSoak' | 'nbSoakFridge' | 'nbSimmer' | 'nbCool' | 'nbSecondRest' | 'nbSecondHeat' | 'nbStrain'
   | 'chintanPrewarm'
   | 'strain';
@@ -24,7 +24,7 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
+  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean };
   final?: boolean;
 }
 
@@ -183,7 +183,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         { id: 'cool', key: opts.finishedL !== undefined && opts.finishedL <= 3 ? 'kfCoolSmall' : 'kfCoolLarge', witch: 'katsuobushi', important: true },
         { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
       ]) : [
-        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat', params: { tempC: M.katsuobushi.tempC } },
+        // Owner, 2026-11-30: into boiling water, heat off before it boils again (no 85°C).
+        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat', params: { thin: true } },
         { id: 'steep', key: 'kfSteep', witch: 'katsuobushi', important: true, timerMin: M.katsuobushi.thinMin, params: { min: M.katsuobushi.thinMin } },
         { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
       ];
@@ -200,8 +201,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
     case 'shellfish':
       steps = [
         { id: 'cold', key: 'shCold', witch: 'shellfish', important: true },
-        { id: 'open', key: 'shOpen', witch: 'shellfish', important: true },
-        { id: 'hold', key: 'shHold', witch: 'shellfish', important: true, timerMin: M.shellfish.afterOpenMin, ghost: 'heat', params: { min: M.shellfish.afterOpenMin } },
+        // Owner, 2026-11-30: lift out when the shells open and it comes to the boil; no 80-85°C hold.
+        { id: 'open', key: 'shOpen', witch: 'shellfish', important: true, ghost: 'heat' },
         { id: 'pull', key: 'shPull', witch: 'shellfish', important: true },
       ];
       break;
