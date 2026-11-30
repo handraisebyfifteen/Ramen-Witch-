@@ -1,7 +1,25 @@
-import { HEATING_TIME_TABLE, HeatLine, regionRule } from '../data/regions';
+import { HEATING_TIME_TABLE, HeatLine, MASS_SHAPE, regionRule } from '../data/regions';
+import { standardVariant } from '../data/saltStandards';
 
 export type Shape = 'block' | 'roll';
 export type HeatingTime = { ok: true; minutes: number } | { ok: false; reason: 'not-calculated' };
+export type MassHeatingTime = { ok: true; minutes: number; cm: number } | { ok: false; reason: 'not-calculated' };
+
+/** The nibuta's chashu tare: soy sauce, mirin and sake about 1:1:1 (owner, 2026-11-30). */
+export const CHASHU_TARE = ['soy-sauce', 'mirin', 'sake'] as const;
+
+/**
+ * Salt % of that tare by the composition table's usual kinds (koikuchi 14.5, hon-mirin 0, sake 0): about 4.8%.
+ * Owner, 2026-11-30: it looks dark, but its salt is low (「見た目と違って塩分濃度は低い」).
+ */
+export function chashuTareSaltPct(): number {
+  const pcts = CHASHU_TARE.map((key) => {
+    const variant = standardVariant(key);
+    if (!variant) throw new Error(`no salt standard for ${key}`);
+    return variant.saltPct;
+  });
+  return pcts.reduce((a, b) => a + b, 0) / pcts.length;
+}
 
 /** Brief 8.4: never a target below 60°C in any region. */
 export const MIN_TARGET_C = 60;
@@ -21,6 +39,21 @@ export function heatingMinutes(shape: Shape, thicknessCm: number): HeatingTime {
     }
   }
   return { ok: true, minutes: last[shape] as number };
+}
+
+/** Thickness (cm) of the assumed shape for a weight (owner, 2026-11-30: chashu goes by weight). See MASS_SHAPE. */
+export function thicknessFromMass(shape: Shape, grams: number): number {
+  const cm3 = grams / MASS_SHAPE.densityGPerCm3;
+  const perCube = shape === 'block' ? MASS_SHAPE.blockWidth * MASS_SHAPE.blockLength : (Math.PI / 4) * MASS_SHAPE.rollLength;
+  return Math.cbrt(cm3 / perCube);
+}
+
+/** Heating time from the weight, through the thickness of the assumed shape. `cm` is that thickness. */
+export function heatingMinutesFromMass(shape: Shape, grams: number): MassHeatingTime {
+  if (!(grams > 0)) return { ok: false, reason: 'not-calculated' };
+  const cm = thicknessFromMass(shape, grams);
+  const h = heatingMinutes(shape, cm);
+  return h.ok ? { ok: true, minutes: h.minutes, cm } : h;
 }
 
 /**

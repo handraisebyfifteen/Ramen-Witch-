@@ -82,13 +82,17 @@ function safeChashuTarget(c: ChashuPage): boolean {
   return c.meat === 'beef' && c.beefStyle === 'roast' && c.beefRoastConfirmed === true && c.shape === 'block' && c.method !== 'nibuta'
     && BEEF_ROAST_REGIONS.US?.lines.some((line) => line.tempC === c.targetC && line.holdSec === c.holdSec) === true;
 }
+/** Beef is roast only (owner, 2026-11-30), so its oven method is roast beef, not yakibuta. */
+export function chashuMethodName(method: ChashuPage['method'], meat: ChashuPage['meat'], t: Strings): string {
+  return meat === 'beef' && method === 'yakibuta' ? t.roastBeef : t[method];
+}
 /** Every chashu export ends with the local-rules line. */
 export function exportChashu(c: ChashuPage, t: Strings): string {
   return [
     `# ${c.name}`,
     `${t.meat}: ${t.meats[c.meat ?? 'pork']}`,
     c.meat === 'beef' && c.beefStyle ? `${t.beefStyle}: ${t.beefStyles[c.beefStyle]}` : '',
-    `${t.ex.method}: ${t[c.method]}, ${t[c.shape]}, ${r(c.thicknessCm)} cm`,
+    `${t.ex.method}: ${[chashuMethodName(c.method, c.meat, t), t[c.shape], c.massG !== undefined ? `${r(c.massG, 0)} g` : c.thicknessCm !== undefined ? `${r(c.thicknessCm)} cm` : ''].filter(Boolean).join(', ')}`,
     // Guard for pages already in storage: never print a core or bath temperature below the minimum.
     safeChashuTarget(c) ? `${t.ex.core}: ${r(c.targetC as number)}°C` : '',
     c.holdSec !== null && c.holdSec !== undefined ? `${t.holdTime}: ${r(c.holdSec / 60, 1)} ${t.minutes}` : '',

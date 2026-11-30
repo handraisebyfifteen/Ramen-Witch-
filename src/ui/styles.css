@@ -197,17 +197,6 @@ input:disabled, select:disabled { opacity: .6; }
 .confirm-early p { margin: 0 0 6px; }
 .confirm-early button.confirm { border-color: var(--gold); font-weight: bold; }
 
-/* Chashu: which side to measure. */
-.thickness-field { display: flex; align-items: flex-end; gap: 10px; }
-.thickness-field label { flex: 1; }
-.block-diagram { flex: none; }
-.block-diagram .meat-face { fill: #c98272; stroke: var(--ghost); stroke-width: 1.5; }
-.block-diagram .meat-top { fill: #e0a08f; stroke: var(--ghost); stroke-width: 1.5; }
-.block-diagram .meat-side { fill: #a8604f; stroke: var(--ghost); stroke-width: 1.5; }
-.block-diagram .meat-fat { stroke: #f4e6d8; stroke-width: 3; fill: none; }
-.block-diagram .meat-fat.thin { stroke-width: 1.8; }
-.block-diagram .twine { stroke: var(--ghost); stroke-width: 2; stroke-dasharray: 3 2; }
-.block-diagram .measure { stroke: var(--gold); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Tare tab: toss ingredients into the circle and fill the target gauge (owner, 2026-11-29). No green. */
 .tare-target { margin: 4px 0 0; font-size: .85rem; color: var(--gold); text-align: center; }
@@ -345,5 +334,4 @@ html[data-theme='plain'] .guest-grid .cs-tile-name { padding: 12px 4px; font-siz
 html[data-theme='plain'] .guest-select .cs-plate { padding: 16px 18px; }
 html[data-theme='plain'] .pour-chip i { box-shadow: 0 0 0 1px var(--rule); }
 html[data-theme='plain'] .confirm-early { background: var(--paper); border-color: var(--leaf); }
-html[data-theme='plain'] .block-diagram .meat-face, html[data-theme='plain'] .block-diagram .meat-top, html[data-theme='plain'] .block-diagram .meat-side { stroke: var(--ink); }
 html[data-theme='plain'] .summon-veil { background: radial-gradient(circle at center, #fffdf3 0%, #f4e2b0 55%, #e2c88e 100%); }

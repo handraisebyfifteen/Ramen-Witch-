@@ -23,5 +23,8 @@ export const CLEAN_CHICKEN_MIN = 15;
 
 /** Placeholder until the owner confirms. Soft-boiled seasoned egg. */
 export const EGG_BOIL_MIN = 7;
-/** Thickness (cm) from which the braise asks for a thermometer check. Placeholder. */
-export const THICK_PIECE_CM = 3;
+/**
+ * Nibuta 行ってこい (owner, 2026-11-30): the pork cooks in a chintan pot for about an hour (「大体1時間くらいかな」),
+ * a guide, and the core is always measured. Not in a paitan: the rolling boil breaks the meat apart.
+ */
+export const NIBUTA_BROTH_MIN = 60;
