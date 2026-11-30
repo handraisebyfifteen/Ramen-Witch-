@@ -233,6 +233,26 @@ describe('v3.3 cooking timeline options', () => {
     expect(alternative.map((x) => x.key)).toEqual(['kfHeat', 'kfThickAlt', 'kfStrain']);
     expect(totalTimerMin(alternative)).toBe(40);
   });
+  it('thin katsuobushi and shellfish go in first, then the heat goes off before the boil (owner, 2026-11-30)', () => {
+    const thin = buildTimeline('katsuobushi');
+    expect(thin.map((x) => x.key)).toEqual(['kfHeat', 'kfSteep', 'kfStrain']);
+    expect(thin.find((x) => x.timerMin)?.key).toBe('kfSteep');
+    const shell = buildTimeline('shellfish');
+    expect(shell.map((x) => x.key)).toEqual(['shCold', 'shOpen', 'shPull']);
+    expect(totalTimerMin(shell)).toBe(0);
+    for (const lang of ['ja', 'en'] as const) {
+      const steps = STRINGS[lang].steps;
+      // Into boiling water, not about 85°C (owner: 「沸騰した鍋に鰹入れるんだよ」).
+      const heat = steps.kfHeat.text(thin[0].params ?? {});
+      const order = lang === 'ja' ? ['湯を沸騰させ', 'かつお節を入れます', '再び沸騰する前に火を止めます'] : ['Bring the water to the boil', 'add the bonito flakes', 'Turn off the heat before it boils again'];
+      const at = order.map((x) => heat.indexOf(x));
+      expect(at.every((x) => x >= 0)).toBe(true);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(heat).not.toMatch(/85/);
+      expect(steps.shOpen.text({})).toContain(lang === 'ja' ? '引き上げて火を止めます' : 'lift the shellfish out and turn off the heat');
+      expect(steps.shOpen.text({})).not.toMatch(/80|85/);
+    }
+  });
   it('adds optional chicken prewarm and two-stage refrigerated niboshi', () => {
     const chicken = buildTimeline('chicken_chintan', { chintanPrewarm: true });
     expect(chicken[0].key).toBe('bonesSetup');
