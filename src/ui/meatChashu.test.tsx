@@ -34,7 +34,7 @@ describe('chashu screen (owner, 2026-11-30)', () => {
       const html = renderToString(<ChashuView t={t} state={state('JP')} initialMethod="nibuta" />);
       expect(html).toContain(esc(t.braiseInBroth(60)));
       expect(html).toContain(esc(t.braiseNoPaitan));
-      expect(html).toContain(esc(t.braiseInTare('5')));
+      expect(html).toContain(esc(t.braiseInTare(30, '5')));
     });
   }
 
@@ -42,8 +42,8 @@ describe('chashu screen (owner, 2026-11-30)', () => {
     const step = STRINGS.ja.braiseInBroth(60);
     for (const word of [/清湯/, /約60分\(目安\)/, /行ってこい/, /アク/, /中心温度を測り/]) expect(step).toMatch(word);
     expect(STRINGS.ja.braiseNoPaitan).toMatch(/白湯.*煮崩れ/);
-    expect(STRINGS.ja.braiseInTare('5')).toMatch(/醤油・みりん・酒を1:1:1/);
-    expect(STRINGS.ja.braiseInTare('5')).toMatch(/塩分は醤油の3分の1ほど\(約5%\)/);
+    const tare = STRINGS.ja.braiseInTare(30, '5');
+    for (const word of [/醤油・みりん・酒を1:1:1/, /約30分\(目安\)/, /塩分は醤油の3分の1ほど\(約5%\)/]) expect(tare).toMatch(word);
   });
 
   it('beef is roast only: no braise, no roll, no other beef style', () => {

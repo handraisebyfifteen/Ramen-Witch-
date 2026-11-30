@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NIBUTA_BROTH_MIN } from '../data/methods';
+import { NIBUTA_BROTH_MIN, NIBUTA_TARE_MIN } from '../data/methods';
 import { HeatLine, REGIONS, regionRule, RegionId } from '../data/regions';
 import { chashuTareSaltPct, lineMet, Shape } from '../engine/chashu';
 import { meatRegionLines, meatWaterBathPlan } from '../engine/meatChashu';
@@ -129,7 +129,7 @@ export function ChashuView({ t, state, initialMeat = 'pork', initialRoastConfirm
             {/* Owner, 2026-11-30: 行ってこい. About an hour in a chintan pot, core measured; then a 1:1:1 tare without bubbling. */}
             <p>{t.braiseInBroth(NIBUTA_BROTH_MIN)}</p>
             <p className="small">{t.braiseNoPaitan}</p>
-            <p>{t.braiseInTare(Math.round(chashuTareSaltPct()).toString())}</p>
+            <p>{t.braiseInTare(NIBUTA_TARE_MIN, Math.round(chashuTareSaltPct()).toString())}</p>
             <h3>{t.saveLiquid}</h3>
             <label>{t.type}
               <select value={liq.type} onChange={(e) => setLiq({ ...liq, type: e.target.value as TareType })}>

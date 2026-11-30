@@ -275,4 +275,4 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - The tare looks dark, but its salt is low (「見た目と違って塩分濃度は低いからね」). The card says it holds about a third of the soy sauce's salt: about 5%, worked out from the composition table (koikuchi 14.5%, hon-mirin and sake 0%; `chashuTareSaltPct`).
   - Time in the broth (owner's answer): about an hour, a guide (「これわかんないんだよね。大体1時間くらいかな」), `NIBUTA_BROTH_MIN`. The core is always measured before the pork comes out (「中心温度は測る」), so the braise no longer asks for the check only on thick pieces (`THICK_PIECE_CM` is gone).
   - Only in a chintan pot. Not in a paitan: the rolling boil breaks the meat apart (「パイタンだと煮崩れするから基本やらない」). The card says so in one line; it does not look at the plan.
-- Open for the owner: how long the pork simmers in the tare (no time is shown).
+  - Time in the tare (owner's answer): about 30 minutes, a guide (「タレで煮るのは30分くらいでいいよ」), `NIBUTA_TARE_MIN`.
