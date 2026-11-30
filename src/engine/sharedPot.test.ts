@@ -83,7 +83,7 @@ describe('the pork timeline with chicken in the pot', () => {
     const alone = buildTimeline('pork');
     const shared = buildTimeline('pork', { chickenInPot: { afterMin: 120 } });
     const at = shared.findIndex((s) => s.key === 'addChicken');
-    expect(shared.slice(0, at).map((s) => s.id)).toEqual(['setup', 'blanch', 'discard', 'heat', 'top1', 'top2']);
+    expect(shared.slice(0, at).map((s) => s.id)).toEqual(['setup', 'blanch', 'discard', 'heat', 'top1', 'top2a', 'prep-chicken', 'top2b']);
     expect(shared[at]).toMatchObject({ witch: 'chicken', important: true, params: { min: 120 } });
     expect(totalTimerMin(shared)).toBe(totalTimerMin(alone));
     expect(shared.at(-1)).toMatchObject({ key: 'strain', final: true });
@@ -101,7 +101,7 @@ describe('the pork timeline with chicken in the pot', () => {
 
   it('puts the chicken in at the start of the boil, or before the stop step at the half', () => {
     const start = buildTimeline('pork', { porkTotalMin: 300, chickenInPot: { afterMin: chickenInAfterMin(300) } });
-    expect(start.map((s) => s.id).slice(3, 5)).toEqual(['heat', 'add-chicken']);
+    expect(start.map((s) => s.id).slice(3, 6)).toEqual(['heat', 'prep-chicken', 'add-chicken']);
     const half = buildTimeline('pork', { porkTotalMin: 720, chickenInPot: { afterMin: chickenInAfterMin(720) } });
     const at = half.findIndex((s) => s.key === 'addChicken');
     expect(half[at + 1].key).toBe('stopTopping');

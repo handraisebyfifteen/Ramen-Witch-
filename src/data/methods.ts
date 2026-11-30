@@ -2,12 +2,24 @@
 export const METHOD = {
   katsuobushi: { tempC: 85, thinMin: 2, thickLowMin: 5, thickAltMin: 40 }, // v3.3: thick 5 min low, then off-heat steep; alt up to 40 min
   chintan: { tempC: 85, maxC: 93, minutes: 240 },
-  paitan: { minutes: 360 },
+  paitan: { minutes: 360, blanchMin: 5 }, // blanch: a quick dip until the surface turns white (research, 2026-11-30; owner review)
   pork: { blanchMin: 15, minutes: 480 }, // blanch 10-20 min, then rolling boil
   kombu: { tempC: 60, minutes: 60 },
   shellfish: { afterOpenMin: 10, holdLowC: 80, holdHighC: 85 },
   niboshi: { soakMin: 30, simmerMin: 5 },
 } as const;
+
+/** How bones are cleaned before the long boil (owner, 2026-11-30). */
+export type PreCook = 'blanch' | 'steam';
+export const PRE_COOKS: readonly PreCook[] = ['blanch', 'steam'];
+/**
+ * Steaming instead of blanching (owner, 2026-11-30): 15 minutes, or 20 from 10 kg of bones, turning the bones over
+ * at 10 minutes so they cook through. The same for pork, beef and chicken. The scum comes out as in a blanch.
+ */
+export const STEAM = { minutes: 15, largeMinutes: 20, largeFromKg: 10, flipAtMin: 10 } as const;
+export const steamMinutes = (kg: number): number => (kg >= STEAM.largeFromKg ? STEAM.largeMinutes : STEAM.minutes);
+/** Minutes to pull the innards out of blanched or steamed chicken bones and rinse them. Not from the owner; owner review. */
+export const CLEAN_CHICKEN_MIN = 15;
 
 /** Placeholder until the owner confirms. Soft-boiled seasoned egg. */
 export const EGG_BOIL_MIN = 7;

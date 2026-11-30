@@ -8,7 +8,7 @@ import { boneKgPerL } from '../engine/batch';
 import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, validTypedAmount, witchOfSoup } from '../engine/plan';
 import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
-import { Witch6 } from '../engine/timeline';
+import { chickenPrepLeadMin, Witch6 } from '../engine/timeline';
 import { pickedWitches, WitchSelect } from './WitchSelect';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { Strings } from '../i18n/strings';
@@ -164,6 +164,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             <p className="small">{t.chickenTimeGuide}</p>
             <p>{t.porkBonesNames[porkBones]}: <b>{fmtWeightG(shared.porkKg * 1000, units)}</b>{bonesText(shared.porkKg)}</p>
             <p>{t.chickenBones}: <b>{fmtWeightG(shared.chickenKg * 1000, units)}</b></p>
+            <p className="small">{t.chickenPrepFirst(t.fmtDuration(chickenPrepLeadMin(plan.advanced?.chickenPreCook, shared.chickenKg)))}</p>
             <p>{t.startWater}: <b>{fmtVolumeL(shared.startWaterL, units)}</b></p>
             <p>{t.chickenWater}: <b>{fmtVolumeL(shared.chickenWaterL, units)}</b></p>
             <p>{t.needVolume}: <b>{fmtVolumeL(shared.requiredPotVolumeL, units)}</b></p>

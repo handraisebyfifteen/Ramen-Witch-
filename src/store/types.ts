@@ -26,6 +26,9 @@ export interface Settings {
 export interface AdvancedBatchState {
   chintanPrewarm: boolean;
   skimScum: 'skim' | 'leave';
+  /** Blanch or steam the bones before the boil (owner, 2026-11-30). Pork blanches and chicken steams by default. */
+  porkPreCook?: 'blanch' | 'steam';
+  chickenPreCook?: 'blanch' | 'steam';
   porkParts: ('leg' | 'head' | 'chicken-feet' | 'back-bones' | 'niboshi')[];
   porkFinishAtMin: number;
   legHeadHours: number;

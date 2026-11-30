@@ -1,9 +1,10 @@
-import { METHOD } from '../data/methods';
+import { CLEAN_CHICKEN_MIN, METHOD, PreCook, STEAM, steamMinutes } from '../data/methods';
 import { SoupKey } from './plan';
 
 export type StepKey =
   | 'bonesSetup' | 'heat85' | 'heatBoil' | 'holdChintan' | 'boilTopup' | 'stopTopping' | 'boilReduce'
   | 'blanch' | 'discardBlanch' | 'addChicken'
+  | 'steamStart' | 'steamFlip' | 'steamFinish' | 'steamRinse' | 'blanchChicken' | 'cleanChicken' | 'prepChicken'
   | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
   | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
   | 'shCold' | 'shOpen' | 'shHold' | 'shPull'
@@ -23,7 +24,7 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean };
+  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
   final?: boolean;
 }
 
@@ -38,8 +39,15 @@ export interface TimelineOpts {
   niboshiSecondG?: number;
   skimScum?: 'skim' | 'leave';
   kombuReplacementAmountsG?: readonly number[];
-  /** Pork only: chicken paitan shares the pork pot and goes in this many minutes into the rolling boil (sharedPot.ts). */
-  chickenInPot?: { afterMin: number };
+  /** Pork and chicken paitan: blanch or steam the bones first. Defaults: pork blanches, chicken steams (owner, 2026-11-30). */
+  preCook?: PreCook;
+  /** Bones in this soup, kg. The steaming time follows it. */
+  bonesKg?: number;
+  /**
+   * Pork only: chicken paitan shares the pork pot and goes in this many minutes into the rolling boil (sharedPot.ts).
+   * The chicken is blanched or steamed and cleaned first; a reminder comes that long before it goes in.
+   */
+  chickenInPot?: { afterMin: number; chickenKg?: number; preCook?: PreCook };
 }
 
 function segments(
@@ -81,6 +89,21 @@ function insertAtMinute(steps: Step[], startIndex: number, atMin: number, step: 
   return [...steps.slice(0, -1), step, ...steps.slice(-1)];
 }
 
+/** Steam, turn the bones over at the flip time, steam the rest (owner, 2026-11-30). */
+function steamSteps(witch: Witch6, kg: number): Step[] {
+  const total = steamMinutes(kg);
+  const first = Math.min(STEAM.flipAtMin, total);
+  return [
+    { id: 'steam1', key: 'steamStart', witch, important: true, timerMin: first, params: { min: first, of: total } },
+    { id: 'flip', key: 'steamFlip', witch, important: true },
+    { id: 'steam2', key: 'steamFinish', witch, important: true, timerMin: total - first, params: { min: total - first, of: total } },
+  ];
+}
+
+/** Minutes the chicken takes to blanch or steam and clean before it can go into a shared pot. */
+export const chickenPrepLeadMin = (preCook: PreCook = 'steam', kg = 0): number =>
+  (preCook === 'steam' ? steamMinutes(kg) : METHOD.paitan.blanchMin) + CLEAN_CHICKEN_MIN;
+
 /** Sequential step list. Each step is confirmed by hand; timer steps count down. */
 export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
   const M = METHOD;
@@ -98,7 +121,12 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
     case 'chicken_paitan': {
       const hours = M.paitan.minutes / 60;
       const half = hours / 2;
+      const clean: Step = { id: 'clean', key: 'cleanChicken', witch: 'chicken', important: true };
       steps = [
+        ...(opts.preCook === 'blanch'
+          ? [{ id: 'blanch', key: 'blanchChicken' as const, witch: 'chicken' as const, important: true, timerMin: M.paitan.blanchMin, params: { min: M.paitan.blanchMin } }]
+          : steamSteps('chicken', opts.bonesKg ?? 0)),
+        clean,
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         { id: 'heat', key: 'heatBoil', witch: 'chicken', important: true, ghost: 'heat' },
         ...segments('top', 'boilTopup', 'chicken', half, 'topup', 0, hours),
@@ -111,10 +139,13 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
     case 'pork': {
       const totalMin = opts.porkTotalMin ?? M.pork.minutes;
       const halfMin = totalMin / 2;
+      const setup: Step = { id: 'setup', key: 'bonesSetup', witch: 'pork', important: true };
       steps = [
-        { id: 'setup', key: 'bonesSetup', witch: 'pork', important: true },
-        { id: 'blanch', key: 'blanch', witch: 'pork', important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
-        { id: 'discard', key: 'discardBlanch', witch: 'pork', important: true },
+        ...(opts.preCook === 'steam'
+          ? [...steamSteps('pork', opts.bonesKg ?? 0), { id: 'rinse', key: 'steamRinse' as const, witch: 'pork' as const, important: true }, setup]
+          : [setup,
+            { id: 'blanch', key: 'blanch' as const, witch: 'pork' as const, important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
+            { id: 'discard', key: 'discardBlanch' as const, witch: 'pork' as const, important: true }]),
         { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
         ...durationSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin),
         { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
@@ -126,6 +157,12 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         const atMin = Math.min(Math.max(0, opts.chickenInPot.afterMin), totalMin);
         steps = insertAtMinute(steps, afterHeat, atMin, {
           id: 'add-chicken', key: 'addChicken', witch: 'chicken', important: true, ghost: 'heat', params: { min: atMin },
+        });
+        const chickenPre = opts.chickenInPot.preCook ?? 'steam';
+        const chickenKg = opts.chickenInPot.chickenKg ?? 0;
+        const prepMin = chickenPre === 'steam' ? steamMinutes(chickenKg) : M.paitan.blanchMin;
+        steps = insertAtMinute(steps, afterHeat, Math.max(0, atMin - chickenPrepLeadMin(chickenPre, chickenKg)), {
+          id: 'prep-chicken', key: 'prepChicken', witch: 'chicken', important: true, params: { min: prepMin, steam: chickenPre === 'steam' },
         });
       }
       break;

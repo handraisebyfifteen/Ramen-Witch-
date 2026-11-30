@@ -47,7 +47,7 @@ describe('timeline', () => {
   it('totals match the method table', () => {
     const total = (s: Parameters<typeof buildTimeline>[0]) => totalTimerMin(buildTimeline(s));
     expect(total('chicken_chintan')).toBe(240);
-    expect(total('chicken_paitan')).toBe(360);
+    expect(total('chicken_paitan')).toBe(15 + 360); // steamed first (owner, 2026-11-30)
     expect(total('pork')).toBe(15 + 480);
     expect(total('kombu')).toBe(60);
     expect(total('katsuobushi')).toBe(2);

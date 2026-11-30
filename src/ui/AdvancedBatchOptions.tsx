@@ -2,10 +2,11 @@ import { Strings } from '../i18n/strings';
 import { AppState, AdvancedBatchState } from '../store/types';
 import { update } from '../store/store';
 import { planFromState } from '../store/planFromState';
+import { PRE_COOKS, STEAM } from '../data/methods';
 import { chickenChintanPlan, kombuReplacementPlan, niboshiStagePlan, PorkPart, porkReverseSchedule, thickCutKatsuobushiCooling } from '../engine/advancedBatch';
 
 const defaultAdvanced = (): AdvancedBatchState => ({
-  chintanPrewarm: false, skimScum: 'skim', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12,
+  chintanPrewarm: false, skimScum: 'skim', porkPreCook: 'blanch', chickenPreCook: 'steam', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12,
   handBlenderFinish: false, katsuMethod: 'owner', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [],
 });
 const allPorkParts: PorkPart[] = ['leg', 'head', 'chicken-feet', 'back-bones', 'niboshi'];
@@ -38,13 +39,22 @@ export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings
   const cooling = katsu && state.plan.thickCut ? thickCutKatsuobushiCooling(katsu.finishedL) : null;
   const chintan = chickenChintanPlan(a.chintanPrewarm);
 
-  if (!soups.some((soup) => ['chicken_chintan', 'pork', 'niboshi', 'kombu', 'katsuobushi'].includes(soup))) return null;
+  if (!soups.some((soup) => ['chicken_chintan', 'chicken_paitan', 'pork', 'niboshi', 'kombu', 'katsuobushi'].includes(soup))) return null;
+  const preCookSelect = (label: string, value: 'blanch' | 'steam', key: 'porkPreCook' | 'chickenPreCook') => <label>{label}<select disabled={!editable} value={value} onChange={(e) => set({ [key]: e.target.value as 'blanch' | 'steam' })}>{PRE_COOKS.map((x) => <option key={x} value={x}>{t.preCookChoices[x]}</option>)}</select></label>;
+  const porkPre = a.porkPreCook ?? 'blanch';
+  const chickenPre = a.chickenPreCook ?? 'steam';
   return <details className="card" open={!editable}>
     <summary>{t.advancedBatch}</summary>
     {soups.includes('chicken_chintan') && <div className="item">
       <label className="check"><input disabled={!editable} type="checkbox" checked={a.chintanPrewarm} onChange={(e) => set({ chintanPrewarm: e.target.checked })} /> {t.optionalPrewarm}</label>
       <label>{t.skimChoice}<select disabled={!editable} value={a.skimScum} onChange={(e) => set({ skimScum: e.target.value as AdvancedBatchState['skimScum'] })}><option value="skim">{t.skimChoices.skim}</option><option value="leave">{t.skimChoices.leave}</option></select></label>
       <p className="small">{t.totalCookTime(t.fmtDuration(chintan.totalDurationMin))}</p>
+    </div>}
+    {(soups.includes('pork') || soups.includes('chicken_paitan')) && <div className="item">
+      <h4>{t.preCook}</h4>
+      {soups.includes('pork') && preCookSelect(t.preCookPork, porkPre, 'porkPreCook')}
+      {soups.includes('chicken_paitan') && preCookSelect(t.preCookChicken, chickenPre, 'chickenPreCook')}
+      {((soups.includes('pork') && porkPre === 'steam') || (soups.includes('chicken_paitan') && chickenPre === 'steam')) && <p className="small">{t.steamGuide(STEAM.minutes, STEAM.largeMinutes, STEAM.largeFromKg, STEAM.flipAtMin)}</p>}
     </div>}
     {soups.includes('pork') && <div className="item">
       <h4>{t.porkParts}</h4>
