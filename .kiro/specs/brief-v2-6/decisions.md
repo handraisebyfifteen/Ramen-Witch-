@@ -324,7 +324,12 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Steps: put the kombu in the water and soak it overnight in the refrigerator, no heat; take the kombu out and keep the broth in the refrigerator. No step has a timer.
   - Replacement kombu belongs to the heated method: it is hidden for the cold soak, cleared when the method changes, and never counts toward the cold soak's g/L.
   - The heated soak step no longer says "an overnight soak in the refrigerator also works": the cold soak is its own method now.
-- Amount and salinity stay as for kombu (20 g/L alone, 10 g/L in a combo; 0.1%-0.2%). The owner gave no other numbers; this is Claude's carry-over, for owner review.
+- Amount and salinity stay as for kombu (20 g/L alone, 10 g/L in a combo; 0.1%-0.2%), for the cold soak and the heated soak alike.
+  - Checked against published sources at the owner's request (「昆布の水出しと煮出しの量も調べて」), 2026-12-01. Nothing changes:
+    - The usual amount for both methods is 10 g of kombu per liter of water (1%): Toyo Keizai, Sakai City and recipe sites for the cold soak, and city and prefecture handouts for the heated one (Kyoto Prefecture's ichiban dashi uses 20 g in 1,800 ml). Some recipes use 20 g per liter. The app's 10 g/L in a combo is the usual amount, and 20 g/L alone is the stronger end.
+    - No source uses more kombu for the cold soak. Higuchi Naoya (note) reports an overnight cold soak, about 10 hours, gives slightly less umami than 60°C for 1 hour; a kombu shop's blog (こんぶ土居) cites analyses where the cold soak came out higher. The difference is small either way.
+    - The cold soak runs 3 hours to overnight (about 10 hours) in the refrigerator, and the kombu comes out after that: one article reports less glutamate and off-flavors after 24 hours. The app's steps (overnight, then take the kombu out) match.
+    - 60°C for about 1 hour is the heated method in several sources (Yokohama City handout and others), as in the app.
 
 ## Long boils: the bones stay under water (owner, 2026-12-01)
 - What must hold is that the ingredients stay in the liquid (「基本具材が水分の中に入ってるのがマスト」). The owner picked: top up whenever the bones show, from the start to the end, with no half-way stop.
