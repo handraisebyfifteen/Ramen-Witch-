@@ -1,3 +1,4 @@
+import { METHOD } from '../data/methods';
 import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
 import { STRENGTH_BANDS } from '../data/strength';
 import { comboName } from '../engine/combo';
@@ -104,7 +105,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         </label>
       )}
       {hasKatsuo && (
-        <label className="check"><input type="checkbox" checked={plan.thickCut} onChange={(e) => setPlan({ thickCut: e.target.checked })} /> {t.thickCut}</label>
+        <KatsuCut t={t} thick={plan.thickCut} onChange={(thickCut) => setPlan({ thickCut })} />
       )}
       <label>{t.bowls}<input type="number" min={1} value={plan.bowls} onChange={(e) => setPlan({ bowls: +e.target.value })} /></label>
       <label>{t.brothPerBowl}<input type="number" min={300} max={400} step={10} value={plan.bowlMl} onChange={(e) => setPlan({ bowlMl: +e.target.value })} /></label>
@@ -270,5 +271,21 @@ function RichnessInfo({ t, units, soup, perL, kg, richness, typed, bowlMl }: {
         <p>{t.volumeAtLevel(t.levelNames[soup === 'chicken_chintan' ? 'standard' : richness], fmtVolumeL(atLevelL, units), Math.floor((atLevelL * 1000) / bowlMl))}</p>
       )}
     </div>
+  );
+}
+
+/**
+ * Owner, 2026-11-30: thin flakes go into boiling water and the heat goes off before it boils again; thick-cut flakes
+ * go in, stay 5 minutes on low heat, and steep off the heat until the broth cools. The cut is a plain choice with its
+ * method, on the Plan tab and before cooking starts.
+ */
+export function KatsuCut({ t, thick, onChange, disabled }: { t: Strings; thick: boolean; onChange: (thick: boolean) => void; disabled?: boolean }) {
+  return (
+    <label>{t.katsuCut}
+      <select disabled={disabled} value={thick ? 'thick' : 'thin'} onChange={(e) => onChange(e.target.value === 'thick')}>
+        <option value="thin">{t.katsuCuts.thin(METHOD.katsuobushi.thinMin)}</option>
+        <option value="thick">{t.katsuCuts.thick(METHOD.katsuobushi.thickLowMin)}</option>
+      </select>
+    </label>
   );
 }

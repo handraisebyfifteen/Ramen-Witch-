@@ -10,6 +10,7 @@ import { AppState, BodyNote, Session } from '../store/types';
 import { LEADER, Say, WitchImage } from './art';
 import { Cauldron, fmtClock, useNow } from './shared';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
+import { KatsuCut } from './PlanView';
 import { porkReverseSchedule } from '../engine/advancedBatch';
 import type { SharedPot } from '../engine/sharedPot';
 import { soupName } from './soupName';
@@ -107,6 +108,12 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       </div>
       {plan.pot.type === 'pressure' && <p className="card" role="note">{t.pressureNote}</p>}
       <AdvancedBatchOptions t={t} state={state} editable={false} />
+      {soup === 'katsuobushi' && (
+        <div className="card">
+          <KatsuCut t={t} thick={plan.thickCut} disabled={cook.index > 0 || timerRunning}
+            onChange={(thickCut) => update((s) => ({ ...s, plan: { ...s.plan, thickCut } }))} />
+        </div>
+      )}
       {askTimers ? <TimerAsk t={t} soup={soup} choices={timerChoices} onPick={(everyH) => setCook({ everyH })} /> : <>
       <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
       <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>

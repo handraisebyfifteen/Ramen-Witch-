@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { EGG_BOIL_MIN } from '../data/methods';
+import { EGG_BOIL_MIN, EGG_STIR_MIN } from '../data/methods';
 import { Strings } from '../i18n/strings';
 import { GroupImage } from './art';
 import { CountdownTimer } from './shared';
@@ -65,6 +65,11 @@ export function GuestsView({ t, costume }: { t: Strings; costume: boolean }) {
         {/* Both timers stay mounted, so a running one keeps counting while another guest is in focus. */}
         <div className="card" hidden={focus !== 'egg'}>
           <p className="small">{t.eggBoil}: {EGG_BOIL_MIN} {t.minutes}</p>
+          <ol className="small egg-steps">
+            <li>{t.eggSteps.lower}</li>
+            <li>{t.eggSteps.stir(EGG_STIR_MIN.from, EGG_STIR_MIN.to)}</li>
+            <li>{t.eggSteps.cool(EGG_BOIL_MIN)}</li>
+          </ol>
           <CountdownTimer t={t} minutes={EGG_BOIL_MIN} />
         </div>
         <div className="card" hidden={focus !== 'noodles'}>
