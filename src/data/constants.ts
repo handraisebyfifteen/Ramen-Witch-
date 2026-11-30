@@ -34,7 +34,13 @@ export const BONE_KG_PER_L = {
 export type BoneSoup = keyof typeof BONE_KG_PER_L;
 
 /** Dashi ingredient per 1 L of finished soup, in g. Shellfish is shell-on kg handled separately. */
-export const DASHI_G_PER_L = { niboshi: 50, katsuobushi: 40, kombuCombo: 10, kombuSolo: 20 } as const;
+/**
+ * niboshiBlend: blended, unstrained niboshi, g per liter of blended broth (owner, 2026-12-01: 「任せる。文献調べて」).
+ * Claude's starting value from published home recipes: a blender niboshi ramen uses 60 g with 500 ml water and ends
+ * at about 300 ml (haru067.hatenablog.com, 2021-10-21), and a shop owner's home recipe puts 100 g in 500 ml
+ * (note.com/satoshiikuta). Both are about 200 g per liter.
+ */
+export const DASHI_G_PER_L = { niboshi: 50, niboshiBlend: 200, katsuobushi: 40, kombuCombo: 10, kombuSolo: 20 } as const;
 export const SHELLFISH_KG_PER_L = { standard: 0.5, light: 0.3 } as const;
 
 export const KOMBU_WARN_G_PER_L = { combo: 20, solo: 30 } as const;

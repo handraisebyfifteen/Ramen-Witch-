@@ -1,4 +1,5 @@
 import { Richness, PotType, TareType } from '../data/constants';
+import type { BoneSwapH, BoneSwapSoup } from '../data/methods';
 import { SaltLevel, Strength } from '../data/strength';
 import { OilFinish, OilKind, OilMethod } from '../data/oils';
 import { BeefStyle, Meat } from '../data/meatRegions';
@@ -40,6 +41,8 @@ export interface AdvancedBatchState {
   niboshiStrength: 'light' | 'strong';
   niboshiSecondG: number;
   kombuReplacementAmountsG: number[];
+  /** Bone swap hour per long-boil soup (owner, 2026-12-01). Absent means no swap. Never used in the shared pot. */
+  boneSwapAtH?: Partial<Record<BoneSwapSoup, BoneSwapH>>;
   /** Owner, 2026-12-01: hold at 60°C (heat), or soak overnight in the refrigerator with no heat (cold). Absent means heat. */
   kombuMethod?: 'heat' | 'cold';
 }

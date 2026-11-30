@@ -1,13 +1,13 @@
 import { Strings } from '../i18n/strings';
 import { AppState, AdvancedBatchState } from '../store/types';
 import { update } from '../store/store';
-import { planFromState } from '../store/planFromState';
-import { PRE_COOKS, STEAM } from '../data/methods';
+import { boneSwapAtH, canSwapBones, planFromState, porkSwapTotalHours } from '../store/planFromState';
+import { BONE_SWAP, BoneSwapH, BoneSwapSoup, PRE_COOKS, STEAM } from '../data/methods';
 import { chickenChintanPlan, kombuReplacementPlan, niboshiStagePlan, PorkPart, porkReverseSchedule, thickCutKatsuobushiCooling } from '../engine/advancedBatch';
 
 const defaultAdvanced = (): AdvancedBatchState => ({
   chintanPrewarm: false, skimScum: 'skim', porkPreCook: 'blanch', chickenPreCook: 'steam', porkParts: ['leg'], porkFinishAtMin: 20 * 60, legHeadHours: 12,
-  handBlenderFinish: false, katsuMethod: 'owner', niboshiMethod: 'clear', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [], kombuMethod: 'heat',
+  handBlenderFinish: false, katsuMethod: 'owner', niboshiMethod: 'clear', niboshiSoak: '30-minutes', niboshiStrength: 'light', niboshiSecondG: 0, kombuReplacementAmountsG: [], kombuMethod: 'heat', boneSwapAtH: {},
 });
 type NiboshiMethod = NonNullable<AdvancedBatchState['niboshiMethod']>;
 type KombuMethod = NonNullable<AdvancedBatchState['kombuMethod']>;
@@ -29,7 +29,14 @@ export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings
   const set = (patch: Partial<AdvancedBatchState>, planPatch: Partial<AppState['plan']> = {}) => update((s) => ({
     ...s, plan: { ...s.plan, ...planPatch, advanced: { ...(s.plan.advanced ?? defaultAdvanced()), ...patch } },
   }));
-  const pork = porkReverseSchedule({ parts: a.porkParts, finishAtMin: a.porkFinishAtMin, legHeadHours: a.legHeadHours, handBlenderFinish: a.handBlenderFinish });
+  const pork = porkReverseSchedule({ parts: a.porkParts, finishAtMin: a.porkFinishAtMin, legHeadHours: a.legHeadHours, handBlenderFinish: a.handBlenderFinish, totalHours: porkSwapTotalHours(state) });
+  // Bone swap (owner, 2026-12-01): pork and chicken paitan in a pot of their own. The shared pot never swaps.
+  const swapSoups = (['pork', 'chicken_paitan'] as const).filter((soup) => soups.includes(soup) && canSwapBones(state, soup));
+  const setSwap = (soup: BoneSwapSoup, value: string) => {
+    const next = { ...(a.boneSwapAtH ?? {}) };
+    if (value === '') delete next[soup]; else next[soup] = Number(value) as BoneSwapH;
+    set({ boneSwapAtH: next });
+  };
   const niboshiPart = combo.parts.find((p) => p.soup === 'niboshi');
   const niboshiMethod: NiboshiMethod = a.niboshiMethod ?? 'clear';
   const niboshiTotal = niboshiPart?.plan.ingredient.kind === 'dashi' ? niboshiPart.plan.ingredient.g : 0;
@@ -62,6 +69,14 @@ export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings
       {soups.includes('chicken_paitan') && preCookSelect(t.preCookChicken, chickenPre, 'chickenPreCook')}
       {((soups.includes('pork') && porkPre === 'steam') || (soups.includes('chicken_paitan') && chickenPre === 'steam')) && <p className="small">{t.steamGuide(STEAM.minutes, STEAM.largeMinutes, STEAM.largeFromKg, STEAM.flipAtMin)}</p>}
     </div>}
+    {swapSoups.length > 0 && <div className="item">
+      <h4>{t.boneSwap}</h4>
+      {swapSoups.map((soup) => <label key={soup}>{soup === 'pork' ? t.preCookPork : t.preCookChicken}<select disabled={!editable} value={String(a.boneSwapAtH?.[soup] ?? '')} onChange={(e) => setSwap(soup, e.target.value)}>
+        <option value="">{t.boneSwapNone}</option>
+        {BONE_SWAP.atHours.map((h) => <option key={h} value={String(h)}>{t.boneSwapAt(h, BONE_SWAP.totalHours)}</option>)}
+      </select></label>)}
+      <p className="small">{t.boneSwapNote}</p>
+    </div>}
     {soups.includes('pork') && <div className="item">
       <h4>{t.porkParts}</h4>
       <div className="circle-role-options">{allPorkParts.map((part) => <label className="check" key={part}><input disabled={!editable} type="checkbox" checked={a.porkParts.includes(part)} onChange={() => {
@@ -69,7 +84,7 @@ export function AdvancedBatchOptions({ t, state, editable = true }: { t: Strings
         set({ porkParts: a.porkParts.includes(part) ? a.porkParts.filter((x) => x !== part) : [...a.porkParts, part] });
       }} /> {t.porkPartNames[part]}</label>)}</div>
       <label>{t.finishTime}<input disabled={!editable} type="time" value={clockText(a.porkFinishAtMin)} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (Number.isFinite(h + m)) set({ porkFinishAtMin: h * 60 + m }); }} /></label>
-      <label>{t.legHeadHours}<input disabled={!editable} type="number" min={10} max={14} step={1} value={a.legHeadHours} onChange={(e) => set({ legHeadHours: +e.target.value })} /></label>
+      {!boneSwapAtH(state, 'pork') && <label>{t.legHeadHours}<input disabled={!editable} type="number" min={10} max={14} step={1} value={a.legHeadHours} onChange={(e) => set({ legHeadHours: +e.target.value })} /></label>}
       {pork.calculated && <><p>{t.startAt(timeText(pork.startAtMin, t))}</p><p className="small">{t.totalCookTime(t.fmtDuration(pork.totalDurationMin))}</p><ul>{pork.additions.map((x) => <li key={x.part}>{t.addAt(t.porkPartNames[x.part], timeText(x.startAtMin, t))}</li>)}</ul></>}
       <label className="check"><input disabled={!editable} type="checkbox" checked={a.handBlenderFinish} onChange={(e) => set({ handBlenderFinish: e.target.checked })} /> {t.handBlenderFinish}</label>
       {a.handBlenderFinish && <p>{t.hotSplashWarning}</p>}

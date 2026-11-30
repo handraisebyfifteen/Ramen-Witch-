@@ -49,6 +49,8 @@ export interface PorkReverseScheduleOptions {
   legHeadHours?: number;
   /** Optional heat-off hand-blender finish. */
   handBlenderFinish?: boolean;
+  /** With a bone swap (owner, 2026-12-01) the leg and head pot boils this many hours in all, in place of `legHeadHours`. */
+  totalHours?: number;
 }
 
 export interface PorkAddition {
@@ -71,8 +73,8 @@ export interface PorkReverseSchedule {
 /** Build a reverse pork schedule in which every selected addition ends at the selected finish. */
 export function porkReverseSchedule(options: PorkReverseScheduleOptions): BatchResult<PorkReverseSchedule> {
   if (!Number.isFinite(options.finishAtMin)) return { calculated: false, reason: 'invalid-finish-time' };
-  const legHeadHours = options.legHeadHours ?? 12;
-  if (!Number.isFinite(legHeadHours) || legHeadHours < 10 || legHeadHours > 14) {
+  const legHeadHours = options.totalHours ?? options.legHeadHours ?? 12;
+  if (options.totalHours === undefined && (!Number.isFinite(legHeadHours) || legHeadHours < 10 || legHeadHours > 14)) {
     return { calculated: false, reason: 'invalid-duration' };
   }
 

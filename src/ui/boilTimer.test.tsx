@@ -15,8 +15,7 @@ describe('the cook screen asks the timer length first (owner, 2026-11-30)', () =
       s.cook = { soup: 'pork', index: 0, timerStartedAt: null, everyH: null };
       const html = renderToString(<CookView t={t} state={s} />);
       expect(html).toContain(esc(t.timerAsk));
-      expect(html).toContain(esc(t.timerHalfStop));
-      for (const [min, n] of [[60, 12], [120, 6], [180, 4], [360, 2]]) expect(html).toContain(esc(t.timerChoice(t.fmtDuration(min), n, true)));
+      for (const [min, n] of [[60, 12], [120, 6], [180, 4], [360, 2], [720, 1]]) expect(html).toContain(esc(t.timerChoice(t.fmtDuration(min), n, true)));
       expect(html).not.toContain(esc(t.steps.bonesSetup.text({})));
     });
 

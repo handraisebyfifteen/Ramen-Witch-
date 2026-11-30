@@ -2,7 +2,7 @@ import { CLEAN_CHICKEN_MIN, METHOD, PreCook, STEAM, steamMinutes } from '../data
 import { SoupKey } from './plan';
 
 export type StepKey =
-  | 'bonesSetup' | 'heat85' | 'heatBoil' | 'holdChintan' | 'boilTopup' | 'stopTopping' | 'boilReduce'
+  | 'bonesSetup' | 'heat85' | 'heatBoil' | 'holdChintan' | 'boilTopup'
   | 'blanch' | 'discardBlanch' | 'addChicken'
   | 'steamStart' | 'steamFlip' | 'steamFinish' | 'steamRinse' | 'blanchChicken' | 'cleanChicken' | 'prepChicken'
   | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
@@ -11,6 +11,7 @@ export type StepKey =
   | 'nbPrep' | 'nbSoak' | 'nbSoakFridge' | 'nbSimmer' | 'nbCool' | 'nbSecondRest' | 'nbSecondHeat' | 'nbStrain'
   | 'nbCover' | 'nbBlend' | 'nbKeepCold'
   | 'chintanPrewarm'
+  | 'prepSwapBones' | 'swapBones'
   | 'strain';
 
 export type Witch6 = 'katsuobushi' | 'chicken' | 'pork' | 'kombu' | 'shellfish' | 'niboshi';
@@ -24,7 +25,7 @@ export interface Step {
   /** Timer length in minutes; steps without one are confirmed by hand. */
   timerMin?: number;
   /** Reminder icon for the ghost. */
-  ghost?: 'topup' | 'stop' | 'heat';
+  ghost?: 'topup' | 'heat';
   params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean; blend?: boolean };
   final?: boolean;
 }
@@ -55,6 +56,11 @@ export interface TimelineOpts {
    * The chicken is blanched or steamed and cleaned first; a reminder comes that long before it goes in.
    */
   chickenInPot?: { afterMin: number; chickenKg?: number; preCook?: PreCook };
+  /**
+   * Pork and chicken paitan in their own pot: lift the bones out at `atMin` minutes into the boil and put in new bones
+   * (`kg`, prepared like the first), boiling `totalMin` in all (owner, 2026-12-01). Ignored in the shared pot.
+   */
+  boneSwap?: { atMin: number; totalMin: number; kg?: number };
 }
 
 /**
@@ -111,6 +117,20 @@ function steamSteps(witch: Witch6, kg: number): Step[] {
   ];
 }
 
+/**
+ * The bone swap: a reminder to start preparing the new bones, timed so they are ready when the old ones come out,
+ * then the swap itself. `prepMin` is the blanch or steaming time; `leadMin` adds any cleaning after it.
+ */
+function withBoneSwap(steps: Step[], witch: Witch6, atMin: number, prepMin: number, leadMin: number, steam: boolean): Step[] {
+  const afterHeat = steps.findIndex((step) => step.id === 'heat') + 1;
+  const swapped = insertAtMinute(steps, afterHeat, atMin, {
+    id: 'swap-bones', key: 'swapBones', witch, important: true, ghost: 'heat', params: { n: atMin / 60 },
+  });
+  return insertAtMinute(swapped, afterHeat, Math.max(0, atMin - leadMin), {
+    id: 'prep-swap', key: 'prepSwapBones', witch, important: true, params: { min: prepMin, steam },
+  });
+}
+
 /** Minutes the chicken takes to blanch or steam and clean before it can go into a shared pot. */
 export const chickenPrepLeadMin = (preCook: PreCook = 'steam', kg = 0): number =>
   (preCook === 'steam' ? steamMinutes(kg) : METHOD.paitan.blanchMin) + CLEAN_CHICKEN_MIN;
@@ -130,7 +150,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
       ];
       break;
     case 'chicken_paitan': {
-      const halfMin = M.paitan.minutes / 2;
+      const swap = opts.boneSwap;
+      const totalMin = swap?.totalMin ?? M.paitan.minutes;
       const clean: Step = { id: 'clean', key: 'cleanChicken', witch: 'chicken', important: true };
       steps = [
         ...(opts.preCook === 'blanch'
@@ -139,16 +160,22 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         clean,
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         { id: 'heat', key: 'heatBoil', witch: 'chicken', important: true, ghost: 'heat' },
-        ...boilSegments('top', 'boilTopup', 'chicken', halfMin, 'topup', 0, M.paitan.minutes, opts.boilEveryMin),
-        { id: 'stop', key: 'stopTopping', witch: 'chicken', important: true, ghost: 'stop' },
-        ...boilSegments('red', 'boilReduce', 'chicken', halfMin, undefined, halfMin, M.paitan.minutes, opts.boilEveryMin),
+        // Owner, 2026-12-01: the bones stay under water to the end; no half-way stop to the top-ups.
+        ...boilSegments('top', 'boilTopup', 'chicken', totalMin, 'topup', 0, totalMin, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
+      if (swap) {
+        const pre = opts.preCook === 'blanch' ? 'blanch' : 'steam';
+        const kg = swap.kg ?? 0;
+        const atMin = Math.min(Math.max(0, swap.atMin), totalMin);
+        steps = withBoneSwap(steps, 'chicken', atMin, pre === 'steam' ? steamMinutes(kg) : M.paitan.blanchMin, chickenPrepLeadMin(pre, kg), pre === 'steam');
+      }
       break;
     }
     case 'pork': {
-      const totalMin = opts.porkTotalMin ?? M.pork.minutes;
-      const halfMin = totalMin / 2;
+      // A bone swap is for a pot of its own; the shared pot keeps its own times.
+      const swap = opts.chickenInPot ? undefined : opts.boneSwap;
+      const totalMin = swap?.totalMin ?? opts.porkTotalMin ?? M.pork.minutes;
       const setup: Step = { id: 'setup', key: 'bonesSetup', witch: 'pork', important: true };
       steps = [
         ...(opts.preCook === 'steam'
@@ -157,9 +184,7 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
             { id: 'blanch', key: 'blanch' as const, witch: 'pork' as const, important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
             { id: 'discard', key: 'discardBlanch' as const, witch: 'pork' as const, important: true }]),
         { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
-        ...boilSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin, opts.boilEveryMin),
-        { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
-        ...boilSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin, opts.boilEveryMin),
+        ...boilSegments('top', 'boilTopup', 'pork', totalMin, 'topup', 0, totalMin, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'pork', important: true },
       ];
       if (opts.chickenInPot) {
@@ -174,6 +199,11 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         steps = insertAtMinute(steps, afterHeat, Math.max(0, atMin - chickenPrepLeadMin(chickenPre, chickenKg)), {
           id: 'prep-chicken', key: 'prepChicken', witch: 'chicken', important: true, params: { min: prepMin, steam: chickenPre === 'steam' },
         });
+      }
+      if (swap) {
+        const steam = opts.preCook === 'steam';
+        const prepMin = steam ? steamMinutes(swap.kg ?? 0) : M.pork.blanchMin;
+        steps = withBoneSwap(steps, 'pork', Math.min(Math.max(0, swap.atMin), totalMin), prepMin, prepMin, steam);
       }
       break;
     }
@@ -256,12 +286,11 @@ export const totalTimerMin = (steps: Step[]) => steps.reduce((s, x) => s + (x.ti
 
 /** Timer lengths the cook can pick for a long boil, in hours (owner, 2026-11-30: 1 h × 12, 2 h × 6, 3, 6, 12 h). */
 export const BOIL_EVERY_HOURS = [1, 2, 3, 6, 12] as const;
-const BOIL_KEYS: readonly StepKey[] = ['holdChintan', 'boilTopup', 'boilReduce'];
+const BOIL_KEYS: readonly StepKey[] = ['holdChintan', 'boilTopup'];
 
 /**
  * The long-boil timers at each length the cook can pick. A length that gives the same timers as a shorter one is
- * left out: the bone broths always stop once at the half, to stop topping up, so a timer never runs past it.
- * Empty when the broth has no long boil.
+ * left out (12 hours on a 6-hour boil is one 6-hour timer, the same as 6 hours). Empty when the broth has no long boil.
  */
 export function boilTimerChoices(soup: SoupKey, opts: TimelineOpts = {}): { everyH: number; timersMin: number[] }[] {
   const seen = new Set<string>();
