@@ -113,7 +113,9 @@ export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; go
         </select>
       </label>
       <label>{t.bowlSize}<input disabled={locked} type="number" min={BOWL_MIN_G} max={BOWL_MAX_G} step={10} value={b.bowlG} onChange={(e) => set({ bowlG: +e.target.value })} /></label>
-      <p className="small">{t.soup}: {plan.parts.map((p) => t.soups[p.soup]).join(' + ')} ({fmtSalinity(range.low)}〜{fmtSalinity(range.high)}%)</p>
+      {plan.parts.length === 0
+        ? <p className="small">{t.noWitchBowl}</p>
+        : <p className="small">{t.soup}: {plan.parts.map((p) => t.soups[p.soup]).join(' + ')} ({fmtSalinity(range.low)}〜{fmtSalinity(range.high)}%)</p>}
       <label>{t.tare}
         <select disabled={locked} value={page ? page.id : b.tareMode === 'manual' ? MANUAL : ''} onChange={(e) => {
           const v = e.target.value;

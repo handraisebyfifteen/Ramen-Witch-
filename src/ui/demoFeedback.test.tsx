@@ -86,6 +86,25 @@ describe('guests: roster screen', () => {
   });
 });
 
+describe('seasoned egg: boiling water, 7 minutes (owner, 2026-11-30)', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    it(`${lang}: gently in, stir the first 1-2 minutes, 7 minutes from when it goes in`, () => {
+      const t = STRINGS[lang];
+      const html = renderToString(<GuestsView t={t} costume />);
+      expect(html).toContain(esc(t.eggBoil));
+      expect(html).not.toMatch(/placeholder|仮の値/);
+      expect(html).toContain(esc(t.eggSteps.lower));
+      expect(html).toContain(esc(t.eggSteps.stir(1, 2)));
+      expect(html).toContain(esc(t.eggSteps.cool(7)));
+    });
+  }
+  it('the Japanese says boiling water, gently, and 1-2 minutes of slow stirring', () => {
+    expect(STRINGS.ja.eggBoil).toMatch(/熱湯/);
+    expect(STRINGS.ja.eggSteps.lower).toMatch(/静かに.*割れないように/);
+    expect(STRINGS.ja.eggSteps.stir(1, 2)).toBe('最初の1〜2分は、黄身が真ん中に来るようにゆっくり混ぜます。');
+  });
+});
+
 describe('chashu: block first', () => {
   for (const lang of ['en', 'ja'] as const) {
     it(`${lang}: block by default; rolling is an unchecked option`, () => {

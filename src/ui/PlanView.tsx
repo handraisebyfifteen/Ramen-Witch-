@@ -1,3 +1,4 @@
+import { METHOD } from '../data/methods';
 import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
 import { STRENGTH_BANDS } from '../data/strength';
 import { comboName } from '../engine/combo';
@@ -48,15 +49,10 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
     const split = porkBoneKinds(porkBones, kg);
     return porkBones === 'pork-beef' ? ` (${t.porkBeefSplit(fmtWeightG(split.porkKg * 1000, units), fmtWeightG(split.beefKg * 1000, units))})` : '';
   };
-  const toggleWitch = (w: Witch6): boolean => {
+  // Owner, 2026-11-30: the team can be empty, so a single witch is picked by clearing the others first.
+  const toggleWitch = (w: Witch6) => {
     const has = plan.parts.some((p) => witchOfSoup(p.soup) === w);
-    if (has) {
-      if (plan.parts.length <= 1) return false;
-      setPlan({ parts: plan.parts.filter((p) => witchOfSoup(p.soup) !== w) });
-    } else {
-      setPlan({ parts: [...plan.parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }] });
-    }
-    return true;
+    setPlan({ parts: has ? plan.parts.filter((p) => witchOfSoup(p.soup) !== w) : [...plan.parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }] });
   };
 
   const setPart = (i: number, patch: Partial<{ soup: SoupKey; share: number }>) =>
@@ -65,6 +61,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
   return (
     <section>
       <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />
+      {plan.parts.length === 0 ? <p className="card">{t.noWitchYet}</p> : <>
       {plan.parts.some((p) => witchOfSoup(p.soup) === 'chicken') && (
         <label>{t.chickenStyle}
           <select value={plan.parts.find((p) => witchOfSoup(p.soup) === 'chicken')?.soup} onChange={(e) => {
@@ -109,7 +106,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         </label>
       )}
       {hasKatsuo && (
-        <label className="check"><input type="checkbox" checked={plan.thickCut} onChange={(e) => setPlan({ thickCut: e.target.checked })} /> {t.thickCut}</label>
+        <KatsuCut t={t} thick={plan.thickCut} onChange={(thickCut) => setPlan({ thickCut })} />
       )}
       <label>{t.bowls}<input type="number" min={1} value={plan.bowls} onChange={(e) => setPlan({ bowls: +e.target.value })} /></label>
       <label>{t.brothPerBowl}<input type="number" min={300} max={400} step={10} value={plan.bowlMl} onChange={(e) => setPlan({ bowlMl: +e.target.value })} /></label>
@@ -235,6 +232,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
       {plan.parts.length > 1 && <><p className="small">{t.noFixedRatio}</p><p className="small">{t.comboWays}</p></>}
       <AdvancedBatchOptions t={t} state={state} />
       <p className="small">{t.tip}</p>
+      </>}
     </section>
   );
 }
@@ -275,5 +273,20 @@ function RichnessInfo({ t, units, soup, perL, kg, richness, typed, bowlMl }: {
         <p>{t.volumeAtLevel(t.levelNames[soup === 'chicken_chintan' ? 'standard' : richness], fmtVolumeL(atLevelL, units), Math.floor((atLevelL * 1000) / bowlMl))}</p>
       )}
     </div>
+  );
+}
+
+/**
+ * Owner, 2026-11-30: thin flakes steep briefly; thick-cut flakes go in, stay 5 minutes on low heat, and steep off the
+ * heat until the broth cools. The cut is a plain choice with its method, on the Plan tab and before cooking starts.
+ */
+export function KatsuCut({ t, thick, onChange, disabled }: { t: Strings; thick: boolean; onChange: (thick: boolean) => void; disabled?: boolean }) {
+  return (
+    <label>{t.katsuCut}
+      <select disabled={disabled} value={thick ? 'thick' : 'thin'} onChange={(e) => onChange(e.target.value === 'thick')}>
+        <option value="thin">{t.katsuCuts.thin(METHOD.katsuobushi.tempC, METHOD.katsuobushi.thinMin)}</option>
+        <option value="thick">{t.katsuCuts.thick(METHOD.katsuobushi.thickLowMin)}</option>
+      </select>
+    </label>
   );
 }

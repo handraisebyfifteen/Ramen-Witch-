@@ -21,7 +21,11 @@ export const steamMinutes = (kg: number): number => (kg >= STEAM.largeFromKg ? S
 /** Minutes to pull the innards out of blanched or steamed chicken bones and rinse them. Claude's value; owner approved 2026-11-30. */
 export const CLEAN_CHICKEN_MIN = 15;
 
-/** Placeholder until the owner confirms. Soft-boiled seasoned egg. */
+/**
+ * Seasoned egg (owner, 2026-11-30): into boiling water, gently so it does not crack; stir slowly for the first
+ * 1-2 minutes so the yolk sits in the middle; 7 minutes from when it goes in.
+ */
 export const EGG_BOIL_MIN = 7;
+export const EGG_STIR_MIN = { from: 1, to: 2 } as const;
 /** Thickness (cm) from which the braise asks for a thermometer check. Placeholder. */
 export const THICK_PIECE_CM = 3;

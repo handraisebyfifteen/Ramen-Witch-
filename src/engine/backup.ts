@@ -10,6 +10,7 @@ import { BEEF_ROAST_REGIONS, BeefStyle, Meat } from '../data/meatRegions';
 import { DEFAULT_STRENGTH } from '../data/strength';
 import { overrideInRange, SOUP_KEYS, TYPEABLE, validTypedAmount } from './plan';
 import { PORK_BONES } from './sharedPot';
+import { CHECK_EVERY_H_CHOICES } from './timeline';
 import { ALL_CRESTS, ALL_INGREDIENT_FORMS, ALL_INGREDIENT_ROLES, enrichTareIngredient, isIngredientColor } from '../data/tareIngredients';
 import { resolveCircle } from './circle';
 import { calibrateDensity, DensityCalibration } from './density';
@@ -226,7 +227,7 @@ function advancedPlan(v: unknown): PlanState['advanced'] {
 function plan(v: unknown): PlanState {
   const o = obj(v);
   const parts = arr(o.parts).map((x) => { const p = obj(x); return { soup: oneOf(p.soup, SOUP_KEYS), share: num(p.share, 0.001, 1e6) }; });
-  if (parts.length < 1 || parts.length > SOUP_KEYS.length || new Set(parts.map((p) => p.soup)).size !== parts.length) bad();
+  if (parts.length > SOUP_KEYS.length || new Set(parts.map((p) => p.soup)).size !== parts.length) bad();
   const pot = obj(o.pot);
   const amountsG = typedAmounts(o.amountsG);
   const advanced = advancedPlan(o.advanced);
@@ -241,6 +242,7 @@ function plan(v: unknown): PlanState {
     // Older backups have neither: separate pots and pork bones.
     sharePot: o.sharePot === undefined ? false : bool(o.sharePot),
     porkBones: o.porkBones === undefined ? 'pork' : oneOf(o.porkBones, PORK_BONES),
+    ...(o.checkEveryH === undefined ? {} : { checkEveryH: [0, ...CHECK_EVERY_H_CHOICES].includes(o.checkEveryH as number) ? o.checkEveryH as number : bad() }),
   };
 }
 

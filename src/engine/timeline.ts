@@ -24,7 +24,7 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
+  params?: { n?: number; of?: number; from?: number; to?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
   final?: boolean;
 }
 
@@ -48,21 +48,32 @@ export interface TimelineOpts {
    * The chicken is blanched or steamed and cleaned first; a reminder comes that long before it goes in.
    */
   chickenInPot?: { afterMin: number; chickenKg?: number; preCook?: PreCook };
+  /**
+   * Long boils (chicken chintan, chicken paitan, pork): the timer rings every this many hours (owner, 2026-11-30:
+   * not every hour of a 12-hour boil; ask the cook). 0 or absent: only at the change of stage and at the end.
+   */
+  checkEveryH?: number;
 }
 
-function segments(
-  prefix: string, key: StepKey, witch: Witch6, count: number, ghost?: Step['ghost'], offset = 0, total = count,
-): Step[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: `${prefix}${i + 1 + offset}`, key, witch, important: i === 0, timerMin: 60, ghost,
-    params: { n: i + 1 + offset, of: total },
-  }));
-}
+/** The long boils whose timer the cook spaces out. */
+export const LONG_BOILS: readonly SoupKey[] = ['chicken_chintan', 'chicken_paitan', 'pork'];
+export const CHECK_EVERY_H_CHOICES = [1, 2, 3, 4] as const;
+const hoursText = (min: number) => Number((min / 60).toFixed(2));
 
-function durationSegments(prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined, offsetMin: number, totalMin: number): Step[] {
-  return Array.from({ length: Math.ceil(durationMin / 60) }, (_, index) => {
-    const timerMin = Math.min(60, durationMin - index * 60);
-    return { id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost, params: { n: Math.floor((offsetMin + index * 60) / 60) + 1, of: Math.ceil(totalMin / 60) } };
+/**
+ * One stage of a long boil (`durationMin`, starting `offsetMin` into a boil of `totalMin`), as timer steps of
+ * `everyH` hours each, the last one shorter if needed. No interval: one timer for the whole stage.
+ * Each step says which hours it covers: from `from` to `to` of `of` hours.
+ */
+function boilSegments(prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined, offsetMin: number, totalMin: number, everyH?: number): Step[] {
+  const every = everyH && everyH > 0 ? everyH * 60 : durationMin;
+  return Array.from({ length: Math.max(1, Math.ceil(durationMin / every)) }, (_, index) => {
+    const start = index * every;
+    const timerMin = Math.min(every, durationMin - start);
+    return {
+      id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost,
+      params: { from: hoursText(offsetMin + start), to: hoursText(offsetMin + start + timerMin), of: hoursText(totalMin) },
+    };
   });
 }
 /**
@@ -114,13 +125,13 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         ...(opts.chintanPrewarm ? [{ id: 'prewarm', key: 'chintanPrewarm' as const, witch: 'chicken' as const, important: true, timerMin: 60, params: { tempC: 50, min: 60 } }] : []),
         { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC, maxC: M.chintan.maxC, skim: opts.skimScum !== 'leave' } },
-        ...segments('hold', 'holdChintan', 'chicken', M.chintan.minutes / 60, 'topup'),
+        ...boilSegments('hold', 'holdChintan', 'chicken', M.chintan.minutes, 'topup', 0, M.chintan.minutes, opts.checkEveryH),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
       break;
     case 'chicken_paitan': {
-      const hours = M.paitan.minutes / 60;
-      const half = hours / 2;
+      const totalMin = M.paitan.minutes;
+      const halfMin = totalMin / 2;
       const clean: Step = { id: 'clean', key: 'cleanChicken', witch: 'chicken', important: true };
       steps = [
         ...(opts.preCook === 'blanch'
@@ -129,9 +140,9 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         clean,
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         { id: 'heat', key: 'heatBoil', witch: 'chicken', important: true, ghost: 'heat' },
-        ...segments('top', 'boilTopup', 'chicken', half, 'topup', 0, hours),
+        ...boilSegments('top', 'boilTopup', 'chicken', halfMin, 'topup', 0, totalMin, opts.checkEveryH),
         { id: 'stop', key: 'stopTopping', witch: 'chicken', important: true, ghost: 'stop' },
-        ...segments('red', 'boilReduce', 'chicken', half, undefined, half, hours),
+        ...boilSegments('red', 'boilReduce', 'chicken', halfMin, undefined, halfMin, totalMin, opts.checkEveryH),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
       break;
@@ -147,9 +158,9 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
             { id: 'blanch', key: 'blanch' as const, witch: 'pork' as const, important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
             { id: 'discard', key: 'discardBlanch' as const, witch: 'pork' as const, important: true }]),
         { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
-        ...durationSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin),
+        ...boilSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin, opts.checkEveryH),
         { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
-        ...durationSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin),
+        ...boilSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin, opts.checkEveryH),
         { id: 'strain', key: 'strain', witch: 'pork', important: true },
       ];
       if (opts.chickenInPot) {

@@ -3,7 +3,7 @@ import { planFromState } from '../store/planFromState';
 import { localDate } from '../engine/date';
 import { SoupKey, planBatchL } from '../engine/plan';
 import { evaluateSession, proposeOverride } from '../engine/session';
-import { buildTimeline, extractionProgress, visibleSteps } from '../engine/timeline';
+import { buildTimeline, CHECK_EVERY_H_CHOICES, extractionProgress, Step, visibleSteps } from '../engine/timeline';
 import { Strings } from '../i18n/strings';
 import { update, uid } from '../store/store';
 import { AppState, BodyNote, Session } from '../store/types';
@@ -13,6 +13,7 @@ import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { porkReverseSchedule } from '../engine/advancedBatch';
 import type { SharedPot } from '../engine/sharedPot';
 import { soupName } from './soupName';
+import { KatsuCut } from './PlanView';
 
 export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const { plan, cook, settings, book } = state;
@@ -38,6 +39,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     preCook: soup === 'pork' ? advanced?.porkPreCook : soup === 'chicken_paitan' ? advanced?.chickenPreCook : undefined,
     bonesKg: part?.plan.ingredient.kind === 'bones' ? part.plan.ingredient.kg : undefined,
     chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin, chickenKg: shared.chickenKg, preCook: advanced?.chickenPreCook } : undefined,
+    checkEveryH: plan.checkEveryH,
   }) : [];
   const step = steps[cook.index];
   const elapsedSec = cook.timerStartedAt === null ? 0 : (now - cook.timerStartedAt) / 1000;
@@ -68,6 +70,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     return (
       <section>
         <h3>{t.pickSoup}</h3>
+        {combo.parts.length === 0 && <p className="small">{t.noWitchCook}</p>}
         {combo.parts.filter((p) => !(shared && p.soup === 'chicken_paitan')).map((p) => (
           <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null })}>
             {p.soup === 'pork' && shared ? t.sharedPotTitle : soupName(t, p.soup, plan.porkBones)}
@@ -104,6 +107,14 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       <AdvancedBatchOptions t={t} state={state} editable={false} />
       <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
       <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
+      {soup === 'katsuobushi' && (
+        <div className="card">
+          <KatsuCut t={t} thick={plan.thickCut} disabled={cook.index > 0 || timerRunning}
+            onChange={(thickCut) => update((s) => ({ ...s, plan: { ...s.plan, thickCut } }))} />
+        </div>
+      )}
+      <BoilEvery t={t} steps={steps} index={cook.index} timerRunning={timerRunning} value={plan.checkEveryH}
+        set={(h) => update((s) => ({ ...s, plan: { ...s.plan, checkEveryH: h } }))} />
 
       {step ? (
         <div className="card">
@@ -244,6 +255,32 @@ function RecordForm({ t, state, soup, plannedL: partPlannedL, partPlan, sharedPo
         )}
       </div>
       <button disabled={savedId !== null} onClick={save}>{savedId ? t.saved : t.save}</button>
+    </div>
+  );
+}
+
+/**
+ * Owner, 2026-11-30: a 12-hour boil should not stop the cook every hour. The Cook tab asks how many hours apart the
+ * timer rings; until then it rings only at the change of stage and at the end. Once the boil has started, it stays.
+ */
+function BoilEvery({ t, steps, index, timerRunning, value, set }: {
+  t: Strings; steps: Step[]; index: number; timerRunning: boolean; value: number | undefined; set: (h: number) => void;
+}) {
+  const boil = steps.filter((s) => s.key === 'boilTopup' || s.key === 'boilReduce' || s.key === 'holdChintan');
+  if (boil.length === 0) return null;
+  const first = steps.indexOf(boil[0]);
+  const started = index > first || (index === first && timerRunning);
+  const asking = value === undefined && !started;
+  return (
+    <div className={`card boil-every${asking ? ' ask' : ''}`}>
+      <label>{t.boilEveryAsk(String(boil[0].params?.of ?? ''))}
+        <select disabled={started} value={value === undefined ? '' : String(value)} onChange={(e) => set(Number(e.target.value))}>
+          {value === undefined && <option value="" disabled>{t.boilEveryPick}</option>}
+          {CHECK_EVERY_H_CHOICES.map((h) => <option key={h} value={h}>{t.boilEveryOption(h)}</option>)}
+          <option value="0">{t.boilEveryNone}</option>
+        </select>
+      </label>
+      {started ? <p className="small">{t.boilEveryLocked}</p> : asking ? <p className="small">{t.boilEveryUnset}</p> : null}
     </div>
   );
 }

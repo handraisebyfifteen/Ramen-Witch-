@@ -55,7 +55,7 @@ describe('timeline', () => {
   });
   it('bone soups stop topping up at the half', () => {
     for (const soup of ['chicken_paitan', 'pork'] as const) {
-      const steps = buildTimeline(soup);
+      const steps = buildTimeline(soup, { checkEveryH: 1 });
       const stop = steps.findIndex((s) => s.key === 'stopTopping');
       const timed = steps.slice(0, stop).filter((s) => s.key === 'boilTopup').length;
       expect(timed * 60).toBe((soup === 'pork' ? 480 : 360) / 2);
@@ -76,7 +76,7 @@ describe('timeline', () => {
     }
   });
   it('minimal and standard hide detail steps', () => {
-    const s = buildTimeline('chicken_paitan');
+    const s = buildTimeline('chicken_paitan', { checkEveryH: 1 });
     expect(visibleSteps(s, 'full')).toHaveLength(s.length);
     expect(visibleSteps(s, 'minimal').length).toBeLessThan(s.length);
   });
@@ -243,7 +243,7 @@ describe('v3.3 cooking timeline options', () => {
     expect(niboshi.find((x) => x.key === 'nbSecondHeat')?.timerMin).toBe(10);
   });
   it('uses the longest selected pork-part duration', () => {
-    const steps = buildTimeline('pork', { porkTotalMin: 12 * 60 });
+    const steps = buildTimeline('pork', { porkTotalMin: 12 * 60, checkEveryH: 1 });
     expect(steps.filter((x) => x.key === 'boilTopup' || x.key === 'boilReduce')).toHaveLength(12);
   });
 });

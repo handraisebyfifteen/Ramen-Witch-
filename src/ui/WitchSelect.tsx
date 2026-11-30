@@ -36,18 +36,17 @@ const gauge = (min: number) => Math.max(6, Math.round((100 * Math.log1p(min)) / 
  */
 export function WitchSelect({ t, costume, picked, onToggle }: {
   t: Strings; costume: boolean; picked: Witch6[];
-  /** Returns false when the change is refused (the last witch cannot leave). */
-  onToggle: (w: Witch6) => boolean;
+  /** Adds or removes the witch. The team may be empty (owner, 2026-11-30). */
+  onToggle: (w: Witch6) => void;
 }) {
   const [focus, setFocus] = useState<Witch6>(picked[0] ?? WITCHES[0]);
-  const [refused, setRefused] = useState(false);
   const order = picked.indexOf(focus);
   const profile = t.witchProfiles[focus];
   const soups = SOUPS_OF[focus];
   const timerText = soups.map((soup) => (soups.length > 1 ? `${t.chickenStyleShort[soup]} ${t.fmtDuration(TIMER_MIN[soup])}` : t.fmtDuration(TIMER_MIN[soup])));
 
-  const preview = (w: Witch6) => { if (w !== focus) { setFocus(w); setRefused(false); } };
-  const pick = (w: Witch6) => { setFocus(w); setRefused(!onToggle(w)); };
+  const preview = (w: Witch6) => { if (w !== focus) setFocus(w); };
+  const pick = (w: Witch6) => { setFocus(w); onToggle(w); };
   const accent = (w: Witch6) => ({ '--accent': WITCH_ACCENT[w] }) as CSSProperties;
 
   return (
@@ -72,7 +71,6 @@ export function WitchSelect({ t, costume, picked, onToggle }: {
             </dd>
           </dl>
           <div className="bubble cs-line" data-placeholder="true">{t.witchSelectLines[focus]}</div>
-          {refused && <p className="small" role="status">{t.csLastOne}</p>}
         </div>
       </div>
 
@@ -92,7 +90,7 @@ export function WitchSelect({ t, costume, picked, onToggle }: {
       </div>
 
       <div className="cs-team">
-        <span className="cs-combo">{t.comboNames[comboName(picked.length)]}</span>
+        <span className="cs-combo">{picked.length === 0 ? t.csPickPrompt : t.comboNames[comboName(picked.length)]}</span>
         <span className="cs-team-members">
           {picked.map((w) => <WitchImage key={w} witch={w} t={t} mode="figure" size={56} lazy decorative />)}
         </span>

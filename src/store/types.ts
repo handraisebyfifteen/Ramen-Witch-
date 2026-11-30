@@ -58,6 +58,11 @@ export interface PlanState {
   sharePot?: boolean;
   /** Owner, 2026-11-29: the pork witch's bones (pork, beef, or both). Absent means pork. */
   porkBones?: PorkBones;
+  /**
+   * Owner, 2026-11-30: how many hours apart the timer rings during a long boil (1-4), or 0 for only at the change
+   * of stage. Absent: not asked yet; the Cook tab asks, and until then the timer rings only at the change of stage.
+   */
+  checkEveryH?: number;
 }
 
 export interface CookState {

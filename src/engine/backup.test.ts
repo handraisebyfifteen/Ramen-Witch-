@@ -97,7 +97,6 @@ describe('backup', () => {
       (d) => { d.book.overrides = { 'bone:pork:rich': 0 }; },
       (d) => { d.book.overrides = JSON.parse('{"__proto__":5}'); },
       (d) => { d.book.overrides = { 'dashi:kombu': 5 }; },
-      (d) => { d.plan.parts = []; },
       (d) => { d.plan.parts = [{ soup: 'pork', share: 1 }, { soup: 'pork', share: 1 }]; },
       (d) => { d.plan.bowls = 1e9; },
       (d) => { d.settings.lang = 'fr'; },

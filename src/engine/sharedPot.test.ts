@@ -80,8 +80,8 @@ describe('the shared pot plan', () => {
 
 describe('the pork timeline with chicken in the pot', () => {
   it('adds the chicken after 2 hours of rolling boil without changing the total time', () => {
-    const alone = buildTimeline('pork');
-    const shared = buildTimeline('pork', { chickenInPot: { afterMin: 120 } });
+    const alone = buildTimeline('pork', { checkEveryH: 1 });
+    const shared = buildTimeline('pork', { checkEveryH: 1, chickenInPot: { afterMin: 120 } });
     const at = shared.findIndex((s) => s.key === 'addChicken');
     expect(shared.slice(0, at).map((s) => s.id)).toEqual(['setup', 'blanch', 'discard', 'heat', 'top1', 'top2a', 'prep-chicken', 'top2b']);
     expect(shared[at]).toMatchObject({ witch: 'chicken', important: true, params: { min: 120 } });
@@ -91,7 +91,7 @@ describe('the pork timeline with chicken in the pot', () => {
   });
 
   it('splits an hour when the moment falls inside it', () => {
-    const shared = buildTimeline('pork', { porkTotalMin: 450, chickenInPot: { afterMin: chickenInAfterMin(450) } });
+    const shared = buildTimeline('pork', { porkTotalMin: 450, checkEveryH: 1, chickenInPot: { afterMin: chickenInAfterMin(450) } });
     const at = shared.findIndex((s) => s.key === 'addChicken');
     expect(shared[at - 1]).toMatchObject({ id: 'top2a', timerMin: 30 });
     expect(shared[at + 1]).toMatchObject({ id: 'top2b', timerMin: 30, important: false });
