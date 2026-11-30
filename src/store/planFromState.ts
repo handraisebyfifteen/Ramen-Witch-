@@ -26,7 +26,8 @@ export function planFromState(s: AppState) {
     niboshiBlend: plan.advanced?.niboshiMethod === 'blend',
   };
   const base = planCombo(plan.parts, plan.richness, finishedL, options);
-  const replacements = plan.advanced?.kombuReplacementAmountsG ?? [];
+  // Replacement kombu belongs to the heated method; a cold soak has none (owner, 2026-12-01).
+  const replacements = plan.advanced?.kombuMethod === 'cold' ? [] : plan.advanced?.kombuReplacementAmountsG ?? [];
   const kombu = base.parts.find((part) => part.soup === 'kombu');
   if (!kombu || replacements.length === 0) return base;
   const replacementPerL = replacements.reduce((sum, amount) => sum + amount, 0) / kombu.finishedL;

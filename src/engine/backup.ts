@@ -225,6 +225,7 @@ function advancedPlan(v: unknown): PlanState['advanced'] {
     handBlenderFinish: bool(o.handBlenderFinish), katsuMethod: o.katsuMethod === undefined ? 'owner' : oneOf(o.katsuMethod, ['owner', 'simmer40'] as const), niboshiMethod: o.niboshiMethod === undefined ? 'clear' : oneOf(o.niboshiMethod, ['clear', 'blend'] as const), niboshiSoak: oneOf(o.niboshiSoak, ['30-minutes', 'overnight-in-fridge'] as const),
     niboshiStrength: oneOf(o.niboshiStrength, ['light', 'strong'] as const), niboshiSecondG: num(o.niboshiSecondG, 0, 1e8),
     kombuReplacementAmountsG: arr(o.kombuReplacementAmountsG).map((x) => num(x, 0.000001, 1e8)),
+    kombuMethod: o.kombuMethod === undefined ? 'heat' : oneOf(o.kombuMethod, ['heat', 'cold'] as const),
   };
 }
 

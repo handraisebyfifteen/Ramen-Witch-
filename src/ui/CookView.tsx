@@ -35,7 +35,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     thickCutKatsuobushi: plan.thickCut, thickCutMethod: advanced?.katsuMethod, finishedL: part?.finishedL,
     chintanPrewarm: advanced?.chintanPrewarm,
     porkTotalMin: porkSchedule?.calculated ? porkSchedule.totalDurationMin : undefined,
-    niboshiMethod: advanced?.niboshiMethod, niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG,
+    niboshiMethod: advanced?.niboshiMethod, niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG, kombuMethod: advanced?.kombuMethod,
     preCook: soup === 'pork' ? advanced?.porkPreCook : soup === 'chicken_paitan' ? advanced?.chickenPreCook : undefined,
     bonesKg: part?.plan.ingredient.kind === 'bones' ? part.plan.ingredient.kg : undefined,
     chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin, chickenKg: shared.chickenKg, preCook: advanced?.chickenPreCook } : undefined,

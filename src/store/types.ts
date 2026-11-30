@@ -40,6 +40,8 @@ export interface AdvancedBatchState {
   niboshiStrength: 'light' | 'strong';
   niboshiSecondG: number;
   kombuReplacementAmountsG: number[];
+  /** Owner, 2026-12-01: hold at 60°C (heat), or soak overnight in the refrigerator with no heat (cold). Absent means heat. */
+  kombuMethod?: 'heat' | 'cold';
 }
 
 export interface PlanState {

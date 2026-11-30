@@ -317,3 +317,10 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - The cooking record keeps the grams and the volume but proposes no change to the clear broth's 50 g/L, and saves no per-liter value for the next plan.
   - Open: a grams-per-liter starting value for the blend, if the owner gives one.
 - The app names no shop. The owner asked about a known shop's recipe; it is not published, and the method here is the owner's own.
+
+## Kombu: cold soak overnight, no heat (owner, 2026-12-01)
+- Kombu can also be soaked overnight and extracted without heat (owner: 「昆布もそう。一晩つけて煮ださないで抽出するやりかたもあるよ」). The Plan tab's method options pick 火にかけて温度を保つ (60°C for 60 minutes, unchanged and the default) or 冷蔵庫で一晩の水出し.
+  - Steps: put the kombu in the water and soak it overnight in the refrigerator, no heat; take the kombu out and keep the broth in the refrigerator. No step has a timer.
+  - Replacement kombu belongs to the heated method: it is hidden for the cold soak, cleared when the method changes, and never counts toward the cold soak's g/L.
+  - The heated soak step no longer says "an overnight soak in the refrigerator also works": the cold soak is its own method now.
+- Amount and salinity stay as for kombu (20 g/L alone, 10 g/L in a combo; 0.1%-0.2%). The owner gave no other numbers; this is Claude's carry-over, for owner review.

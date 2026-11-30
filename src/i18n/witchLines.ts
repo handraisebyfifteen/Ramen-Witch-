@@ -76,6 +76,8 @@ const ja: WitchLines = {
     kbRemove: '…ん？ 出番？ 沸く前にわたしを出してぇ…',
     kbReplace: 'くたびれた昆布は交代…新しい子を入れて、時間がきたら出してねぇ',
     kbStrainCool: 'こして…すぐ冷まして…冷蔵庫へ…わたしはお昼寝へ…',
+    kbColdSoak: '火はいらないよぉ…冷蔵庫でひと晩…いっしょに寝よ…',
+    kbColdRemove: 'おはよぉ…わたしを出して…だしは冷蔵庫ねぇ…',
 
     // Shellfish (貝), the sensible one
     shCold: '冷たい水から始めます。豚骨さん、強火はまだです。',
@@ -149,6 +151,8 @@ const en: WitchLines = {
     kbRemove: '…Hm? My turn? Take me out before it boils…',
     kbReplace: 'Tired kombu clocks out… new piece in, out when the timer’s up.',
     kbStrainCool: 'Strain… cool it quick… into the fridge… and me, a nap…',
+    kbColdSoak: 'No heat needed… overnight in the fridge… we both sleep…',
+    kbColdRemove: 'Morning… take me out… the broth stays in the fridge…',
 
     // Shellfish, the sensible one
     shCold: 'We start in cold water. Pork, the big flame can wait.',
