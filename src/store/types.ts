@@ -34,10 +34,14 @@ export interface AdvancedBatchState {
   legHeadHours: number;
   handBlenderFinish: boolean;
   katsuMethod: 'owner' | 'simmer40';
+  /** Owner, 2026-12-01: simmer and strain (clear), or blend with the soaking water and never strain. Absent means clear. */
+  niboshiMethod?: 'clear' | 'blend';
   niboshiSoak: '30-minutes' | 'overnight-in-fridge';
   niboshiStrength: 'light' | 'strong';
   niboshiSecondG: number;
   kombuReplacementAmountsG: number[];
+  /** Owner, 2026-12-01: hold at 60°C (heat), or soak overnight in the refrigerator with no heat (cold). Absent means heat. */
+  kombuMethod?: 'heat' | 'cold';
 }
 
 export interface PlanState {

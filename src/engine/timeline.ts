@@ -6,9 +6,10 @@ export type StepKey =
   | 'blanch' | 'discardBlanch' | 'addChicken'
   | 'steamStart' | 'steamFlip' | 'steamFinish' | 'steamRinse' | 'blanchChicken' | 'cleanChicken' | 'prepChicken'
   | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
-  | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
+  | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool' | 'kbColdSoak' | 'kbColdRemove'
   | 'shCold' | 'shOpen' | 'shPull'
   | 'nbPrep' | 'nbSoak' | 'nbSoakFridge' | 'nbSimmer' | 'nbCool' | 'nbSecondRest' | 'nbSecondHeat' | 'nbStrain'
+  | 'nbCover' | 'nbBlend' | 'nbKeepCold'
   | 'chintanPrewarm'
   | 'strain';
 
@@ -24,7 +25,7 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean };
+  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean; blend?: boolean };
   final?: boolean;
 }
 
@@ -36,11 +37,15 @@ export interface TimelineOpts {
   finishedL?: number;
   chintanPrewarm?: boolean;
   porkTotalMin?: number;
+  /** Owner, 2026-12-01: 'blend' soaks the niboshi in water just to cover, blends it all and never strains it. */
+  niboshiMethod?: 'clear' | 'blend';
   niboshiSoak?: '30-minutes' | 'overnight-in-fridge';
   niboshiStrength?: 'light' | 'strong';
   niboshiSecondG?: number;
   skimScum?: 'skim' | 'leave';
   kombuReplacementAmountsG?: readonly number[];
+  /** Owner, 2026-12-01: 'cold' soaks the kombu overnight in the refrigerator and never heats it. Default 'heat'. */
+  kombuMethod?: 'heat' | 'cold';
   /** Pork and chicken paitan: blanch or steam the bones first. Defaults: pork blanches, chicken steams (owner, 2026-11-30). */
   preCook?: PreCook;
   /** Bones in this soup, kg. The steaming time follows it. */
@@ -191,6 +196,14 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
       break;
     }
     case 'kombu':
+      if (opts.kombuMethod === 'cold') {
+        // Owner, 2026-12-01: overnight in the refrigerator, no heat. Replacement kombu belongs to the heated method.
+        steps = [
+          { id: 'soak', key: 'kbColdSoak', witch: 'kombu', important: true },
+          { id: 'remove', key: 'kbColdRemove', witch: 'kombu', important: true },
+        ];
+        break;
+      }
       steps = [
         { id: 'soak', key: 'kbSoak', witch: 'kombu', important: true, timerMin: M.kombu.minutes, ghost: 'heat', params: { tempC: M.kombu.tempC, min: M.kombu.minutes } },
         { id: 'remove', key: 'kbRemove', witch: 'kombu', important: true },
@@ -207,6 +220,17 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
       ];
       break;
     case 'niboshi': {
+      if (opts.niboshiMethod === 'blend') {
+        // Owner, 2026-12-01: water just to cover, overnight in the fridge, blend it all with the water, no straining,
+        // no heat until it is served. The soak, extraction and second-addition choices belong to the clear broth.
+        steps = [
+          { id: 'prep', key: 'nbPrep', witch: 'niboshi', important: true, params: { blend: true } },
+          { id: 'cover', key: 'nbCover', witch: 'niboshi', important: true },
+          { id: 'blend', key: 'nbBlend', witch: 'niboshi', important: true },
+          { id: 'keep', key: 'nbKeepCold', witch: 'niboshi', important: true },
+        ];
+        break;
+      }
       const strong = opts.niboshiStrength === 'strong';
       steps = [
         { id: 'prep', key: 'nbPrep', witch: 'niboshi', important: true },

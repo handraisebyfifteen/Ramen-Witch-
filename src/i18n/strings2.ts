@@ -2,7 +2,7 @@ import { StepKey, Witch6 } from '../engine/timeline';
 import type { LabelFormat, LabelRejectReason } from '../engine/labelConversion';
 import type { ProfileSource } from '../engine/ingredientProfile';
 
-type P = { n?: number; to?: number; of?: number; tempC?: number; min?: number; grams?: number; steam?: boolean; thin?: boolean };
+type P = { n?: number; to?: number; of?: number; tempC?: number; min?: number; grams?: number; steam?: boolean; thin?: boolean; blend?: boolean };
 type StepText = { text: (p: P) => string; line: string };
 
 /** Which hours of a long boil a timer covers: one hour, or a range when the cook picked longer timers. */
@@ -44,14 +44,16 @@ const enSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   chintanPrewarm: { text: () => 'Optional first stage: hold about 50°C for 1 hour to warm the bones through.' },
   kfSteep: { text: (p) => `Leave the flakes to steep off the heat for ${p.min} minutes.` },
   kfStrain: { text: () => 'Strain out the flakes. Do not squeeze. Quick-cool anything not used and refrigerate it.' },
-  kbSoak: { text: (p) => `Hold the water at ${p.tempC}°C for ${p.min} minutes with the kombu in. An overnight soak in the refrigerator also works.` },
+  kbSoak: { text: (p) => `Hold the water at ${p.tempC}°C for ${p.min} minutes with the kombu in.` },
   kbRemove: { text: () => 'Take the kombu out before the water boils.' },
   kbReplace: { text: (p) => `Add replacement kombu ${p.n} (${p.grams} g), hold for ${p.min} minutes, then remove it.` },
   kbStrainCool: { text: () => 'Strain the broth, quick-cool anything not used, and refrigerate it.' },
+  kbColdSoak: { text: () => 'Put the kombu in the water and soak it overnight in the refrigerator. No heat.' },
+  kbColdRemove: { text: () => 'Take the kombu out. Keep the broth in the refrigerator.' },
   shCold: { text: () => 'Put the shellfish in cold water and heat gently.' },
   shOpen: { text: () => 'When the shells open and the water comes to the boil, lift the shellfish out and turn off the heat.' },
   shPull: { text: () => 'Strain the broth. Quick-cool anything not used and refrigerate it.' },
-  nbPrep: { text: () => 'Remove the heads and guts from the niboshi. Overcooked heads and guts turn bitter.' },
+  nbPrep: { text: (p) => (p.blend ? 'Remove the heads and guts from the niboshi.' : 'Remove the heads and guts from the niboshi. Overcooked heads and guts turn bitter.') },
   nbSoakFridge: { text: () => 'Soak the niboshi overnight in the refrigerator.' },
   nbCool: { text: () => 'After the first extraction, cool the broth quickly.' },
   nbSecondRest: { text: () => 'Add the second niboshi and rest it in the refrigerator.' },
@@ -59,6 +61,9 @@ const enSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   nbSoak: { text: (p) => `Soak the niboshi in the water for ${p.min} minutes.` },
   nbSimmer: { text: (p) => `Simmer for ${p.min} minutes. No longer.` },
   nbStrain: { text: () => 'Strain out the niboshi. Quick-cool anything not used and refrigerate it.' },
+  nbCover: { text: () => 'Pour in water just to cover the niboshi and soak them overnight in the refrigerator.' },
+  nbBlend: { text: () => 'Blend the niboshi with their soaking water until smooth. Do not strain.' },
+  nbKeepCold: { text: () => 'Do not heat it. Keep it in the refrigerator and combine it with chilled broth (for example 3 parts animal broth to 1 part niboshi). Heat it before serving.' },
   strain: { text: () => 'Strain the broth. Quick-cool anything not used and refrigerate it without tare.' },
 };
 
@@ -88,14 +93,16 @@ const jaSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   chintanPrewarm: { text: () => '任意の第一段階: 約50°Cで1時間、骨を中まで温めます。' },
   kfSteep: { text: (p) => `火を止めたまま${p.min}分おきます。` },
   kfStrain: { text: () => 'かつお節をこします。絞りません。すぐ使わない分はすばやく冷まし、冷蔵庫へ入れます。' },
-  kbSoak: { text: (p) => `昆布を入れ、${p.tempC}°Cを${p.min}分保ちます。冷蔵庫で一晩の水出しでもかまいません。` },
+  kbSoak: { text: (p) => `昆布を入れ、${p.tempC}°Cを${p.min}分保ちます。` },
   kbRemove: { text: () => '沸騰する前に昆布を取り出します。' },
   kbReplace: { text: (p) => `${p.n}回目の交換昆布(${p.grams}g)を加え、${p.min}分保ってから取り出します。` },
   kbStrainCool: { text: () => 'だしを濾し、すぐ使わない分はすばやく冷まし、冷蔵庫へ入れます。' },
+  kbColdSoak: { text: () => '昆布を水に入れ、冷蔵庫で一晩浸します。火にはかけません。' },
+  kbColdRemove: { text: () => '昆布を取り出します。だしは冷蔵庫に入れておきます。' },
   shCold: { text: () => '貝を冷たい水に入れ、静かに温めます。' },
   shOpen: { text: () => '殻が開いて沸いてきたら、貝を引き上げて火を止めます。' },
   shPull: { text: () => 'だしをこします。すぐ使わない分はすばやく冷まし、冷蔵庫へ入れます。' },
-  nbPrep: { text: () => '煮干しの頭とワタを取ります。煮すぎると頭とワタが苦くなります。' },
+  nbPrep: { text: (p) => (p.blend ? '煮干しの頭とワタを取ります。' : '煮干しの頭とワタを取ります。煮すぎると頭とワタが苦くなります。') },
   nbSoakFridge: { text: () => '煮干しを冷蔵庫で一晩浸します。' },
   nbCool: { text: () => '最初の抽出後、だしをすばやく冷まします。' },
   nbSecondRest: { text: () => '2回目の煮干しを加え、冷蔵庫で休ませます。' },
@@ -103,6 +110,9 @@ const jaSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   nbSoak: { text: (p) => `煮干しを水に${p.min}分つけます。` },
   nbSimmer: { text: (p) => `${p.min}分煮ます。それ以上は煮ません。` },
   nbStrain: { text: () => '煮干しをこします。すぐ使わない分はすばやく冷まし、冷蔵庫へ入れます。' },
+  nbCover: { text: () => '煮干しがひたひたに浸かるまで水を注ぎ、冷蔵庫で一晩浸します。' },
+  nbBlend: { text: () => '浸した水ごとブレンダーにかけ、なめらかになるまで粉砕します。こしません。' },
+  nbKeepCold: { text: () => '火にはかけず、冷蔵庫で冷やしておきます。冷やしただしと合わせ（例: 動物系3、煮干し1）、提供の前に温めます。' },
   strain: { text: () => 'だしをこします。すぐ使わない分はすばやく冷まし、タレを入れず冷蔵庫へ入れます。' },
 };
 
@@ -205,7 +215,14 @@ const en2 = {
   porkParts: 'Pork broth parts', porkPartNames: { leg: 'Leg bones', head: 'Head', 'chicken-feet': 'Chicken feet', 'back-bones': 'Back bones', niboshi: 'Niboshi' } as Record<string,string>, finishTime: 'Ready at (time of day)', legHeadHours: 'Leg bones and head: hours on the heat (10–14)',
   startAt: (time: string) => `Start the pot at ${time}`, dayBefore: (time: string) => `${time} the day before`, addAt: (part:string,time:string)=>`Add ${part} at ${time}`, totalCookTime: (v:string)=>`Total: ${v}`,
   handBlenderFinish: 'Optional: heat off, blend softened bones', katsuMethod: 'Thick-cut method', katsuMethods: { owner: 'Boil, 5 min low, heat off and steep', simmer40: 'Alternative: simmer up to 40 min' } as Record<string,string>, hotSplashWarning: 'Heat off first. A hand blender can throw hot broth.',
+  niboshiMethod: 'Niboshi method', niboshiMethods: { clear: 'Simmer and strain', blend: 'Blend, unstrained' } as Record<'clear' | 'blend', string>,
+  niboshiBlendGuide: 'Heads and guts off, water just to cover, overnight in the fridge, then blend it all with the water. No straining, and no heat until you serve it. The niboshi’s own salt stays in, so the app counts the broth like the shellfish broth.',
+  waterToCover: 'Just enough to cover the niboshi',
+  blendTarget: (l: string) => `Use enough niboshi to make ${l} once blended. The water only covers it, so the niboshi sets the amount.`,
+  blendAmountAsk: 'Type the grams you use',
   niboshiSoak: 'Niboshi soak', soak30: '30 min', soakFridge: 'Overnight in the fridge', niboshiExtraction: 'Extraction', niboshiLight: 'Light: 5 min', niboshiStrong: 'Strong: about 20 min at 95°C', secondNiboshi: 'Second niboshi addition (g)', secondNiboshiGuide: 'Quick-cool, add niboshi, rest in the fridge, then heat at about 95°C for 10 min.',
+  kombuMethod: 'Kombu method', kombuMethods: { heat: 'Heat and hold', cold: 'Overnight in the fridge, no heat' } as Record<'heat' | 'cold', string>,
+  kombuColdGuide: 'Soak the kombu overnight in the refrigerator and take it out. No heat, and no replacement kombu. The amount and the broth salinity stay as for kombu.',
   kombuReplacement: 'Extra kombu replacement (g)', addReplacement: 'Add replacement', replacementAt: (n:number,min:number)=>`Replacement ${n}: ${min} min`, totalKombu: (v:string)=>`Total kombu: ${v}`,
   coolingRoomKatsu: 'Up to 3 L: steep and cool off heat at room temperature, strain, then refrigerate anything not used immediately. Never leave overnight.', coolingActive: 'Over 3 L: quick-cool (for example in an ice bath), strain, and refrigerate.',
   // Plan / combo
@@ -551,7 +568,14 @@ const ja2: typeof en2 = {
   porkParts: '豚骨だしの部位', porkPartNames: { leg: 'ゲンコツ', head: '頭', 'chicken-feet': '鶏足', 'back-bones': '背骨', niboshi: '煮干し' }, finishTime: '何時に仕上げる？(時刻)', legHeadHours: 'ゲンコツ・頭を煮る時間 (10〜14時間)',
   startAt: (time) => `火にかける時刻: ${time}`, dayBefore: (time) => `前日の${time}`, addAt: (part,time)=>`${time}に${part}を入れる`, totalCookTime: (v)=>`合計: ${v}`,
   handBlenderFinish: '任意: 火を止めて柔らかい骨をブレンダーで砕く', katsuMethod: '厚削りの方法', katsuMethods: { owner: '沸騰で投入、弱火5分、火を止めて浸漬', simmer40: '代替: 40分ほど煮出す' }, hotSplashWarning: '必ず火を止めます。熱いだしの飛び散りに注意してください。',
+  niboshiMethod: '煮干しの取り方', niboshiMethods: { clear: '煮出してこす', blend: '粉砕してこさない' },
+  niboshiBlendGuide: '頭とワタを取り、ひたひたの水で冷蔵庫に一晩。浸した水ごとブレンダーで粉砕します。こさず、火にかけるのは提供の前です。煮干しの塩分が残るので、だしの塩分は貝のだしと同じとして計算します。',
+  waterToCover: 'ひたひた（煮干しがかぶるまで）',
+  blendTarget: (l) => `粉砕したあとに${l}になる量の煮干しを用意します。水はひたひたなので、量は煮干しで決まります。`,
+  blendAmountAsk: '使う煮干しの量（g）を入れてください',
   niboshiSoak: '煮干しの浸漬', soak30: '30分', soakFridge: '冷蔵庫で一晩', niboshiExtraction: '抽出', niboshiLight: '軽め: 5分', niboshiStrong: '強め: 約95°Cで20分', secondNiboshi: '2回目の煮干し (g)', secondNiboshiGuide: 'すばやく冷まし、煮干しを加えて冷蔵庫で休ませ、約95°Cで10分加熱します。',
+  kombuMethod: '昆布の取り方', kombuMethods: { heat: '火にかけて温度を保つ', cold: '冷蔵庫で一晩の水出し' },
+  kombuColdGuide: '昆布を冷蔵庫で一晩浸し、取り出します。火にはかけず、交換昆布もありません。量とだしの塩分は昆布のままです。',
   kombuReplacement: '交換する追加昆布 (g)', addReplacement: '交換分を追加', replacementAt: (n,min)=>`${n}回目: ${min}分`, totalKombu: (v)=>`昆布合計: ${v}`,
   coolingRoomKatsu: '3L以下: 火を止めて浸漬しながら室温まで冷まし、濾します。すぐ使わない分は冷蔵庫へ。室温で一晩は置きません。', coolingActive: '3L超: 氷水などですばやく冷まし、濾して冷蔵庫へ入れます。',
   comboNames: { solo: 'ソロ・ブリュー', double: 'ダブル・ブリュー', coven: 'コヴン・ブリュー' },

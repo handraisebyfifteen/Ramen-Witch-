@@ -39,6 +39,8 @@ export function planCombo(
     overrides?: Overrides;
     kombuGPerL?: number;
     amountsG?: Partial<Record<SoupKey, number>>;
+    /** Blended, unstrained niboshi (owner, 2026-12-01). */
+    niboshiBlend?: boolean;
     /** Cook pork and chicken paitan in one pot. Ignored for combos that cannot share a pot. */
     sharePot?: boolean;
     /** The pork's rolling boil in minutes, when the schedule changes it; decides when the chicken goes in. */

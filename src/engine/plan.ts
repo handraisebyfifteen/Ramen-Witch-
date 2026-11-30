@@ -19,6 +19,11 @@ export interface Plan {
   typed: boolean;
   /** Starting water in L. For bone soups, add more until the ingredients are just covered. */
   waterL: number;
+  /**
+   * Blended niboshi (owner, 2026-12-01): the water is whatever just covers the niboshi, so `waterL` is 0 and the plan
+   * names no water volume. The amount is the cook's own; untyped, it is 0 g.
+   */
+  waterToCover?: true;
   soupSalinity: Range;
 }
 
@@ -84,6 +89,8 @@ export interface PlanOpts {
    * `kombuGPerL`. Not capped: only finite and > 0 is required; anything else falls back to the starting value.
    */
   amountG?: number;
+  /** Niboshi only: blended with its soaking water and not strained (owner, 2026-12-01). */
+  niboshiBlend?: boolean;
 }
 
 /** A typed amount is used when it is a finite number above zero. There is no upper cap (brief 7.4). */
@@ -121,6 +128,16 @@ export function planBatchL(soup: SoupKey, richness: Richness, finishedL: number,
     case 'kombu':
     case 'katsuobushi':
     case 'niboshi': {
+      if (soup === 'niboshi' && opts.niboshiBlend) {
+        // Owner, 2026-12-01: blended niboshi is not strained, so its own salt stays in the broth; count it like the
+        // shellfish broth at its standard amount. Water just covers the niboshi, so there is no g/L starting value:
+        // the cook types the grams they use.
+        const g = typed ? typedG : 0;
+        return {
+          finishedL, perL: g / finishedL, typed, ingredient: { kind: 'dashi', g }, waterL: 0, waterToCover: true,
+          soupSalinity: soupSalinityRange({ kind: 'shellfish', shellKgPerL: SHELLFISH_KG_PER_L.standard }),
+        };
+      }
       const isCombo = !!opts.isCombo;
       const own = validOverride(ov, dashiOverrideKey(soup, isCombo));
       const initial = soup === 'kombu' ? (isCombo ? DASHI_G_PER_L.kombuCombo : DASHI_G_PER_L.kombuSolo) : DASHI_G_PER_L[soup];

@@ -76,6 +76,8 @@ const ja: WitchLines = {
     kbRemove: '…ん？ 出番？ 沸く前にわたしを出してぇ…',
     kbReplace: 'くたびれた昆布は交代…新しい子を入れて、時間がきたら出してねぇ',
     kbStrainCool: 'こして…すぐ冷まして…冷蔵庫へ…わたしはお昼寝へ…',
+    kbColdSoak: '火はいらないよぉ…冷蔵庫でひと晩…いっしょに寝よ…',
+    kbColdRemove: 'おはよぉ…わたしを出して…だしは冷蔵庫ねぇ…',
 
     // Shellfish (貝), the sensible one
     shCold: '冷たい水から始めます。豚骨さん、強火はまだです。',
@@ -91,6 +93,9 @@ const ja: WitchLines = {
     nbSecondRest: '追い煮干しを入れて冷蔵庫で休ませる。…こっちは休みなしだよ。',
     nbSecondHeat: 'また温める。タイマー見てるか？ こっちは見てるぞ。',
     nbStrain: 'こして冷まして冷蔵庫。…ふん、悪くないじゃないか。',
+    nbCover: 'ひたひたでいい。水を張りすぎたら薄まるだけだろ。',
+    nbBlend: '水ごと全部回せ。こすなよ？ アクも味のうちなんだ。',
+    nbKeepCold: '火は最後。冷やして合わせて、出す前に温める。いいな？',
   },
   leaderLine: 'こせ！ 急いで冷ませ！ 冷蔵庫だ！ 出しっぱなしは許さんぞ！',
   niboshiWarning: '警告線だ。止めないよ。自分の舌で確かめな。',
@@ -146,6 +151,8 @@ const en: WitchLines = {
     kbRemove: '…Hm? My turn? Take me out before it boils…',
     kbReplace: 'Tired kombu clocks out… new piece in, out when the timer’s up.',
     kbStrainCool: 'Strain… cool it quick… into the fridge… and me, a nap…',
+    kbColdSoak: 'No heat needed… overnight in the fridge… we both sleep…',
+    kbColdRemove: 'Morning… take me out… the broth stays in the fridge…',
 
     // Shellfish, the sensible one
     shCold: 'We start in cold water. Pork, the big flame can wait.',
@@ -161,6 +168,9 @@ const en: WitchLines = {
     nbSecondRest: 'More niboshi in, then it rests in the fridge. I never rest.',
     nbSecondHeat: 'Heat it again. Watching the timer? I am.',
     nbStrain: 'Strain, cool, refrigerate. …Hmph. Not bad.',
+    nbCover: 'Water just to cover. Drown them and it’s only thinner.',
+    nbBlend: 'Blend it all, water too. Don’t strain. The scum is the flavor.',
+    nbKeepCold: 'Heat comes last. Chill it, combine it, heat it to serve. Clear?',
   },
   leaderLine: 'Strain! Cool fast! Fridge! Nobody leaves broth out!',
   niboshiWarning: 'That’s the warning line. I won’t stop you. Taste and decide.',

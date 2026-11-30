@@ -35,7 +35,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     thickCutKatsuobushi: plan.thickCut, thickCutMethod: advanced?.katsuMethod, finishedL: part?.finishedL,
     chintanPrewarm: advanced?.chintanPrewarm,
     porkTotalMin: porkSchedule?.calculated ? porkSchedule.totalDurationMin : undefined,
-    niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG,
+    niboshiMethod: advanced?.niboshiMethod, niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG, kombuMethod: advanced?.kombuMethod,
     preCook: soup === 'pork' ? advanced?.porkPreCook : soup === 'chicken_paitan' ? advanced?.chickenPreCook : undefined,
     bonesKg: part?.plan.ingredient.kind === 'bones' ? part.plan.ingredient.kg : undefined,
     chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin, chickenKg: shared.chickenKg, preCook: advanced?.chickenPreCook } : undefined,
@@ -219,7 +219,9 @@ function RecordForm({ t, state, soup, plannedL: partPlannedL, partPlan, sharedPo
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const result = evaluateSession({ soup, plannedL, actualL: actualMl / 1000, ingredientAmount: used, brix: brix ? +brix : undefined });
-  const proposal = sharedPot ? null : proposeOverride(soup, plan.richness, result, plan.parts.length > 1);
+  // Blended niboshi has no g/L starting value to replace (owner, 2026-12-01), and its record must not move the clear broth's.
+  const blend = partPlan.waterToCover === true;
+  const proposal = sharedPot || blend ? null : proposeOverride(soup, plan.richness, result, plan.parts.length > 1);
   const hasActual = result.actualKgPerL !== null || result.actualGPerL !== null;
   const approved = proposal ? state.book.overrides[proposal.key] === proposal.value : false;
 
@@ -233,7 +235,7 @@ function RecordForm({ t, state, soup, plannedL: partPlannedL, partPlan, sharedPo
       expectedLow: null,
       expectedHigh: null,
       body: body || null,
-      usedPerL: !sharedPot && actualMl > 0 && used > 0 ? used / (actualMl / 1000) : null,
+      usedPerL: !sharedPot && !blend && actualMl > 0 && used > 0 ? used / (actualMl / 1000) : null,
     };
     update((s) => ({ ...s, book: { ...s.book, sessions: [rec, ...s.book.sessions] } }));
     setSavedId(id);
@@ -268,7 +270,7 @@ function RecordForm({ t, state, soup, plannedL: partPlannedL, partPlan, sharedPo
         {result.actualGPerL !== null && <p className="small">{t.actualPerL(`${result.actualGPerL.toFixed(1)} g`)}</p>}
         {result.brixKgPerL !== null && <p className="small">{t.brixCompare(result.brixKgPerL.toFixed(2))}</p>}
         {sharedPot && <p className="small">{t.sharedRecordNote}</p>}
-        {hasActual && !proposal && !sharedPot && <p className="small">{t.proposalRejected}</p>}
+        {hasActual && !proposal && !sharedPot && !blend && <p className="small">{t.proposalRejected}</p>}
         {proposal && (
           <>
             <p className="small">{t.proposal(String(proposal.value))}</p>
