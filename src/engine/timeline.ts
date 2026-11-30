@@ -24,11 +24,13 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
+  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
   final?: boolean;
 }
 
 export interface TimelineOpts {
+  /** Length of each long-boil timer in minutes, picked before cooking starts (owner, 2026-11-30). Default 60. */
+  boilEveryMin?: number;
   thickCutKatsuobushi?: boolean;
   thickCutMethod?: 'owner' | 'simmer40';
   finishedL?: number;
@@ -50,19 +52,23 @@ export interface TimelineOpts {
   chickenInPot?: { afterMin: number; chickenKg?: number; preCook?: PreCook };
 }
 
-function segments(
-  prefix: string, key: StepKey, witch: Witch6, count: number, ghost?: Step['ghost'], offset = 0, total = count,
+/**
+ * A long boil cut into timers of `everyMin` (the last one takes what is left). Each step names the hours it covers,
+ * counted in the whole boil: hour n, or hours n to `to`, of `of`.
+ */
+function boilSegments(
+  prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined,
+  offsetMin: number, totalMin: number, everyMin = 60,
 ): Step[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: `${prefix}${i + 1 + offset}`, key, witch, important: i === 0, timerMin: 60, ghost,
-    params: { n: i + 1 + offset, of: total },
-  }));
-}
-
-function durationSegments(prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined, offsetMin: number, totalMin: number): Step[] {
-  return Array.from({ length: Math.ceil(durationMin / 60) }, (_, index) => {
-    const timerMin = Math.min(60, durationMin - index * 60);
-    return { id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost, params: { n: Math.floor((offsetMin + index * 60) / 60) + 1, of: Math.ceil(totalMin / 60) } };
+  const every = Number.isFinite(everyMin) && everyMin > 0 ? everyMin : 60;
+  return Array.from({ length: Math.ceil(durationMin / every) }, (_, index) => {
+    const startMin = offsetMin + index * every;
+    const timerMin = Math.min(every, durationMin - index * every);
+    const n = Math.floor(startMin / 60) + 1;
+    return {
+      id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost,
+      params: { n, to: Math.max(n, Math.ceil((startMin + timerMin) / 60)), of: Math.ceil(totalMin / 60) },
+    };
   });
 }
 /**
@@ -114,13 +120,12 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         ...(opts.chintanPrewarm ? [{ id: 'prewarm', key: 'chintanPrewarm' as const, witch: 'chicken' as const, important: true, timerMin: 60, params: { tempC: 50, min: 60 } }] : []),
         { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC, maxC: M.chintan.maxC, skim: opts.skimScum !== 'leave' } },
-        ...segments('hold', 'holdChintan', 'chicken', M.chintan.minutes / 60, 'topup'),
+        ...boilSegments('hold', 'holdChintan', 'chicken', M.chintan.minutes, 'topup', 0, M.chintan.minutes, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
       break;
     case 'chicken_paitan': {
-      const hours = M.paitan.minutes / 60;
-      const half = hours / 2;
+      const halfMin = M.paitan.minutes / 2;
       const clean: Step = { id: 'clean', key: 'cleanChicken', witch: 'chicken', important: true };
       steps = [
         ...(opts.preCook === 'blanch'
@@ -129,9 +134,9 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         clean,
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         { id: 'heat', key: 'heatBoil', witch: 'chicken', important: true, ghost: 'heat' },
-        ...segments('top', 'boilTopup', 'chicken', half, 'topup', 0, hours),
+        ...boilSegments('top', 'boilTopup', 'chicken', halfMin, 'topup', 0, M.paitan.minutes, opts.boilEveryMin),
         { id: 'stop', key: 'stopTopping', witch: 'chicken', important: true, ghost: 'stop' },
-        ...segments('red', 'boilReduce', 'chicken', half, undefined, half, hours),
+        ...boilSegments('red', 'boilReduce', 'chicken', halfMin, undefined, halfMin, M.paitan.minutes, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
       break;
@@ -147,9 +152,9 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
             { id: 'blanch', key: 'blanch' as const, witch: 'pork' as const, important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
             { id: 'discard', key: 'discardBlanch' as const, witch: 'pork' as const, important: true }]),
         { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
-        ...durationSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin),
+        ...boilSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin, opts.boilEveryMin),
         { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
-        ...durationSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin),
+        ...boilSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'pork', important: true },
       ];
       if (opts.chickenInPot) {
@@ -223,6 +228,27 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
 }
 
 export const totalTimerMin = (steps: Step[]) => steps.reduce((s, x) => s + (x.timerMin ?? 0), 0);
+
+/** Timer lengths the cook can pick for a long boil, in hours (owner, 2026-11-30: 1 h × 12, 2 h × 6, 3, 6, 12 h). */
+export const BOIL_EVERY_HOURS = [1, 2, 3, 6, 12] as const;
+const BOIL_KEYS: readonly StepKey[] = ['holdChintan', 'boilTopup', 'boilReduce'];
+
+/**
+ * The long-boil timers at each length the cook can pick. A length that gives the same timers as a shorter one is
+ * left out: the bone broths always stop once at the half, to stop topping up, so a timer never runs past it.
+ * Empty when the broth has no long boil.
+ */
+export function boilTimerChoices(soup: SoupKey, opts: TimelineOpts = {}): { everyH: number; timersMin: number[] }[] {
+  const seen = new Set<string>();
+  return BOIL_EVERY_HOURS.flatMap((everyH) => {
+    const timersMin = buildTimeline(soup, { ...opts, boilEveryMin: everyH * 60 })
+      .filter((step) => BOIL_KEYS.includes(step.key)).map((step) => step.timerMin ?? 0);
+    const key = timersMin.join(',');
+    if (timersMin.length === 0 || seen.has(key)) return [];
+    seen.add(key);
+    return [{ everyH, timersMin }];
+  });
+}
 
 /** Extraction progress 0..1 from completed steps and elapsed minutes in the current one. */
 export function extractionProgress(steps: Step[], currentIndex: number, elapsedInCurrentMin: number): number {

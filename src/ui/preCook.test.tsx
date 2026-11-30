@@ -77,7 +77,7 @@ describe('the bone prep choice on screen', () => {
 
     it(`${lang}: chicken paitan cooks from the steamer`, () => {
       const s = withParts('chicken_paitan');
-      s.cook = { soup: 'chicken_paitan', index: 0, timerStartedAt: null };
+      s.cook = { soup: 'chicken_paitan', index: 0, timerStartedAt: null, everyH: 1 }; // timers already picked
       expect(renderToString(<CookView t={t} state={s} />)).toContain(esc(t.steps.steamStart.text({ min: 10, of: 15 })));
     });
   }

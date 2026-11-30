@@ -2,8 +2,12 @@ import { StepKey, Witch6 } from '../engine/timeline';
 import type { LabelFormat, LabelRejectReason } from '../engine/labelConversion';
 import type { ProfileSource } from '../engine/ingredientProfile';
 
-type P = { n?: number; of?: number; tempC?: number; min?: number; grams?: number; steam?: boolean };
+type P = { n?: number; to?: number; of?: number; tempC?: number; min?: number; grams?: number; steam?: boolean };
 type StepText = { text: (p: P) => string; line: string };
+
+/** Which hours of a long boil a timer covers: one hour, or a range when the cook picked longer timers. */
+const hoursEn = (p: P) => (p.to !== undefined && p.n !== undefined && p.to > p.n ? `Hours ${p.n}–${p.to} of ${p.of}` : `Hour ${p.n} of ${p.of}`);
+const hoursJa = (p: P) => `${p.of}時間中の${p.to !== undefined && p.n !== undefined && p.to > p.n ? `${p.n}〜${p.to}` : p.n}時間目`;
 
 // The step entries below hold only the instruction text. All witch dialogue is in ./witchLines.ts (draft, owner review).
 import { WITCH_LINES } from './witchLines';
@@ -18,10 +22,10 @@ const enSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   bonesSetup: { text: () => 'Put the bones in the pot and add water: the starting water from the plan, then more until the bones are just covered.' },
   heat85: { text: (p) => `Heat to about ${p.tempC}°C. Never a rolling boil. Skim the scum.` },
   heatBoil: { text: () => 'Bring to a rolling boil and stir. The blanch or the steaming took out most of the scum, so a light skim of what floats up is enough.' },
-  holdChintan: { text: (p) => `Hour ${p.n} of ${p.of}. Keep it near 85°C. Top up water so the bones stay covered.` },
-  boilTopup: { text: (p) => `Hour ${p.n} of ${p.of}. Keep a rolling boil. Top up water to keep the level.` },
+  holdChintan: { text: (p) => `${hoursEn(p)}. Keep it near 85°C. Top up water so the bones stay covered.` },
+  boilTopup: { text: (p) => `${hoursEn(p)}. Keep a rolling boil. Top up water to keep the level.` },
   stopTopping: { text: () => 'Stop topping up now. Let it reduce to the planned finished volume.' },
-  boilReduce: { text: (p) => `Hour ${p.n} of ${p.of}. Keep boiling and stirring. Reduce toward the planned volume.` },
+  boilReduce: { text: (p) => `${hoursEn(p)}. Keep boiling and stirring. Reduce toward the planned volume.` },
   blanch: { text: (p) => `Blanch the bones for about ${p.min} minutes (10 to 20 is fine). Most of the scum comes out here.` },
   discardBlanch: { text: () => 'Discard the blanching water. Rinse the bones and the pot. Add fresh water.' },
   steamStart: { text: (p) => `Lay the bones in the steamer and steam them (${p.of} minutes in all). Turn them over after ${p.min} minutes. Most of the scum comes out here.` },
@@ -63,10 +67,10 @@ const jaSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   bonesSetup: { text: () => '骨を鍋に入れ、計画の最初の水を入れます。そのあと、骨がちょうど浸かるまで水を足します。' },
   heat85: { text: (p) => `約${p.tempC}°Cに温めます。ぐらぐら沸かしません。アクを取ります。` },
   heatBoil: { text: () => '強火でぐらぐら沸かし、かき混ぜます。アクは下ゆでや蒸しでほとんど出ているので、浮いたら軽くすくう程度で十分です。' },
-  holdChintan: { text: (p) => `${p.of}時間中の${p.n}時間目。85°C前後を保ちます。骨が浸かるように水を足します。` },
-  boilTopup: { text: (p) => `${p.of}時間中の${p.n}時間目。ぐらぐら沸かし続け、水位を保つように水を足します。` },
+  holdChintan: { text: (p) => `${hoursJa(p)}。85°C前後を保ちます。骨が浸かるように水を足します。` },
+  boilTopup: { text: (p) => `${hoursJa(p)}。ぐらぐら沸かし続け、水位を保つように水を足します。` },
   stopTopping: { text: () => '水を足すのはここまで。予定の仕上がり量まで煮詰めます。' },
-  boilReduce: { text: (p) => `${p.of}時間中の${p.n}時間目。沸かして混ぜ続け、予定の量に近づけます。` },
+  boilReduce: { text: (p) => `${hoursJa(p)}。沸かして混ぜ続け、予定の量に近づけます。` },
   blanch: { text: (p) => `骨を約${p.min}分下ゆでします(10〜20分でよい)。アクの大半はここで出ます。` },
   discardBlanch: { text: () => 'ゆで汁は捨てます。骨と鍋を洗い、新しい水を入れます。' },
   steamStart: { text: (p) => `骨を蒸し器に並べて蒸します(全部で${p.of}分)。${p.min}分たったら上下を返します。アクの大半はここで出ます。` },
@@ -274,6 +278,9 @@ const en2 = {
   doneEarlyNotStarted: 'The timer has not started. Mark this step done anyway?',
   doneEarlyConfirm: 'Yes, mark it done', keepWaiting: 'Keep waiting',
   minimalHeat: (temp: number, max: number) => `${temp}°C / ${max}°C maximum / never a rolling boil`,
+  timerAsk: 'How do you want the timers?', timerAskHint: 'Pick how long each timer runs while the broth cooks.',
+  timerHalfStop: 'Every choice stops once at the half, where the water top-ups end.',
+  timerChoice: (every: string, count: number, even: boolean) => (even ? `${every} × ${count}` : `Every ${every}, ${count} timers`),
   timerLeft: 'Time left', timerDone: 'Time is up.', progress: 'Extraction', stepOf: (a: number, b: number) => `Step ${a} of ${b}`,
   ghostTopup: 'Ghost: check the water level and top up.', ghostStop: 'Ghost: stop topping up now.', ghostHeat: 'Ghost: check the heat.',
   cookDone: 'All steps done. Record the result below.', resetCook: 'Start a new cook',
@@ -604,6 +611,9 @@ const ja2: typeof en2 = {
   doneEarlyNotStarted: 'タイマーをまだ始めていません。それでも完了にしますか？',
   doneEarlyConfirm: 'はい、完了にする', keepWaiting: '待つ',
   minimalHeat: (temp, max) => `${temp}°C / 上限${max}°C / ぐらぐら沸かさない`,
+  timerAsk: 'タイマーはどうしますか？', timerAskHint: '煮ている間、タイマー1回を何時間にするか選びます。',
+  timerHalfStop: 'どれを選んでも、水を足すのをやめる中間点で一度止まります。',
+  timerChoice: (every, count, even) => (even ? `${every} × ${count}回` : `${every}ごと（${count}回）`),
   timerLeft: '残り時間', timerDone: '時間です。', progress: '抽出の進み', stepOf: (a, b) => `${b}手順中の${a}`,
   ghostTopup: 'おばけ: 水位を見て、水を足してください。', ghostStop: 'おばけ: 水を足すのはここまで。', ghostHeat: 'おばけ: 火加減を見てください。',
   cookDone: 'すべて完了です。下で結果を記録してください。', resetCook: '新しく調理する',

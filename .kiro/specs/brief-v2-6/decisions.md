@@ -276,3 +276,11 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Time in the broth (owner's answer): about an hour, a guide (「これわかんないんだよね。大体1時間くらいかな」), `NIBUTA_BROTH_MIN`. The core is always measured before the pork comes out (「中心温度は測る」), so the braise no longer asks for the check only on thick pieces (`THICK_PIECE_CM` is gone).
   - Only in a chintan pot. Not in a paitan: the rolling boil breaks the meat apart (「パイタンだと煮崩れするから基本やらない」). The card says so in one line; it does not look at the plan.
   - Time in the tare (owner's answer): about 30 minutes, a guide (「タレで煮るのは30分くらいでいいよ」), `NIBUTA_TARE_MIN`.
+
+## Long-boil timers: the cook picks the length first (owner, 2026-11-30)
+- Before the first step of chicken chintan, chicken paitan or pork, the cook screen asks how long each timer runs (「最初にタイマーはどうするか聞くべき。1時間タイマーを１２回やるのか2時間タイマーを６回、それに準じた3時間タイマー、6時間タイマー、12時間タイマー欲しいな」). Before this every long boil ran in one-hour timers.
+  - The lengths are 1, 2, 3, 6 and 12 hours. Each choice is shown as the timers it gives for that broth (a 12-hour pork boil: 1時間 × 12回, 2時間 × 6回, 3時間 × 4回, 6時間 × 2回). A length that does not divide the boil leaves a shorter last timer (chintan at 3 hours: 3時間ごと（2回）).
+  - Paitan and pork still stop once at the half, where the water top-ups end, so no timer runs past it. A length that gives the same timers as a shorter one is not offered: for a 12-hour pork boil, 12 hours is the same as 6 hours × 2 and is left out. Whether to keep the half stop with long timers is Claude's choice, to be confirmed by the owner.
+  - The total time does not change. Each step names the hours it covers (12時間中の3〜4時間目).
+  - The shared pot still puts the chicken in at its minute; the timer it falls in is split there.
+  - Seafood broths have no long boil and are not asked. A cook already under way from before keeps one-hour timers.
