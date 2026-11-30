@@ -106,6 +106,17 @@ describe('cook: the one pot', () => {
       expect(pork).toContain(esc(t.steps.addChicken.text({})));
     });
 
+    it(`${lang}: the prep note follows the bones, and every bone is cracked with a hammer`, () => {
+      for (const bones of ['pork', 'beef', 'pork-beef'] as const) {
+        const s = withParts('pork');
+        s.plan.porkBones = bones;
+        s.cook = { soup: 'pork', index: 0, timerStartedAt: null };
+        const html = renderToString(<CookView t={t} state={s} />);
+        expect(html).toContain(esc(t.bonePrep[bones]));
+        for (const other of ['pork', 'beef', 'pork-beef'] as const) if (other !== bones) expect(html).not.toContain(esc(t.bonePrep[other]));
+      }
+    });
+
     it(`${lang}: the soup list shows the one pot instead of the chicken`, () => {
       const s = withParts('pork', 'chicken_paitan');
       s.plan.sharePot = true;
@@ -121,11 +132,13 @@ const page = (type: TarePage['type'], rows: TarePage['ingredients'], finalG: num
 describe('tare: miso hints (owner, 2026-11-29)', () => {
   for (const lang of LANGS) {
     const t = STRINGS[lang];
-    it(`${lang}: miso alone asks for a liquid; solids are ground`, () => {
-      expect(misoHintLines(t, page('miso', [{ name: 'miso', grams: 100, saltPct: 12.4 }]), null, 12.4, 'metric', lang)).toEqual([t.misoNeedsLiquid]);
+    it(`${lang}: miso alone is only the base; whole solids go in as extract or powder`, () => {
+      expect(misoHintLines(t, page('miso', [{ name: 'miso', grams: 100, saltPct: 12.4 }]), null, 12.4, 'metric', lang)).toEqual([t.misoAlone]);
       expect(misoHintLines(t, page('miso', [{ name: 'miso', grams: 100, saltPct: 12.4 }, { name: 'mirin', grams: 30, saltPct: 0 }]), null, 9.5, 'metric', lang)).toEqual([]);
       expect(misoHintLines(t, page('miso', [{ name: 'miso', grams: 100, saltPct: 12.4 }, { name: 'katsuobushi', grams: 5, saltPct: 0 }]), null, 11.8, 'metric', lang))
-        .toEqual([t.misoNeedsLiquid, t.misoGrind('katsuobushi')]);
+        .toEqual([t.misoAlone, t.misoWhole('katsuobushi')]);
+      expect(misoHintLines(t, page('miso', [{ name: '味噌', grams: 100, saltPct: 12.4 }, { name: '昆布エキス', grams: 20, saltPct: 0 }, { name: '魚粉', grams: 5, saltPct: 0 }]), null, 10.3, 'metric', lang))
+        .toEqual([]);
     });
 
     it(`${lang}: a miso tare saltier than the target says how much liquid brings it to the middle`, () => {

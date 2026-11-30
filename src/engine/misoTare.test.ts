@@ -13,7 +13,8 @@ describe('ingredient forms (owner, 2026-11-29)', () => {
       'fish-sauce': 'liquid', 'white-sugar': 'soluble', mirin: 'liquid', honey: 'liquid',
       'unrefined-sweetener': 'soluble', sake: 'liquid', kombu: 'insoluble', msg: 'soluble',
       katsuobushi: 'insoluble', niboshi: 'insoluble', 'dried-mushroom': 'insoluble',
-      'clam-stock': 'liquid', 'acid-seasoning': 'liquid', 'dashi-pack': 'insoluble',
+      'kombu-extract': 'liquid', 'katsuobushi-extract': 'liquid', 'niboshi-extract': 'liquid', 'mushroom-extract': 'liquid',
+      'fish-powder': 'powder', 'clam-stock': 'liquid', 'acid-seasoning': 'liquid', 'dashi-pack': 'powder',
     });
   });
 
@@ -35,8 +36,8 @@ describe('miso dissolve hints', () => {
   });
 
   it('asks for a liquid when miso is alone, and not for an empty circle', () => {
-    expect(misoDissolveHints('miso', [row('味噌')])).toEqual({ needsLiquid: true, grindIndexes: [] });
-    expect(misoDissolveHints('miso', [])).toEqual({ needsLiquid: false, grindIndexes: [] });
+    expect(misoDissolveHints('miso', [row('味噌')])).toEqual({ needsLiquid: true, wholeIndexes: [] });
+    expect(misoDissolveHints('miso', [])).toEqual({ needsLiquid: false, wholeIndexes: [] });
   });
 
   it('counts liquids and water-soluble solids as what dissolves the miso', () => {
@@ -46,15 +47,22 @@ describe('miso dissolve hints', () => {
     expect(misoDissolveHints('miso', [row('miso'), row('my liquid', 'liquid')])?.needsLiquid).toBe(false);
   });
 
-  it('does not count solids that do not dissolve, pastes, or unknown forms, and asks to grind the solids', () => {
-    expect(misoDissolveHints('miso', [row('miso'), row('katsuobushi'), row('niboshi')])).toEqual({ needsLiquid: true, grindIndexes: [1, 2] });
+  it('does not count solids that do not dissolve, pastes, or unknown forms, and points out the whole solids', () => {
+    expect(misoDissolveHints('miso', [row('miso'), row('katsuobushi'), row('niboshi')])).toEqual({ needsLiquid: true, wholeIndexes: [1, 2] });
     expect(misoDissolveHints('miso', [row('miso'), row('豆板醤', 'paste')])?.needsLiquid).toBe(true);
     expect(misoDissolveHints('miso', [row('miso'), row('something new')])?.needsLiquid).toBe(true);
-    expect(misoDissolveHints('miso', [row('soy sauce'), row('kombu')])).toEqual({ needsLiquid: false, grindIndexes: [1] });
+    expect(misoDissolveHints('miso', [row('soy sauce'), row('kombu')])).toEqual({ needsLiquid: false, wholeIndexes: [1] });
+  });
+
+  it('counts an extract of a dried good as a liquid; a powder goes in as it is (owner, 2026-11-30)', () => {
+    expect(misoDissolveHints('miso', [row('味噌'), row('昆布エキス')])).toEqual({ needsLiquid: false, wholeIndexes: [] });
+    expect(misoDissolveHints('miso', [row('味噌'), row('鰹エキス'), row('魚粉')])).toEqual({ needsLiquid: false, wholeIndexes: [] });
+    expect(misoDissolveHints('miso', [row('味噌'), row('魚粉'), row('だしパック')])).toEqual({ needsLiquid: true, wholeIndexes: [] });
+    expect(misoDissolveHints('miso', [row('味噌'), row('my powder', 'powder')])).toEqual({ needsLiquid: true, wholeIndexes: [] });
   });
 
   it('is part of the resolved circle, including when miso turns another tare into a miso core', () => {
-    expect(resolveCircle({ tareType: 'shio', strength: 'regular', ingredients: [row('miso')] }).misoDissolve).toEqual({ needsLiquid: true, grindIndexes: [] });
+    expect(resolveCircle({ tareType: 'shio', strength: 'regular', ingredients: [row('miso')] }).misoDissolve).toEqual({ needsLiquid: true, wholeIndexes: [] });
     expect(resolveCircle({ tareType: 'shoyu', strength: 'regular', ingredients: [row('soy sauce')] }).misoDissolve).toBeNull();
   });
 });

@@ -22,7 +22,7 @@ describe('salt standards from the food composition table (owner, 2026-11-29)', (
   it('covers only catalog ingredients, and never the steeped ones or the products that vary', () => {
     const keys = new Set(TARE_INGREDIENTS.map((x) => x.key));
     for (const key of Object.keys(SALT_STANDARDS)) expect(keys.has(key as never), key).toBe(true);
-    for (const key of ['kombu', 'katsuobushi', 'niboshi', 'dried-mushroom', 'dashi-pack', 'msg', 'clam-stock'] as const) expect(SALT_STANDARDS[key]).toBeUndefined();
+    for (const key of ['kombu', 'katsuobushi', 'niboshi', 'dried-mushroom', 'kombu-extract', 'katsuobushi-extract', 'niboshi-extract', 'mushroom-extract', 'fish-powder', 'dashi-pack', 'msg', 'clam-stock'] as const) expect(SALT_STANDARDS[key]).toBeUndefined();
   });
   it('defaults: koikuchi soy sauce 14.5%, light-and-salty rice miso 12.4%, nam pla 22.9%', () => {
     expect(standardVariant('soy-sauce')?.saltPct).toBe(14.5);

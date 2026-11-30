@@ -180,19 +180,26 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - A miso tare is basically built like a shoyu tare, usually together with soy sauce, and sweetener and extract are blended in as well (owner: 「味噌も基本醤油と一緒。甘味もエキスもあわせる」).
 - The circle rules do not change: the core stays a triquetra, soy sauce is a glutamate crest, and mirin joins the sweet ring and adds its rice crest. The circle already treats miso and shoyu alike: complete = salt + sweet + extract.
 - Hint (owner chose to show it): when a miso tare's circle holds miso or another paste seasoning and no liquid seasoning, the circle shows one line: miso alone does not dissolve well; add soy sauce or mirin. The owner: 「味噌単体じゃまず話にならない」. It is a cooking hint, never a judgment that an ingredient is wrong (brief 6.5).
-  - What dissolves the miso (owner, later on 2026-11-29): liquids and water-soluble solids both count. Every ingredient has one of four forms:
+  - What dissolves the miso (owner, later on 2026-11-29): liquids and water-soluble solids both count. Every ingredient has one of five forms (four on 2026-11-29; powder added on 2026-11-30):
 
     | Form | Catalog ingredients | Dissolves the miso |
     |---|---|---|
-    | Liquid | soy sauce, fish sauce, mirin, sake, ponzu and vinegar, clam stock, honey | Yes |
+    | Liquid | soy sauce, fish sauce, mirin, sake, ponzu and vinegar, clam stock, honey, and the extracts of kombu, katsuobushi, niboshi and mushroom | Yes |
     | Water-soluble solid | salt, white sugar, unrefined sugar, MSG | Yes |
-    | Solid that does not dissolve | kombu, katsuobushi, niboshi, dried mushroom, dashi pack | No |
+    | Powder: does not dissolve but goes in as it is | fish powder, dashi pack | No |
+    | Whole solid that does not dissolve | kombu, katsuobushi, niboshi, dried mushroom | No |
     | Paste | miso (and doubanjiang, gochujang and the like) | No: it is what needs dissolving |
 
   - Catalog ingredients get their form from the app. The owner asked for it to follow the food composition table (「成分表である程度決めて欲しい」); the first values above are Claude's and are not yet checked against the table. For a name the catalog does not know, the cook picks the form, next to the roles: 「使ってる本人が水溶性か、固形かわかる」. The cook's choice always wins.
   - A solid that does not dissolve, placed in a miso tare, gets a second line: grind it before it goes in (「固形のものは粉砕しないとダメ」).
+  - Owner, 2026-11-30, on dried goods: the owner blends them in as concentrated extracts (「基本的に私が合わせる場合は濃縮させたエキスで合わせる」). Fish powder and dashi packs do not dissolve but go in (「水溶性ではないけど、入るからね」), and small bits of kombu end up in the bowl anyway. So:
+    - A new form, powder, for what goes in without dissolving. Dashi pack moves from the whole solids to powder, and fish powder joins the catalog as powder. Powder gets no line, and it does not count as dissolving the miso.
+    - The extracts of kombu, katsuobushi, niboshi and mushroom join the catalog as liquids, with the crest of their dried good. They dissolve the miso like any liquid.
+    - The second line for a whole dried good changes from "grind it" to: 「〜は溶けません。濃縮したエキスにするか、粉にして合わせます。」
+    - The catalog seed for the backend (`backend/seed/catalog.v1.json`) moves to version 2 with the new entries. The deployed table needs `npm run seed` inside `backend/` to serve them; the app's built-in table has them either way.
   - The amount is worked back from the finished bowl, not a fixed ratio (「仕上がりからの逆算」). The Bowl tab's tare target (the tare salt % the bowl asks for) gives it: when the miso tare is saltier than the target, the line says about how many grams of liquid bring it into the target. Example: 100 g of miso at 12.4% salt to an 8% target takes about 55 g of a salt-free liquid; a salty liquid such as soy sauce takes more, and one as salty as the target cannot do it.
   - Draft wording: 「味噌だけでは溶けにくい。醤油や味醂などの水分と合わせると溶けやすくなる」, shown under the circle where 「不足: 甘味」 appears.
+  - Owner, 2026-11-30: the line says that miso is the base, not that it dissolves badly (「味噌だけじゃなりたたないから味噌をベースに甘味、エキスを入れていきましょう」). Wording: 「味噌だけでは成り立ちません。味噌をベースに、甘味とエキスを入れていきましょう。」 When it shows does not change.
 
 ### 2. One pot or separate pots in a combo
 - Animal broths (pork, chicken, bones, meat) can share one pot. Pork and chicken in one pot is quite common.
@@ -205,6 +212,7 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
     - No new witch. The pork witch also takes beef bones; the bones are pork, beef, or pork and beef.
     - Beef uses the pork method and times (blanch, then the rolling boil). Claude noted that seolleongtang (a beef paitan) is often simmered longer than 10 hours; the owner kept the pork time anyway (「一緒でいいよ」). Bones per liter start at the pork values (light 0.55, standard 0.7, rich 1.0 kg/L) as provisional values for owner review.
     - A mixed animal pot: pork and beef go in together from the start; chicken paitan goes in about 2 hours later.
+    - Owner, 2026-11-30: a pork-and-beef pot splits the bones half and half by weight (「豚骨牛骨は同じでいいよ」). Bones are cracked with a hammer as a rule (「基本骨はハンマーで割るもの」), so the cooking guide's prep note says to crack the leg bones with a hammer. Beef bones are big, so they are also cut with a hacksaw (「糸のこも使う。牛骨は大きいから」): the note says to cut them with a hacksaw or crack them with a hammer. The note follows the bones: a beef pot has no trotters to singe.
   - All of it is built before the contest deadline (owner: 「全部やるよ」).
 - Animal broth with wa-dashi (kombu, katsuobushi, niboshi, shellfish): always separate pots. They are combined in the bowl, or when cold (the brief 5 tip: chilled animal broth with the fat removed, 3 : 1 by volume, reheated before serving). Combining in the bowl is new.
 - Wa-dashi with wa-dashi: the usual way is to extract each one on its own, stock it, and combine later (owner: 「和出汁は基本独自にとってストックして合わせる」). Extracting separately gives a cleaner broth. Mixing from the start is allowed but does not give a clean broth. The app does not offer one pot for wa-dashi (owner, later on 2026-11-29): fat already in the pot gets in the way of extraction, and a hodgepodge still gives flavor but is not beautiful work. The app shows a one-line note instead: extract each on its own, stock it, and combine.

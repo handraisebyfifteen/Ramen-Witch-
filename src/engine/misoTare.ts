@@ -2,15 +2,16 @@ import { TareType } from '../data/constants';
 import { IngredientForm, ingredientForm } from '../data/tareIngredients';
 
 /**
- * Owner, 2026-11-29: a miso tare is a blend. Miso alone hardly dissolves in water, so liquid seasonings (or
- * water-soluble ones) are blended in; solids that do not dissolve are ground first. These are cooking hints,
- * never a judgment that an ingredient is wrong (brief 6.5).
+ * Owner, 2026-11-29: a miso tare is a blend. Miso alone does not make a tare: it is the base, and sweetener and extract
+ * (liquid or water-soluble) are blended in. Owner, 2026-11-30: whole dried goods are blended in as a concentrated
+ * extract, or as powder; a powder (fish powder, a dashi pack) does not dissolve but goes in as it is, and small bits end
+ * up in the bowl anyway. These are cooking hints, never a judgment that an ingredient is wrong (brief 6.5).
  */
 export interface MisoDissolveHints {
-  /** Miso or another paste is on the circle, and nothing liquid or water-soluble is there to loosen it. */
+  /** Miso or another paste is on the circle, and nothing liquid or water-soluble is there to loosen it. Powder does not count. */
   needsLiquid: boolean;
-  /** Indexes of placed solids that do not dissolve. In a miso tare they are ground before they go in. */
-  grindIndexes: number[];
+  /** Indexes of placed whole solids that do not dissolve. They go in as a concentrated extract or as powder. */
+  wholeIndexes: number[];
 }
 
 /** Null unless the circle's core is miso. Ingredients whose form is unknown count as neither kind. */
@@ -24,7 +25,7 @@ export function misoDissolveHints(
   const hasDissolver = forms.some((form) => form === 'liquid' || form === 'soluble');
   return {
     needsLiquid: hasPaste && !hasDissolver,
-    grindIndexes: forms.flatMap((form, index) => (form === 'insoluble' ? [index] : [])),
+    wholeIndexes: forms.flatMap((form, index) => (form === 'insoluble' ? [index] : [])),
   };
 }
 

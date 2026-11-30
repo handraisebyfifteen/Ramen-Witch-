@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { STRINGS } from '../i18n/strings';
 import { defaultState } from '../store/store';
+import { TARE_INGREDIENTS } from '../data/tareIngredients';
 import { buildTimeline } from '../engine/timeline';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { BowlView } from './BowlView';
@@ -148,7 +149,7 @@ describe('Tare tab: toss in, fill the target gauge (owner, 2026-11-29)', () => {
       const t = STRINGS[lang];
       const html = renderToString(<TareView t={t} state={defaultState()} />);
       expect(html).toContain(esc(t.pourTitle));
-      expect((html.match(/class="pour-chip"/g) ?? []).length).toBe(18);
+      expect((html.match(/class="pour-chip"/g) ?? []).length).toBe(TARE_INGREDIENTS.length);
       expect(html).toContain(esc(t.gaugeTarget('30 ml', t.strengths.regular, '8.2', '11.2')));
       expect(html).toContain('class="gauge-ring"');
     });
