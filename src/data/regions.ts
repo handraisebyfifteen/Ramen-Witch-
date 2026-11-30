@@ -106,6 +106,15 @@ export const HEATING_TIME_TABLE: { cm: number; block: number | null; roll: numbe
 ];
 
 /**
+ * Owner, 2026-11-30: chashu is entered by weight, not by thickness (「厚みじゃなくて質量で決めて」).
+ * The table above goes by thickness, so the weight is turned into the thickness of an assumed shape.
+ * Claude's assumption, owner approved 2026-11-30 (「OK」): a block is T thick, 2T wide and 3T long; a roll is D across and 3D long;
+ * meat is taken as 1 g/cm³ (lean meat is a little heavier, fat a little lighter).
+ * The table then covers a block of about 6 g to 1.65 kg and a roll of about 2.4 g to 0.8 kg.
+ */
+export const MASS_SHAPE = { densityGPerCm3: 1, blockWidth: 2, blockLength: 3, rollLength: 3 } as const;
+
+/**
  * First guess of the region from the browser language. A locale without a country (a bare "en") gives OTHER,
  * not a lenient region. Only a clear country part maps to a region.
  * The user confirms it when the chashu guide first opens. */

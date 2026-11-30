@@ -8,7 +8,7 @@ import {
   type Meat,
 } from '../data/meatRegions';
 import { REGIONS, type HeatLine, type RegionId } from '../data/regions';
-import { regionLines, type Shape } from './chashu';
+import { chashuTareSaltPct, regionLines, type Shape } from './chashu';
 import {
   lowestMeatLine,
   meatRegionLines,
@@ -154,45 +154,71 @@ describe('meat and style selection', () => {
   });
 });
 
-describe('meat water-bath plans', () => {
-  it('reuses block thickness interpolation and adds hold after heat-up', () => {
-    const result = meatWaterBathPlan({ meat: 'beef', regionId: 'JP', shape: 'block', thicknessCm: 3, beefStyle: 'roast' });
-    expect(result).toEqual({
-      ok: true,
-      plan: {
-        meat: 'beef', beefStyle: 'roast', targetLine: line(60, 12), targetC: 60, bathC: 61,
-        holdMinutes: 12, heatingMinutes: 90, totalMinutes: 102, thermometerRequired: true,
-      },
+describe('the nibuta chashu tare (owner, 2026-11-30)', () => {
+  it('1:1:1 soy sauce, mirin and sake holds a third of the soy sauce salt: about 4.8%', () => {
+    expect(chashuTareSaltPct()).toBeCloseTo(14.5 / 3, 9);
+    expect(Math.round(chashuTareSaltPct())).toBe(5);
+  });
+});
+
+describe('meat water-bath plans (owner, 2026-11-30: by weight)', () => {
+  // The weight of a block 3 cm thick (3 x 6 x 9 cm) and of a roll 3 cm across (3 x 9 cm), at 1 g/cm³.
+  const BLOCK_3CM_G = 6 * 27;
+  const ROLL_3CM_G = (3 * Math.PI / 4) * 27;
+
+  it('turns the weight into a block thickness and adds hold after heat-up', () => {
+    const result = meatWaterBathPlan({ meat: 'beef', regionId: 'JP', shape: 'block', massG: BLOCK_3CM_G, beefStyle: 'roast' });
+    if (!result.ok) throw new Error('not calculated');
+    expect(result.plan).toMatchObject({
+      meat: 'beef', beefStyle: 'roast', targetLine: line(60, 12), targetC: 60, bathC: 61, holdMinutes: 12, thermometerRequired: true,
     });
+    expect(result.plan.estimatedCm).toBeCloseTo(3, 9);
+    expect(result.plan.heatingMinutes).toBeCloseTo(90, 6);
+    expect(result.plan.totalMinutes).toBeCloseTo(102, 6);
   });
 
-  it('reuses roll heating and forces a rolled US beef roast to full', () => {
-    const result = meatWaterBathPlan({ meat: 'beef', regionId: 'US', shape: 'roll', thicknessCm: 3, beefStyle: 'roast' });
-    expect(result).toEqual({
-      ok: true,
-      plan: {
-        meat: 'beef', beefStyle: 'full', targetLine: line(62.8, 3), targetC: 62.8, bathC: 63.8,
-        holdMinutes: 3, heatingMinutes: 50, totalMinutes: 53, thermometerRequired: true,
-      },
-    });
+  it('reads a roll at its diameter and forces a rolled US beef roast to full', () => {
+    const result = meatWaterBathPlan({ meat: 'beef', regionId: 'US', shape: 'roll', massG: ROLL_3CM_G, beefStyle: 'roast' });
+    if (!result.ok) throw new Error('not calculated');
+    expect(result.plan).toMatchObject({ meat: 'beef', beefStyle: 'full', targetLine: line(62.8, 3), targetC: 62.8, bathC: 63.8, holdMinutes: 3 });
+    expect(result.plan.heatingMinutes).toBeCloseTo(50, 6);
+    expect(result.plan.totalMinutes).toBeCloseTo(53, 6);
   });
 
-  it('uses chicken lines and always requires a core thermometer', () => {
-    const result = meatWaterBathPlan({ meat: 'chicken', regionId: 'CA', shape: 'block', thicknessCm: 2 });
-    expect(result).toEqual({
-      ok: true,
-      plan: {
-        meat: 'chicken', targetLine: line(74), targetC: 74, bathC: 75,
-        holdMinutes: 0, heatingMinutes: 50, totalMinutes: 50, thermometerRequired: true,
-      },
-    });
+  it('a 500 g pork block in Japan: about 4.4 cm, 63°C for 30 minutes after about 172 minutes', () => {
+    const result = meatWaterBathPlan({ meat: 'pork', regionId: 'JP', shape: 'block', massG: 500 });
+    if (!result.ok) throw new Error('not calculated');
+    expect(result.plan).toMatchObject({ targetC: 63, bathC: 64, holdMinutes: 30 });
+    expect(result.plan.estimatedCm).toBeCloseTo(4.37, 2);
+    expect(Math.round(result.plan.heatingMinutes)).toBe(172);
   });
 
-  it('returns not calculated outside the existing thickness table', () => {
-    expect(meatWaterBathPlan({ meat: 'chicken', regionId: 'JP', shape: 'block', thicknessCm: 0.9 }))
-      .toEqual({ ok: false, reason: 'not-calculated' });
-    expect(meatWaterBathPlan({ meat: 'beef', regionId: 'US', shape: 'block', thicknessCm: 7 }))
-      .toEqual({ ok: false, reason: 'not-calculated' });
+  it('keeps chicken lines in the engine for pages saved before', () => {
+    const result = meatWaterBathPlan({ meat: 'chicken', regionId: 'CA', shape: 'block', massG: 6 * 8 });
+    if (!result.ok) throw new Error('not calculated');
+    expect(result.plan).toMatchObject({ meat: 'chicken', targetLine: line(74), targetC: 74, bathC: 75, holdMinutes: 0 });
+    expect(result.plan.heatingMinutes).toBeCloseTo(50, 6);
+  });
+
+  it('returns not calculated for no weight, or a weight outside the table', () => {
+    for (const massG of [0, -1, Number.NaN, 5]) {
+      expect(meatWaterBathPlan({ meat: 'pork', regionId: 'JP', shape: 'block', massG })).toEqual({ ok: false, reason: 'not-calculated' });
+    }
+    expect(meatWaterBathPlan({ meat: 'beef', regionId: 'US', shape: 'block', massG: 2000 })).toEqual({ ok: false, reason: 'not-calculated' });
+    expect(meatWaterBathPlan({ meat: 'pork', regionId: 'JP', shape: 'roll', massG: 1000 })).toEqual({ ok: false, reason: 'not-calculated' });
+  });
+
+  it('a heavier piece never heats faster', () => {
+    fc.assert(fc.property(
+      fc.constantFrom<Shape>('block', 'roll'),
+      fc.double({ min: 7, max: 800, noNaN: true }),
+      fc.double({ min: 0, max: 100, noNaN: true }),
+      (shape, massG, more) => {
+        const a = meatWaterBathPlan({ meat: 'pork', regionId: 'JP', shape, massG });
+        const b = meatWaterBathPlan({ meat: 'pork', regionId: 'JP', shape, massG: Math.min(800, massG + more) });
+        return a.ok && b.ok && b.plan.heatingMinutes >= a.plan.heatingMinutes - 1e-9;
+      },
+    ));
   });
 
   it('keeps bath = target + 1 and total = heat-up + hold for all models', () => {
@@ -205,9 +231,9 @@ describe('meat water-bath plans', () => {
       regionArb,
       shapeArb,
       styleArb,
-      fc.double({ min: 1, max: 6.5, noNaN: true }),
-      (meat, regionId, shape, beefStyle, thicknessCm) => {
-        const result = meatWaterBathPlan({ meat, regionId, shape, beefStyle, thicknessCm });
+      fc.double({ min: 7, max: 800, noNaN: true }),
+      (meat, regionId, shape, beefStyle, massG) => {
+        const result = meatWaterBathPlan({ meat, regionId, shape, beefStyle, massG });
         if (!result.ok) return false;
         return result.plan.bathC === result.plan.targetC + 1
           && Math.abs(result.plan.totalMinutes - (result.plan.heatingMinutes + result.plan.holdMinutes)) < 1e-9

@@ -166,6 +166,10 @@ function chashu(v: unknown): ChashuPage {
   const bathC = numOrNull(o.bathC, 0, 150);
   const totalMin = numOrNull(o.totalMin, 0, 1e5);
   const holdSec = o.holdSec === undefined || o.holdSec === null ? null : num(o.holdSec, 0, 1e6);
+  // Pages carry the weight (owner, 2026-11-30); pages saved before carry the thickness.
+  const massG = o.massG === undefined ? undefined : num(o.massG, 0, 1e5);
+  const thicknessCm = o.thicknessCm === undefined ? undefined : num(o.thicknessCm, 0, 100);
+  if (massG === undefined && thicknessCm === undefined) bad();
   if (method === 'lowtemp') {
     if ((targetC === null) !== (bathC === null)) bad();
     if (targetC !== null && bathC !== null && Math.abs(bathC - (targetC + 1)) > 1e-9) bad();
@@ -177,7 +181,8 @@ function chashu(v: unknown): ChashuPage {
   }
   return {
     id: str(o.id, 64), name: str(o.name), meat, beefStyle, beefRoastConfirmed,
-    method, shape, thicknessCm: num(o.thicknessCm, 0, 100), targetC, bathC, totalMin, holdSec, note: str(o.note, 2000),
+    method, shape, ...(massG === undefined ? {} : { massG }), ...(thicknessCm === undefined ? {} : { thicknessCm }),
+    targetC, bathC, totalMin, holdSec, note: str(o.note, 2000),
   };
 }
 function overrides(v: unknown): Record<string, number> {

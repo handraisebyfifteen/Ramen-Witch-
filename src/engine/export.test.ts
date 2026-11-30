@@ -54,6 +54,22 @@ describe('localDate', () => {
   });
 });
 
+describe('chashu export by weight (owner, 2026-11-30)', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    const t = STRINGS[lang];
+    it(`${lang}: a new page prints its weight; an older page still prints its thickness`, () => {
+      const page: ChashuPage = { ...chashu, shape: 'block', thicknessCm: undefined, massG: 500 };
+      expect(exportChashu(page, t)).toContain(`${t.lowtemp}, ${t.block}, 500 g`);
+      expect(exportChashu(chashu, t)).toContain(`${t.roll}, 3 cm`);
+    });
+    it(`${lang}: beef in the oven is roast beef, not yakibuta`, () => {
+      const beef: ChashuPage = { ...chashu, meat: 'beef', method: 'yakibuta', shape: 'block', massG: 800, targetC: null, bathC: null, totalMin: null };
+      expect(exportChashu(beef, t)).toContain(t.roastBeef);
+      expect(exportChashu(beef, t)).not.toContain(t.yakibuta);
+    });
+  }
+});
+
 describe('v3.3 below-60 beef export guard', () => {
   const beef = { id: 'b', name: 'beef', meat: 'beef' as const, beefStyle: 'roast' as const, method: 'lowtemp' as const, shape: 'block' as const, thicknessCm: 3, targetC: 54.4, bathC: 55.4, holdSec: 112 * 60, totalMin: 202, note: '' };
   it('prints a confirmed US roast line and omits an unconfirmed/tied/braised one', () => {
