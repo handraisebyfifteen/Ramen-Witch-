@@ -39,7 +39,10 @@ const ja: WitchLines = {
   steps: {
     // Chicken and pork, shared bone steps
     bonesSetup: '骨コンビ参上！ 骨を入れて、水はかぶるまで！',
-    heatBoil: '強火でぐらぐら！ 混ぜて、アクもすくう！ 忙しい！',
+    heatBoil: '強火でぐらぐら！ 混ぜる！ アクはもう下処理で出たよ！',
+    steamStart: '蒸し器に骨を並べて蒸す！ アクはここで出す！',
+    steamFlip: '上下ひっくり返す！ 火の通りムラは許さない！',
+    steamFinish: 'もうちょっと蒸す！ 湯気でぽかぽか！',
     boilTopup: '水が減ったら足し水！ 骨が出たらかつお節に怒られる！',
     stopTopping: '足し水はここまで！ 怒られる前にやめる、これ大事！',
     boilReduce: '混ぜて混ぜて！ 焦がしたら全員まとめて怒られるよ！',
@@ -51,9 +54,13 @@ const ja: WitchLines = {
     holdChintan: '澄んでる澄んでる！ 骨が顔を出したら水を足してね！',
 
     // Pork (豚骨), pork only
-    blanch: '下ゆでだ！ 汚れを出す！ ついでに骨も増やしとく？',
+    blanch: '下ゆでだ！ アクはここで出す！ ついでに骨も増やしとく？',
     discardBlanch: 'ゆで汁は捨てる！ えっ飲まないの？ 捨てる！ 新しい水！',
     addChicken: 'お待たせ、鶏の出番！ 骨がかぶるまで水を足してね！',
+    steamRinse: '出た汁は捨てる！ 骨を洗う！ それから鍋へ！',
+    blanchChicken: 'さっと下ゆで！ 白くなったら引き上げてね！',
+    cleanChicken: '火が通ったから内臓が取れる！ 洗ってきれいに！',
+    prepChicken: 'そろそろ鶏の準備！ 豚骨はそのまま沸かしててね！',
 
     // Katsuobushi (かつお節), the leader
     kfHeat: 'おい豚骨！ つまみに触るな！ 火加減は画面のとおりだ！',
@@ -103,7 +110,10 @@ const en: WitchLines = {
   steps: {
     // Chicken and pork, shared bone steps
     bonesSetup: 'Bone duo, reporting in! Bones in, water just over the top!',
-    heatBoil: 'Big flame, big boil! Stir! Skim! So busy!',
+    heatBoil: 'Big flame, big boil! Stir! The prep took most of the scum!',
+    steamStart: 'Into the steamer! The scum comes out here!',
+    steamFlip: 'Flip them, top to bottom! Cook them through evenly!',
+    steamFinish: 'A little more steam! Nice and toasty!',
     boilTopup: 'Water low? Top it up! Bare bones get us yelled at!',
     stopTopping: 'No more water! Stop before the boss yells. Key skill!',
     boilReduce: 'Stir, stir! Scorch it and we all get yelled at!',
@@ -115,9 +125,13 @@ const en: WitchLines = {
     holdChintan: 'So clear! If a bone peeks out, add water!',
 
     // Pork, pork only
-    blanch: 'Blanch time! Boil the gunk out! Sneak in more bones? No?',
+    blanch: 'Blanch time! The scum comes out here! Sneak in more bones? No?',
     discardBlanch: 'Dump that water! What, we don’t drink it? Dump! Fresh water!',
     addChicken: 'My turn, finally! Chicken in, water up till the bones hide!',
+    steamRinse: 'Dump the drippings! Rinse the bones! Then into the pot!',
+    blanchChicken: 'Quick dip! Pull them out once they turn white!',
+    cleanChicken: 'Cooked through, so the innards come right out! Rinse!',
+    prepChicken: 'Chicken prep time! Keep that pork pot boiling!',
 
     // Katsuobushi, the leader
     kfHeat: 'Hey, Pork! Hands off the dial! Heat as the screen says!',

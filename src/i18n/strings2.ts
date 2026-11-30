@@ -2,7 +2,7 @@ import { StepKey, Witch6 } from '../engine/timeline';
 import type { LabelFormat, LabelRejectReason } from '../engine/labelConversion';
 import type { ProfileSource } from '../engine/ingredientProfile';
 
-type P = { n?: number; of?: number; tempC?: number; min?: number; grams?: number };
+type P = { n?: number; of?: number; tempC?: number; min?: number; grams?: number; steam?: boolean };
 type StepText = { text: (p: P) => string; line: string };
 
 // The step entries below hold only the instruction text. All witch dialogue is in ./witchLines.ts (draft, owner review).
@@ -17,14 +17,21 @@ function withLines(steps: Record<StepKey, Omit<StepText, 'line'>>, lines: Record
 const enSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   bonesSetup: { text: () => 'Put the bones in the pot and add water: the starting water from the plan, then more until the bones are just covered.' },
   heat85: { text: (p) => `Heat to about ${p.tempC}°C. Never a rolling boil. Skim the scum.` },
-  heatBoil: { text: () => 'Bring to a rolling boil and stir. Skim the scum.' },
+  heatBoil: { text: () => 'Bring to a rolling boil and stir. The blanch or the steaming took out most of the scum, so a light skim of what floats up is enough.' },
   holdChintan: { text: (p) => `Hour ${p.n} of ${p.of}. Keep it near 85°C. Top up water so the bones stay covered.` },
   boilTopup: { text: (p) => `Hour ${p.n} of ${p.of}. Keep a rolling boil. Top up water to keep the level.` },
   stopTopping: { text: () => 'Stop topping up now. Let it reduce to the planned finished volume.' },
   boilReduce: { text: (p) => `Hour ${p.n} of ${p.of}. Keep boiling and stirring. Reduce toward the planned volume.` },
-  blanch: { text: (p) => `Blanch the bones for about ${p.min} minutes (10 to 20 is fine).` },
+  blanch: { text: (p) => `Blanch the bones for about ${p.min} minutes (10 to 20 is fine). Most of the scum comes out here.` },
   discardBlanch: { text: () => 'Discard the blanching water. Rinse the bones and the pot. Add fresh water.' },
-  addChicken: { text: () => 'Add the chicken bones from the plan to the pork pot, with water until all the bones are just covered. Bring it back to a rolling boil. From here both finish together.' },
+  steamStart: { text: (p) => `Lay the bones in the steamer and steam them (${p.of} minutes in all). Turn them over after ${p.min} minutes. Most of the scum comes out here.` },
+  steamFlip: { text: () => 'Turn the bones over, top to bottom, so they cook through evenly.' },
+  steamFinish: { text: (p) => `Steam for the remaining ${p.min} minutes.` },
+  steamRinse: { text: () => 'Discard the drippings from steaming and rinse the bones in water.' },
+  blanchChicken: { text: (p) => `Put the chicken bones into boiling water for about ${p.min} minutes, until the surface turns white. Most of the scum comes out here.` },
+  cleanChicken: { text: () => 'Discard the liquid. Now that the frames are cooked, remove kidneys and liver easily, then rinse the bones in water.' },
+  prepChicken: { text: (p) => `Start on the chicken bones now: ${p.steam ? 'steam' : 'blanch'} them for about ${p.min} minutes, pull out the innards and rinse them. Keep the pork pot boiling.` },
+  addChicken: { text: () => 'Add the cleaned chicken bones from the plan to the pork pot, with water until all the bones are just covered. Bring it back to a rolling boil. From here both finish together.' },
   kfHeat: { text: (p) => p.tempC ? `Heat water to about ${p.tempC}°C. Never boiling. Turn off the heat.` : 'Bring the water to the boil, add the thick-cut flakes, then lower the heat.' },
   kfThickLow: { text: (p) => `Keep on low heat for ${p.min} minutes.` },
   kfThickAlt: { text: (p) => `Alternative: simmer the thick-cut flakes for up to about ${p.min} minutes.` },
@@ -55,14 +62,21 @@ const enSteps: Record<StepKey, Omit<StepText, 'line'>> = {
 const jaSteps: Record<StepKey, Omit<StepText, 'line'>> = {
   bonesSetup: { text: () => '骨を鍋に入れ、計画の最初の水を入れます。そのあと、骨がちょうど浸かるまで水を足します。' },
   heat85: { text: (p) => `約${p.tempC}°Cに温めます。ぐらぐら沸かしません。アクを取ります。` },
-  heatBoil: { text: () => '強火でぐらぐら沸かし、かき混ぜます。アクを取ります。' },
+  heatBoil: { text: () => '強火でぐらぐら沸かし、かき混ぜます。アクは下ゆでや蒸しでほとんど出ているので、浮いたら軽くすくう程度で十分です。' },
   holdChintan: { text: (p) => `${p.of}時間中の${p.n}時間目。85°C前後を保ちます。骨が浸かるように水を足します。` },
   boilTopup: { text: (p) => `${p.of}時間中の${p.n}時間目。ぐらぐら沸かし続け、水位を保つように水を足します。` },
   stopTopping: { text: () => '水を足すのはここまで。予定の仕上がり量まで煮詰めます。' },
   boilReduce: { text: (p) => `${p.of}時間中の${p.n}時間目。沸かして混ぜ続け、予定の量に近づけます。` },
-  blanch: { text: (p) => `骨を約${p.min}分下ゆでします(10〜20分でよい)。` },
+  blanch: { text: (p) => `骨を約${p.min}分下ゆでします(10〜20分でよい)。アクの大半はここで出ます。` },
   discardBlanch: { text: () => 'ゆで汁は捨てます。骨と鍋を洗い、新しい水を入れます。' },
-  addChicken: { text: () => '計画の鶏ガラを豚骨の鍋に入れ、骨がすべてちょうど浸かるまで水を足します。もう一度ぐらぐら沸かします。ここから両方が同時に仕上がります。' },
+  steamStart: { text: (p) => `骨を蒸し器に並べて蒸します(全部で${p.of}分)。${p.min}分たったら上下を返します。アクの大半はここで出ます。` },
+  steamFlip: { text: () => '骨の上下を返して、火が均等に通るようにします。' },
+  steamFinish: { text: (p) => `残り${p.min}分蒸します。` },
+  steamRinse: { text: () => '蒸して出た汁は捨て、骨を水で洗います。' },
+  blanchChicken: { text: (p) => `鶏ガラを熱湯に入れ、表面が白くなるまで約${p.min}分下ゆでします。アクの大半はここで出ます。` },
+  cleanChicken: { text: () => '汁は捨てます。火が通って取りやすくなったので、腎臓と肝臓を取り、鶏ガラを水で洗います。' },
+  prepChicken: { text: (p) => `ここで鶏ガラの下処理を始めます。約${p.min}分${p.steam ? '蒸し' : '下ゆでし'}、内臓を取って水で洗います。豚骨の鍋はそのまま沸かし続けます。` },
+  addChicken: { text: () => '下処理した計画の鶏ガラを豚骨の鍋に入れ、骨がすべてちょうど浸かるまで水を足します。もう一度ぐらぐら沸かします。ここから両方が同時に仕上がります。' },
   kfHeat: { text: (p) => p.tempC ? `水を約${p.tempC}°Cに温めます。沸騰させません。火を止めます。` : '湯を沸かして厚削りを入れ、弱火にします。' },
   kfThickLow: { text: (p) => `弱火で${p.min}分加熱します。` },
   kfThickAlt: { text: (p) => `代替方法: 厚削りを${p.min}分ほど煮出します。` },
@@ -181,6 +195,10 @@ const en2 = {
   bodyNote: 'Body', bodyNames: { thin: 'Too thin', right: 'Just right', heavy: 'Too heavy' } as Record<string, string>,
   thinNext: 'Too thin: next time, put in more ingredients per liter. Do not add more tare.',
   saltNotRichness: 'Salt is right. If it still tastes thin, put in more ingredients next time, not more tare.',
+  preCook: 'Bone prep', preCookChoices: { blanch: 'Blanch', steam: 'Steam' } as Record<string, string>,
+  preCookPork: 'Pork witch bones', preCookChicken: 'Chicken bones (paitan)',
+  steamGuide: (min: number, large: number, kg: number, flip: number) => `Steam for ${min} minutes (${large} from ${kg} kg of bones), turning them over at ${flip}.`,
+  chickenPrepFirst: (min: string) => `The chicken bones are cleaned first: a reminder comes ${min} before they go in.`,
   advancedBatch: 'Method and batch timeline', optionalPrewarm: 'Optional: warm bones at 50°C for 1 h first', skimChoice: 'Scum', skimChoices: { skim: 'Skim thoroughly', leave: 'Leave it; it can cling to bones and clear' } as Record<string,string>,
   porkParts: 'Pork broth parts', porkPartNames: { leg: 'Leg bones', head: 'Head', 'chicken-feet': 'Chicken feet', 'back-bones': 'Back bones', niboshi: 'Niboshi' } as Record<string,string>, finishTime: 'Ready at (time of day)', legHeadHours: 'Leg bones and head: hours on the heat (10–14)',
   startAt: (time: string) => `Start the pot at ${time}`, dayBefore: (time: string) => `${time} the day before`, addAt: (part:string,time:string)=>`Add ${part} at ${time}`, totalCookTime: (v:string)=>`Total: ${v}`,
@@ -247,7 +265,7 @@ const en2 = {
   // Cook
   prepFacts: {
     chicken_chintan: 'Prep: remove kidneys and liver from frames; rinse quickly in a little water. Long soaking washes flavor away. Clip chicken-foot nails and score the feet.',
-    chicken_paitan: 'Prep: remove kidneys and liver from frames; rinse quickly, blanch, and clip/score chicken feet.',
+    chicken_paitan: 'Prep: clip and score the chicken feet. Steam or blanch the frames first, then remove kidneys and liver: raw, they are hard to pull out.',
     kombu: 'Kombu from different regions gives different broth. Replace spent kombu after 1-2 hours and count every addition.',
     niboshi: 'Niboshi adds aroma and character on top of the base from kombu and katsuobushi.',
   } as Record<string,string>,
@@ -503,6 +521,10 @@ const ja2: typeof en2 = {
   bodyNote: 'コク', bodyNames: { thin: '薄すぎ', right: 'ちょうどいい', heavy: '重すぎ' },
   thinNext: '薄すぎ: 次回は1Lあたりの素材を増やしてください。タレは増やしません。',
   saltNotRichness: '塩はちょうどいい。それでも薄く感じたら、次は素材を増やして。タレは増やさない。',
+  preCook: '骨の下処理', preCookChoices: { blanch: '下ゆで', steam: '蒸す' },
+  preCookPork: '豚骨の魔女の骨', preCookChicken: '鶏ガラ(白湯)',
+  steamGuide: (min, large, kg, flip) => `蒸す時間は${min}分(骨が${kg}kg以上なら${large}分)。${flip}分で上下を返します。`,
+  chickenPrepFirst: (min) => `鶏ガラは先に下処理します。入れる${min}前に知らせます。`,
   advancedBatch: '方法と仕込みタイムライン', optionalPrewarm: '任意: 最初に50°Cで1時間、骨を中まで温める', skimChoice: 'アク', skimChoices: { skim: 'しっかり取る', leave: '骨に付いて澄むので残す' },
   porkParts: '豚骨だしの部位', porkPartNames: { leg: 'ゲンコツ', head: '頭', 'chicken-feet': '鶏足', 'back-bones': '背骨', niboshi: '煮干し' }, finishTime: '何時に仕上げる？(時刻)', legHeadHours: 'ゲンコツ・頭を煮る時間 (10〜14時間)',
   startAt: (time) => `火にかける時刻: ${time}`, dayBefore: (time) => `前日の${time}`, addAt: (part,time)=>`${time}に${part}を入れる`, totalCookTime: (v)=>`合計: ${v}`,
@@ -565,7 +587,7 @@ const ja2: typeof en2 = {
   misoDilute: (grams, pct) => `目標の帯の真ん中(${pct}%)まで下げるには、味醂や酒など塩分のない液体で約${grams}割ります。醤油のように塩分のある液体なら、もっと要ります。`,
   prepFacts: {
     chicken_chintan: '下処理: 鶏ガラの腎臓と肝臓を取り、少量の水ですばやく洗います。長く水に浸すとうま味が抜けます。鶏足は爪を切り、切れ目を入れます。',
-    chicken_paitan: '下処理: 鶏ガラの腎臓と肝臓を取り、すばやく洗って下ゆでします。鶏足は爪を切り、切れ目を入れます。',
+    chicken_paitan: '下処理: 鶏足は爪を切り、切れ目を入れます。鶏ガラは、蒸すか下ゆでして火を通してから腎臓と肝臓を取ります。生のままでは取りにくいためです。',
     kombu: '産地の違う昆布は違うだしになります。1〜2時間で出がらしになった昆布を交換し、全部の量を数えます。',
     niboshi: '煮干しは、昆布と鰹節が作る土台に香りと個性を加えます。',
   },

@@ -2,6 +2,7 @@
 // Nothing is sent anywhere. The region (location) is never written and never imported.
 // Import is all-or-nothing: the file is checked field by field, and a bad file changes nothing.
 import { POT_MAX_FILL } from '../data/constants';
+import { PRE_COOKS } from '../data/methods';
 import { AppState, Book, ChashuPage, OilPage, PlanState, Session, Settings, SoupPage, TarePage, Tools } from '../store/types';
 import { validOilMl } from './oil';
 import { MIN_TARGET_C } from './chashu';
@@ -213,6 +214,8 @@ function advancedPlan(v: unknown): PlanState['advanced'] {
   const parts = arr(o.porkParts).map((x) => oneOf(x, ['leg', 'head', 'chicken-feet', 'back-bones', 'niboshi'] as const));
   return {
     chintanPrewarm: bool(o.chintanPrewarm), skimScum: oneOf(o.skimScum, ['skim', 'leave'] as const),
+    porkPreCook: o.porkPreCook === undefined ? 'blanch' : oneOf(o.porkPreCook, PRE_COOKS),
+    chickenPreCook: o.chickenPreCook === undefined ? 'steam' : oneOf(o.chickenPreCook, PRE_COOKS),
     porkParts: [...new Set(parts)], porkFinishAtMin: num(o.porkFinishAtMin, 0, 1e6), legHeadHours: num(o.legHeadHours, 10, 14),
     handBlenderFinish: bool(o.handBlenderFinish), katsuMethod: o.katsuMethod === undefined ? 'owner' : oneOf(o.katsuMethod, ['owner', 'simmer40'] as const), niboshiSoak: oneOf(o.niboshiSoak, ['30-minutes', 'overnight-in-fridge'] as const),
     niboshiStrength: oneOf(o.niboshiStrength, ['light', 'strong'] as const), niboshiSecondG: num(o.niboshiSecondG, 0, 1e8),

@@ -35,7 +35,9 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     chintanPrewarm: advanced?.chintanPrewarm,
     porkTotalMin: porkSchedule?.calculated ? porkSchedule.totalDurationMin : undefined,
     niboshiSoak: advanced?.niboshiSoak, niboshiStrength: advanced?.niboshiStrength, niboshiSecondG: advanced?.niboshiSecondG, skimScum: advanced?.skimScum, kombuReplacementAmountsG: advanced?.kombuReplacementAmountsG,
-    chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin } : undefined,
+    preCook: soup === 'pork' ? advanced?.porkPreCook : soup === 'chicken_paitan' ? advanced?.chickenPreCook : undefined,
+    bonesKg: part?.plan.ingredient.kind === 'bones' ? part.plan.ingredient.kg : undefined,
+    chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin, chickenKg: shared.chickenKg, preCook: advanced?.chickenPreCook } : undefined,
   }) : [];
   const step = steps[cook.index];
   const elapsedSec = cook.timerStartedAt === null ? 0 : (now - cook.timerStartedAt) / 1000;
