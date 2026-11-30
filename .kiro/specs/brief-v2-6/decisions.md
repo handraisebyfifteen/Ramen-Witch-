@@ -291,3 +291,9 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - The 85°C is gone. It replaces brief 7.4 "about 85°C, never boiling" for katsuobushi. It had been in the code since the first commit and in the brief's method table, with no owner decision on record (owner: 「約８５度でってだれが決めたの？」).
   - Thick-cut stays as it was (owner's choice: 薄削りだけ変える). It still goes into boiling water, then 5 minutes on low heat, or the 40-minute simmer.
 - Shellfish: from cold water, and when the shells open and the water comes to the boil, the shellfish come out and the heat goes off (owner: 「開いて沸いたら引き上げる」). This replaces brief 7.4 "hold 80-85°C for 10 minutes after the shells open". The hold step and its constants are gone. Shellfish has no timed step now, so the character select shows 「タイマーなし」 instead of 0分.
+
+## Character select: the team can be empty (owner, 2026-11-30)
+- Every witch can leave the team, the last one too (「キャラ選ぶ時にZeroの状態できないよね」). This replaces the rule that one witch always stays (「魔女は最低1人必要です。」).
+  - With no witch, the Plan tab shows only the character select. The team line says no one has joined yet, and the plan below waits for a witch. No combo name shows.
+  - The Cook tab asks for a witch on the Plan tab. The Bowl tab still calculates, and its broth line says no witch is picked and the broth counts as 0% salt.
+  - A backup taken with no witch restores. A plan still needs one witch or more to give amounts (brief: 魔女を1人または複数選ぶ).

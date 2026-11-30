@@ -231,7 +231,8 @@ function advancedPlan(v: unknown): PlanState['advanced'] {
 function plan(v: unknown): PlanState {
   const o = obj(v);
   const parts = arr(o.parts).map((x) => { const p = obj(x); return { soup: oneOf(p.soup, SOUP_KEYS), share: num(p.share, 0.001, 1e6) }; });
-  if (parts.length < 1 || parts.length > SOUP_KEYS.length || new Set(parts.map((p) => p.soup)).size !== parts.length) bad();
+  // An empty team is allowed: the character select can drop every witch (owner, 2026-11-30).
+  if (parts.length > SOUP_KEYS.length || new Set(parts.map((p) => p.soup)).size !== parts.length) bad();
   const pot = obj(o.pot);
   const amountsG = typedAmounts(o.amountsG);
   const advanced = advancedPlan(o.advanced);
