@@ -3,7 +3,7 @@ import { planFromState } from '../store/planFromState';
 import { localDate } from '../engine/date';
 import { SoupKey, planBatchL } from '../engine/plan';
 import { evaluateSession, proposeOverride } from '../engine/session';
-import { buildTimeline, extractionProgress, visibleSteps } from '../engine/timeline';
+import { boilTimerChoices, buildTimeline, extractionProgress, TimelineOpts, visibleSteps } from '../engine/timeline';
 import { Strings } from '../i18n/strings';
 import { update, uid } from '../store/store';
 import { AppState, BodyNote, Session } from '../store/types';
@@ -30,7 +30,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   const sharedHere = soup === 'pork' && shared !== null;
   const advanced = plan.advanced;
   const porkSchedule = advanced ? porkReverseSchedule({ parts: advanced.porkParts, finishAtMin: advanced.porkFinishAtMin, legHeadHours: advanced.legHeadHours, handBlenderFinish: advanced.handBlenderFinish }) : null;
-  const steps = soup ? buildTimeline(soup, {
+  const timelineOpts: TimelineOpts = {
     thickCutKatsuobushi: plan.thickCut, thickCutMethod: advanced?.katsuMethod, finishedL: part?.finishedL,
     chintanPrewarm: advanced?.chintanPrewarm,
     porkTotalMin: porkSchedule?.calculated ? porkSchedule.totalDurationMin : undefined,
@@ -38,7 +38,11 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     preCook: soup === 'pork' ? advanced?.porkPreCook : soup === 'chicken_paitan' ? advanced?.chickenPreCook : undefined,
     bonesKg: part?.plan.ingredient.kind === 'bones' ? part.plan.ingredient.kg : undefined,
     chickenInPot: sharedHere && shared ? { afterMin: shared.chickenInAfterMin, chickenKg: shared.chickenKg, preCook: advanced?.chickenPreCook } : undefined,
-  }) : [];
+  };
+  // The long boil's timer length is asked before the first step (owner, 2026-11-30). Only a real choice is asked.
+  const timerChoices = soup ? boilTimerChoices(soup, timelineOpts) : [];
+  const askTimers = timerChoices.length > 1 && cook.everyH == null && cook.index === 0 && cook.timerStartedAt === null;
+  const steps = soup ? buildTimeline(soup, { ...timelineOpts, boilEveryMin: (cook.everyH ?? 1) * 60 }) : [];
   const step = steps[cook.index];
   const elapsedSec = cook.timerStartedAt === null ? 0 : (now - cook.timerStartedAt) / 1000;
   const timerSec = (step?.timerMin ?? 0) * 60;
@@ -69,7 +73,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       <section>
         <h3>{t.pickSoup}</h3>
         {combo.parts.filter((p) => !(shared && p.soup === 'chicken_paitan')).map((p) => (
-          <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null })}>
+          <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null, everyH: null })}>
             {p.soup === 'pork' && shared ? t.sharedPotTitle : soupName(t, p.soup, plan.porkBones)}
           </button>
         ))}
@@ -82,7 +86,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       <section>
         <h3>{t.soups[soup]}</h3>
         <p className="card">{t.chickenInPorkPot}</p>
-        <button onClick={() => setCook({ soup: 'pork', index: 0, timerStartedAt: null })}>{t.openPorkPot}</button>
+        <button onClick={() => setCook({ soup: 'pork', index: 0, timerStartedAt: null, everyH: null })}>{t.openPorkPot}</button>
       </section>
     );
   }
@@ -102,6 +106,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       </div>
       {plan.pot.type === 'pressure' && <p className="card" role="note">{t.pressureNote}</p>}
       <AdvancedBatchOptions t={t} state={state} editable={false} />
+      {askTimers ? <TimerAsk t={t} soup={soup} choices={timerChoices} onPick={(everyH) => setCook({ everyH })} /> : <>
       <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
       <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
 
@@ -159,8 +164,30 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
           ))}
         </ol>
       )}
-      <button onClick={() => { setEarlyFor(null); setCook({ soup: null, index: 0, timerStartedAt: null }); }}>{t.resetCook}</button>
+      </>}
+      <button onClick={() => { setEarlyFor(null); setCook({ soup: null, index: 0, timerStartedAt: null, everyH: null }); }}>{t.resetCook}</button>
     </section>
+  );
+}
+
+/** Asked before the first step: how long each long-boil timer runs (owner, 2026-11-30). */
+function TimerAsk({ t, soup, choices, onPick }: {
+  t: Strings; soup: SoupKey; choices: ReturnType<typeof boilTimerChoices>; onPick: (everyH: number) => void;
+}) {
+  return (
+    <div className="card">
+      <h3>{t.timerAsk}</h3>
+      <p className="small">{t.timerAskHint}</p>
+      {(soup === 'pork' || soup === 'chicken_paitan') && <p className="small">{t.timerHalfStop}</p>}
+      {choices.map(({ everyH, timersMin }) => {
+        const even = timersMin.every((min) => min === timersMin[0]);
+        return (
+          <button key={everyH} type="button" onClick={() => onPick(everyH)}>
+            {t.timerChoice(t.fmtDuration(even ? timersMin[0] : everyH * 60), timersMin.length, even)}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

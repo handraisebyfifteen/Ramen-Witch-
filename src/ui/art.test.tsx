@@ -71,7 +71,7 @@ describe('witch art (costume theme)', () => {
     const t = STRINGS.en;
     const s = defaultState();
     s.settings.assist = 'full';
-    s.cook = { soup: 'pork', index: 0, timerStartedAt: null };
+    s.cook = { soup: 'pork', index: 0, timerStartedAt: null, everyH: 1 }; // timers already picked
     const html = renderToString(<CookView t={t} state={s} />);
     expect(html).toContain(`src="${WITCH_ART.pork.src}"`);
     expect(html).toContain('class="bubble"');

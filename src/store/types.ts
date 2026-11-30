@@ -65,6 +65,11 @@ export interface CookState {
   index: number;
   /** Epoch ms when the current step's timer started. */
   timerStartedAt: number | null;
+  /**
+   * Hours per long-boil timer, asked before cooking starts (owner, 2026-11-30). Null or missing: not asked yet.
+   * A cook already under way without it uses one hour, as before.
+   */
+  everyH?: number | null;
 }
 
 export interface TarePage {

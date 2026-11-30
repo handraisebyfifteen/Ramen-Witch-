@@ -172,7 +172,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
               {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
             <button onClick={() => {
-              update((s) => ({ ...s, cook: { soup: 'pork', index: 0, timerStartedAt: null } }));
+              update((s) => ({ ...s, cook: { soup: 'pork', index: 0, timerStartedAt: null, everyH: null } }));
               go('cook');
             }}>{t.goCook}</button>
           </div>
@@ -224,7 +224,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
               <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
                 {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
               <button onClick={() => {
-                update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null } }));
+                update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null, everyH: null } }));
                 go('cook');
               }}>{t.goCook}</button>
             </>}
