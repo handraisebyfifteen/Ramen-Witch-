@@ -17,8 +17,9 @@ describe('katsuobushi: thin or thick-cut is a visible choice (owner, 2026-11-30)
       const s = defaultState();
       s.plan.parts = [{ soup: 'katsuobushi', share: 1 }];
       const plan = renderToString(<PlanView t={t} state={s} go={() => {}} />);
-      expect(plan).toContain(`<option value="thin" selected="">${esc(t.katsuCuts.thin(K.tempC, K.thinMin))}</option>`);
+      expect(plan).toContain(`<option value="thin" selected="">${esc(t.katsuCuts.thin(K.thinMin))}</option>`);
       expect(plan).toContain(esc(t.katsuCuts.thick(K.thickLowMin)));
+      expect(t.katsuCuts.thin(K.thinMin)).not.toMatch(/85/); // into boiling water since 2026-11-30
       s.cook = { soup: 'katsuobushi', index: 0, timerStartedAt: null };
       s.plan.thickCut = true;
       const cook = renderToString(<CookView t={t} state={s} />);

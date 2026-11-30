@@ -7,7 +7,7 @@ export type StepKey =
   | 'steamStart' | 'steamFlip' | 'steamFinish' | 'steamRinse' | 'blanchChicken' | 'cleanChicken' | 'prepChicken'
   | 'kfHeat' | 'kfSteep' | 'kfThickLow' | 'kfThickAlt' | 'kfCoolSmall' | 'kfCoolLarge' | 'kfStrain'
   | 'kbSoak' | 'kbRemove' | 'kbReplace' | 'kbStrainCool'
-  | 'shCold' | 'shOpen' | 'shHold' | 'shPull'
+  | 'shCold' | 'shOpen' | 'shPull'
   | 'nbPrep' | 'nbSoak' | 'nbSoakFridge' | 'nbSimmer' | 'nbCool' | 'nbSecondRest' | 'nbSecondHeat' | 'nbStrain'
   | 'chintanPrewarm'
   | 'strain';
@@ -24,11 +24,13 @@ export interface Step {
   timerMin?: number;
   /** Reminder icon for the ghost. */
   ghost?: 'topup' | 'stop' | 'heat';
-  params?: { n?: number; of?: number; from?: number; to?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean };
+  params?: { n?: number; to?: number; of?: number; tempC?: number; maxC?: number; min?: number; grams?: number; skim?: boolean; steam?: boolean; thin?: boolean };
   final?: boolean;
 }
 
 export interface TimelineOpts {
+  /** Length of each long-boil timer in minutes, picked before cooking starts (owner, 2026-11-30). Default 60. */
+  boilEveryMin?: number;
   thickCutKatsuobushi?: boolean;
   thickCutMethod?: 'owner' | 'simmer40';
   finishedL?: number;
@@ -48,31 +50,24 @@ export interface TimelineOpts {
    * The chicken is blanched or steamed and cleaned first; a reminder comes that long before it goes in.
    */
   chickenInPot?: { afterMin: number; chickenKg?: number; preCook?: PreCook };
-  /**
-   * Long boils (chicken chintan, chicken paitan, pork): the timer rings every this many hours (owner, 2026-11-30:
-   * not every hour of a 12-hour boil; ask the cook). 0 or absent: only at the change of stage and at the end.
-   */
-  checkEveryH?: number;
 }
 
-/** The long boils whose timer the cook spaces out. */
-export const LONG_BOILS: readonly SoupKey[] = ['chicken_chintan', 'chicken_paitan', 'pork'];
-export const CHECK_EVERY_H_CHOICES = [1, 2, 3, 4] as const;
-const hoursText = (min: number) => Number((min / 60).toFixed(2));
-
 /**
- * One stage of a long boil (`durationMin`, starting `offsetMin` into a boil of `totalMin`), as timer steps of
- * `everyH` hours each, the last one shorter if needed. No interval: one timer for the whole stage.
- * Each step says which hours it covers: from `from` to `to` of `of` hours.
+ * A long boil cut into timers of `everyMin` (the last one takes what is left). Each step names the hours it covers,
+ * counted in the whole boil: hour n, or hours n to `to`, of `of`.
  */
-function boilSegments(prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined, offsetMin: number, totalMin: number, everyH?: number): Step[] {
-  const every = everyH && everyH > 0 ? everyH * 60 : durationMin;
-  return Array.from({ length: Math.max(1, Math.ceil(durationMin / every)) }, (_, index) => {
-    const start = index * every;
-    const timerMin = Math.min(every, durationMin - start);
+function boilSegments(
+  prefix: string, key: StepKey, witch: Witch6, durationMin: number, ghost: Step['ghost'] | undefined,
+  offsetMin: number, totalMin: number, everyMin = 60,
+): Step[] {
+  const every = Number.isFinite(everyMin) && everyMin > 0 ? everyMin : 60;
+  return Array.from({ length: Math.ceil(durationMin / every) }, (_, index) => {
+    const startMin = offsetMin + index * every;
+    const timerMin = Math.min(every, durationMin - index * every);
+    const n = Math.floor(startMin / 60) + 1;
     return {
       id: `${prefix}${index + 1}`, key, witch, important: index === 0, timerMin, ghost,
-      params: { from: hoursText(offsetMin + start), to: hoursText(offsetMin + start + timerMin), of: hoursText(totalMin) },
+      params: { n, to: Math.max(n, Math.ceil((startMin + timerMin) / 60)), of: Math.ceil(totalMin / 60) },
     };
   });
 }
@@ -125,13 +120,12 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         ...(opts.chintanPrewarm ? [{ id: 'prewarm', key: 'chintanPrewarm' as const, witch: 'chicken' as const, important: true, timerMin: 60, params: { tempC: 50, min: 60 } }] : []),
         { id: 'heat', key: 'heat85', witch: 'chicken', important: true, ghost: 'heat', params: { tempC: M.chintan.tempC, maxC: M.chintan.maxC, skim: opts.skimScum !== 'leave' } },
-        ...boilSegments('hold', 'holdChintan', 'chicken', M.chintan.minutes, 'topup', 0, M.chintan.minutes, opts.checkEveryH),
+        ...boilSegments('hold', 'holdChintan', 'chicken', M.chintan.minutes, 'topup', 0, M.chintan.minutes, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
       break;
     case 'chicken_paitan': {
-      const totalMin = M.paitan.minutes;
-      const halfMin = totalMin / 2;
+      const halfMin = M.paitan.minutes / 2;
       const clean: Step = { id: 'clean', key: 'cleanChicken', witch: 'chicken', important: true };
       steps = [
         ...(opts.preCook === 'blanch'
@@ -140,9 +134,9 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         clean,
         { id: 'setup', key: 'bonesSetup', witch: 'chicken', important: true },
         { id: 'heat', key: 'heatBoil', witch: 'chicken', important: true, ghost: 'heat' },
-        ...boilSegments('top', 'boilTopup', 'chicken', halfMin, 'topup', 0, totalMin, opts.checkEveryH),
+        ...boilSegments('top', 'boilTopup', 'chicken', halfMin, 'topup', 0, M.paitan.minutes, opts.boilEveryMin),
         { id: 'stop', key: 'stopTopping', witch: 'chicken', important: true, ghost: 'stop' },
-        ...boilSegments('red', 'boilReduce', 'chicken', halfMin, undefined, halfMin, totalMin, opts.checkEveryH),
+        ...boilSegments('red', 'boilReduce', 'chicken', halfMin, undefined, halfMin, M.paitan.minutes, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'chicken', important: true },
       ];
       break;
@@ -158,9 +152,9 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
             { id: 'blanch', key: 'blanch' as const, witch: 'pork' as const, important: true, timerMin: M.pork.blanchMin, params: { min: M.pork.blanchMin } },
             { id: 'discard', key: 'discardBlanch' as const, witch: 'pork' as const, important: true }]),
         { id: 'heat', key: 'heatBoil', witch: 'pork', important: true, ghost: 'heat' },
-        ...boilSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin, opts.checkEveryH),
+        ...boilSegments('top', 'boilTopup', 'pork', halfMin, 'topup', 0, totalMin, opts.boilEveryMin),
         { id: 'stop', key: 'stopTopping', witch: 'pork', important: true, ghost: 'stop' },
-        ...boilSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin, opts.checkEveryH),
+        ...boilSegments('red', 'boilReduce', 'pork', halfMin, undefined, halfMin, totalMin, opts.boilEveryMin),
         { id: 'strain', key: 'strain', witch: 'pork', important: true },
       ];
       if (opts.chickenInPot) {
@@ -189,7 +183,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
         { id: 'cool', key: opts.finishedL !== undefined && opts.finishedL <= 3 ? 'kfCoolSmall' : 'kfCoolLarge', witch: 'katsuobushi', important: true },
         { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
       ]) : [
-        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat', params: { tempC: M.katsuobushi.tempC } },
+        // Owner, 2026-11-30: into boiling water, heat off before it boils again (no 85°C).
+        { id: 'heat', key: 'kfHeat', witch: 'katsuobushi', important: true, ghost: 'heat', params: { thin: true } },
         { id: 'steep', key: 'kfSteep', witch: 'katsuobushi', important: true, timerMin: M.katsuobushi.thinMin, params: { min: M.katsuobushi.thinMin } },
         { id: 'strain', key: 'kfStrain', witch: 'katsuobushi', important: true },
       ];
@@ -206,8 +201,8 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
     case 'shellfish':
       steps = [
         { id: 'cold', key: 'shCold', witch: 'shellfish', important: true },
-        { id: 'open', key: 'shOpen', witch: 'shellfish', important: true },
-        { id: 'hold', key: 'shHold', witch: 'shellfish', important: true, timerMin: M.shellfish.afterOpenMin, ghost: 'heat', params: { min: M.shellfish.afterOpenMin } },
+        // Owner, 2026-11-30: lift out when the shells open and it comes to the boil; no 80-85°C hold.
+        { id: 'open', key: 'shOpen', witch: 'shellfish', important: true, ghost: 'heat' },
         { id: 'pull', key: 'shPull', witch: 'shellfish', important: true },
       ];
       break;
@@ -234,6 +229,27 @@ export function buildTimeline(soup: SoupKey, opts: TimelineOpts = {}): Step[] {
 }
 
 export const totalTimerMin = (steps: Step[]) => steps.reduce((s, x) => s + (x.timerMin ?? 0), 0);
+
+/** Timer lengths the cook can pick for a long boil, in hours (owner, 2026-11-30: 1 h × 12, 2 h × 6, 3, 6, 12 h). */
+export const BOIL_EVERY_HOURS = [1, 2, 3, 6, 12] as const;
+const BOIL_KEYS: readonly StepKey[] = ['holdChintan', 'boilTopup', 'boilReduce'];
+
+/**
+ * The long-boil timers at each length the cook can pick. A length that gives the same timers as a shorter one is
+ * left out: the bone broths always stop once at the half, to stop topping up, so a timer never runs past it.
+ * Empty when the broth has no long boil.
+ */
+export function boilTimerChoices(soup: SoupKey, opts: TimelineOpts = {}): { everyH: number; timersMin: number[] }[] {
+  const seen = new Set<string>();
+  return BOIL_EVERY_HOURS.flatMap((everyH) => {
+    const timersMin = buildTimeline(soup, { ...opts, boilEveryMin: everyH * 60 })
+      .filter((step) => BOIL_KEYS.includes(step.key)).map((step) => step.timerMin ?? 0);
+    const key = timersMin.join(',');
+    if (timersMin.length === 0 || seen.has(key)) return [];
+    seen.add(key);
+    return [{ everyH, timersMin }];
+  });
+}
 
 /** Extraction progress 0..1 from completed steps and elapsed minutes in the current one. */
 export function extractionProgress(steps: Step[], currentIndex: number, elapsedInCurrentMin: number): number {

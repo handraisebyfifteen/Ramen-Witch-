@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { comboName } from '../engine/combo';
+import { ComboPart, comboName } from '../engine/combo';
 import { SoupKey, witchOfSoup } from '../engine/plan';
 import { buildTimeline, totalTimerMin, Witch6 } from '../engine/timeline';
 import { Strings } from '../i18n/strings';
@@ -36,14 +36,16 @@ const gauge = (min: number) => Math.max(6, Math.round((100 * Math.log1p(min)) / 
  */
 export function WitchSelect({ t, costume, picked, onToggle }: {
   t: Strings; costume: boolean; picked: Witch6[];
-  /** Adds or removes the witch. The team may be empty (owner, 2026-11-30). */
+  /** Adds or removes a witch. Every witch can leave, so the team can be empty (owner, 2026-11-30). */
   onToggle: (w: Witch6) => void;
 }) {
   const [focus, setFocus] = useState<Witch6>(picked[0] ?? WITCHES[0]);
   const order = picked.indexOf(focus);
   const profile = t.witchProfiles[focus];
   const soups = SOUPS_OF[focus];
-  const timerText = soups.map((soup) => (soups.length > 1 ? `${t.chickenStyleShort[soup]} ${t.fmtDuration(TIMER_MIN[soup])}` : t.fmtDuration(TIMER_MIN[soup])));
+  // Shellfish has no timed step since 2026-11-30 (lifted out at the boil), so it reads "No timer", not "0 min".
+  const timerOf = (soup: SoupKey) => (TIMER_MIN[soup] > 0 ? t.fmtDuration(TIMER_MIN[soup]) : t.csNoTimer);
+  const timerText = soups.map((soup) => (soups.length > 1 ? `${t.chickenStyleShort[soup]} ${timerOf(soup)}` : timerOf(soup)));
 
   const preview = (w: Witch6) => { if (w !== focus) setFocus(w); };
   const pick = (w: Witch6) => { setFocus(w); onToggle(w); };
@@ -90,7 +92,7 @@ export function WitchSelect({ t, costume, picked, onToggle }: {
       </div>
 
       <div className="cs-team">
-        <span className="cs-combo">{picked.length === 0 ? t.csPickPrompt : t.comboNames[comboName(picked.length)]}</span>
+        <span className="cs-combo">{picked.length > 0 ? t.comboNames[comboName(picked.length)] : t.csNoTeam}</span>
         <span className="cs-team-members">
           {picked.map((w) => <WitchImage key={w} witch={w} t={t} mode="figure" size={56} lazy decorative />)}
         </span>
@@ -101,3 +103,13 @@ export function WitchSelect({ t, costume, picked, onToggle }: {
 
 /** The witches in the plan, in the order they were picked. */
 export const pickedWitches = (parts: { soup: SoupKey }[]): Witch6[] => parts.map((p) => witchOfSoup(p.soup));
+
+/**
+ * Tapping a tile: a picked witch leaves, any other joins at the end. The last witch can leave too, so the team can be
+ * empty (owner, 2026-11-30). The chicken joins as chintan.
+ */
+export function toggleWitchParts(parts: ComboPart[], w: Witch6): ComboPart[] {
+  return parts.some((p) => witchOfSoup(p.soup) === w)
+    ? parts.filter((p) => witchOfSoup(p.soup) !== w)
+    : [...parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }];
+}

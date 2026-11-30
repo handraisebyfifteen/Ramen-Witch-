@@ -335,6 +335,3 @@ html[data-theme='plain'] .guest-select .cs-plate { padding: 16px 18px; }
 html[data-theme='plain'] .pour-chip i { box-shadow: 0 0 0 1px var(--rule); }
 html[data-theme='plain'] .confirm-early { background: var(--paper); border-color: var(--leaf); }
 html[data-theme='plain'] .summon-veil { background: radial-gradient(circle at center, #fffdf3 0%, #f4e2b0 55%, #e2c88e 100%); }
-
-/* Owner, 2026-11-30: the long-boil timer question stands out until it is answered. */
-.boil-every.ask { outline: 2px solid var(--gold); outline-offset: 2px; }

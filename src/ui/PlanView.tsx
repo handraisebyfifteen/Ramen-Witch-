@@ -10,7 +10,7 @@ import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, va
 import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
 import { chickenPrepLeadMin, Witch6 } from '../engine/timeline';
-import { pickedWitches, WitchSelect } from './WitchSelect';
+import { pickedWitches, toggleWitchParts, WitchSelect } from './WitchSelect';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { Strings } from '../i18n/strings';
 import { update } from '../store/store';
@@ -49,19 +49,18 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
     const split = porkBoneKinds(porkBones, kg);
     return porkBones === 'pork-beef' ? ` (${t.porkBeefSplit(fmtWeightG(split.porkKg * 1000, units), fmtWeightG(split.beefKg * 1000, units))})` : '';
   };
-  // Owner, 2026-11-30: the team can be empty, so a single witch is picked by clearing the others first.
-  const toggleWitch = (w: Witch6) => {
-    const has = plan.parts.some((p) => witchOfSoup(p.soup) === w);
-    setPlan({ parts: has ? plan.parts.filter((p) => witchOfSoup(p.soup) !== w) : [...plan.parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }] });
-  };
+  const toggleWitch = (w: Witch6) => setPlan({ parts: toggleWitchParts(plan.parts, w) });
 
   const setPart = (i: number, patch: Partial<{ soup: SoupKey; share: number }>) =>
     setPlan({ parts: plan.parts.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
 
+  const select = <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />;
+  // No witch picked: there is no broth to plan yet, so only the character select shows.
+  if (plan.parts.length === 0) return <section>{select}<p className="small">{t.pickWitchFirst}</p></section>;
+
   return (
     <section>
-      <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />
-      {plan.parts.length === 0 ? <p className="card">{t.noWitchYet}</p> : <>
+      {select}
       {plan.parts.some((p) => witchOfSoup(p.soup) === 'chicken') && (
         <label>{t.chickenStyle}
           <select value={plan.parts.find((p) => witchOfSoup(p.soup) === 'chicken')?.soup} onChange={(e) => {
@@ -169,7 +168,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
               {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
             <button onClick={() => {
-              update((s) => ({ ...s, cook: { soup: 'pork', index: 0, timerStartedAt: null } }));
+              update((s) => ({ ...s, cook: { soup: 'pork', index: 0, timerStartedAt: null, everyH: null } }));
               go('cook');
             }}>{t.goCook}</button>
           </div>
@@ -221,7 +220,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
               <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
                 {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
               <button onClick={() => {
-                update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null } }));
+                update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null, everyH: null } }));
                 go('cook');
               }}>{t.goCook}</button>
             </>}
@@ -232,7 +231,6 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
       {plan.parts.length > 1 && <><p className="small">{t.noFixedRatio}</p><p className="small">{t.comboWays}</p></>}
       <AdvancedBatchOptions t={t} state={state} />
       <p className="small">{t.tip}</p>
-      </>}
     </section>
   );
 }
@@ -277,14 +275,15 @@ function RichnessInfo({ t, units, soup, perL, kg, richness, typed, bowlMl }: {
 }
 
 /**
- * Owner, 2026-11-30: thin flakes steep briefly; thick-cut flakes go in, stay 5 minutes on low heat, and steep off the
- * heat until the broth cools. The cut is a plain choice with its method, on the Plan tab and before cooking starts.
+ * Owner, 2026-11-30: thin flakes go into boiling water and the heat goes off before it boils again; thick-cut flakes
+ * go in, stay 5 minutes on low heat, and steep off the heat until the broth cools. The cut is a plain choice with its
+ * method, on the Plan tab and before cooking starts.
  */
 export function KatsuCut({ t, thick, onChange, disabled }: { t: Strings; thick: boolean; onChange: (thick: boolean) => void; disabled?: boolean }) {
   return (
     <label>{t.katsuCut}
       <select disabled={disabled} value={thick ? 'thick' : 'thin'} onChange={(e) => onChange(e.target.value === 'thick')}>
-        <option value="thin">{t.katsuCuts.thin(METHOD.katsuobushi.tempC, METHOD.katsuobushi.thinMin)}</option>
+        <option value="thin">{t.katsuCuts.thin(METHOD.katsuobushi.thinMin)}</option>
         <option value="thick">{t.katsuCuts.thick(METHOD.katsuobushi.thickLowMin)}</option>
       </select>
     </label>

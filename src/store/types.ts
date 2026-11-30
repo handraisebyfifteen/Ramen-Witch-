@@ -58,11 +58,6 @@ export interface PlanState {
   sharePot?: boolean;
   /** Owner, 2026-11-29: the pork witch's bones (pork, beef, or both). Absent means pork. */
   porkBones?: PorkBones;
-  /**
-   * Owner, 2026-11-30: how many hours apart the timer rings during a long boil (1-4), or 0 for only at the change
-   * of stage. Absent: not asked yet; the Cook tab asks, and until then the timer rings only at the change of stage.
-   */
-  checkEveryH?: number;
 }
 
 export interface CookState {
@@ -70,6 +65,11 @@ export interface CookState {
   index: number;
   /** Epoch ms when the current step's timer started. */
   timerStartedAt: number | null;
+  /**
+   * Hours per long-boil timer, asked before cooking starts (owner, 2026-11-30). Null or missing: not asked yet.
+   * A cook already under way without it uses one hour, as before.
+   */
+  everyH?: number | null;
 }
 
 export interface TarePage {

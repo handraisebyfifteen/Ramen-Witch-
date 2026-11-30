@@ -277,8 +277,33 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Only in a chintan pot. Not in a paitan: the rolling boil breaks the meat apart (「パイタンだと煮崩れするから基本やらない」). The card says so in one line; it does not look at the plan.
   - Time in the tare (owner's answer): about 30 minutes, a guide (「タレで煮るのは30分くらいでいいよ」), `NIBUTA_TARE_MIN`.
 
+## Long-boil timers: the cook picks the length first (owner, 2026-11-30)
+- Before the first step of chicken chintan, chicken paitan or pork, the cook screen asks how long each timer runs (「最初にタイマーはどうするか聞くべき。1時間タイマーを１２回やるのか2時間タイマーを６回、それに準じた3時間タイマー、6時間タイマー、12時間タイマー欲しいな」). Before this every long boil ran in one-hour timers.
+  - The lengths are 1, 2, 3, 6 and 12 hours. Each choice is shown as the timers it gives for that broth (a 12-hour pork boil: 1時間 × 12回, 2時間 × 6回, 3時間 × 4回, 6時間 × 2回). A length that does not divide the boil leaves a shorter last timer (chintan at 3 hours: 3時間ごと（2回）).
+  - Paitan and pork still stop once at the half, where the water top-ups end, so no timer runs past it. A length that gives the same timers as a shorter one is not offered: for a 12-hour pork boil, 12 hours is the same as 6 hours × 2 and is left out. Whether to keep the half stop with long timers is Claude's choice, to be confirmed by the owner.
+  - The total time does not change. Each step names the hours it covers (12時間中の3〜4時間目).
+  - The shared pot still puts the chicken in at its minute; the timer it falls in is split there.
+  - Seafood broths have no long boil and are not asked. A cook already under way from before keeps one-hour timers.
+
+## Katsuobushi and shellfish: in first, heat off before the boil (owner, 2026-11-30)
+- For both, the ingredient goes in first and the heat goes off before the water boils (「鰹節も貝もそうなんだけど具材を入れて沸騰する前に火を止める」).
+- Thin-cut katsuobushi: bring the water to the boil, add the flakes, turn off the heat before it boils again, leave 2 minutes off the heat, strain (owner: 「沸騰した鍋に鰹入れるんだよ」). Before this the water was heated to about 85°C and the heat went off before the flakes went in.
+  - The 85°C is gone. It replaces brief 7.4 "about 85°C, never boiling" for katsuobushi. It had been in the code since the first commit and in the brief's method table, with no owner decision on record (owner: 「約８５度でってだれが決めたの？」).
+  - Thick-cut stays as it was (owner's choice: 薄削りだけ変える). It still goes into boiling water, then 5 minutes on low heat, or the 40-minute simmer.
+- Shellfish: from cold water, and when the shells open and the water comes to the boil, the shellfish come out and the heat goes off (owner: 「開いて沸いたら引き上げる」). This replaces brief 7.4 "hold 80-85°C for 10 minutes after the shells open". The hold step and its constants are gone. Shellfish has no timed step now, so the character select shows 「タイマーなし」 instead of 0分.
+
+## Character select: the team can be empty (owner, 2026-11-30)
+- Every witch can leave the team, the last one too (「キャラ選ぶ時にZeroの状態できないよね」). This replaces the rule that one witch always stays (「魔女は最低1人必要です。」).
+  - With no witch, the Plan tab shows only the character select. The team line says no one has joined yet, and the plan below waits for a witch. No combo name shows.
+  - The Cook tab asks for a witch on the Plan tab. The Bowl tab still calculates, and its broth line says no witch is picked and the broth counts as 0% salt.
+  - A backup taken with no witch restores. A plan still needs one witch or more to give amounts (brief: 魔女を1人または複数選ぶ).
+
 ## Long-boil timer, katsuobushi cut, empty team (owner, 2026-11-30)
 - Long boils (chicken chintan, chicken paitan, pork) no longer stop the cook every hour (owner: 「12時間煮込みで1時間ずつタイマー止めるのはやめて。だったら何時間おきのタイマーにするかを確認した方がいい」). The Cook tab asks how many hours apart the timer rings: every 1, 2, 3 or 4 hours, or only at the change of stage (stop topping up) and at the end. Until the cook chooses, it rings only at the change of stage and at the end, and the question is outlined. Once the boil has started, the spacing stays. Each timer step says the hours it covers (「全12時間のうち0〜2時間」). An interval that does not divide a stage leaves a shorter last timer, and no minute is lost. The choice is kept in the plan (`checkEveryH`) and in backups.
 - Katsuobushi (owner: 「薄削りならこの表記でいいんだけど厚削りなら入れて弱火で5分加熱して止めて冷めるまで待つ」): the thick-cut steps were already built that way (brief v3.3: in at the boil, 5 minutes on low heat, heat off and steep until it cools; over 3 L is cooled actively). The cut was only a 厚削り checkbox on the Plan tab, so it becomes a choice that shows each method (薄削り: 約85°Cの湯で2分 / 厚削り: 弱火で5分、火を止めて冷めるまで), on the Plan tab and at the top of the katsuobushi cooking guide until the first step is done.
 - The witch team can be empty (owner: 「魔女を選ぶ時に０の状態はできないの？ 煮干しや貝単体で選ぶ時一個選んで消すってやり方できないね」). Tapping the last witch removes her. With no witch, Plan says to pick one and shows no batch, Cook says to pick a witch first, and Bowl says the broth counts as 0% salt for now. Backups accept an empty team.
 - Seasoned egg (owner: 「熱湯から7分で割れないように丁寧に入れる。あと、黄身が中心に来るように最初の１−２分はゆっくり混ぜる」): boiling-water start, 7 minutes from when the egg goes in; lower it on a ladle gently so it does not crack; stir slowly for the first 1-2 minutes so the yolk sits in the middle; then cool in cold water and peel. `EGG_BOIL_MIN` is no longer a placeholder. Claude's research before the decision (most sources start in boiling water for a repeatable time; a cold-water start shifts with the pot, the water and the season) is in the conversation of 2026-11-30, not in the app.
+- Merged after PRs #17, #18 and #19 (2026-11-30). Where they overlap, those win:
+  - The timer question is the one in "Long-boil timers: the cook picks the length first" (1, 2, 3, 6 or 12 hours, asked before the first step, kept with the cook). The 1-4 hours or stage-only choice in `plan.checkEveryH` was not merged.
+  - The empty team is the one in "Character select: the team can be empty". The test that nothing shows NaN with no witch was kept.
+  - The thin-cut label follows "Katsuobushi and shellfish": 薄削り: 沸騰した湯に入れ、再び沸く前に火を止めて2分, not 約85°Cの湯で2分.

@@ -1,11 +1,10 @@
 // Method and time table (brief 7.4). OWNER REVIEW (brief v3.0 section 15: method and time table): initial values.
 export const METHOD = {
-  katsuobushi: { tempC: 85, thinMin: 2, thickLowMin: 5, thickAltMin: 40 }, // v3.3: thick 5 min low, then off-heat steep; alt up to 40 min
+  katsuobushi: { thinMin: 2, thickLowMin: 5, thickAltMin: 40 }, // v3.3: thick 5 min low, then off-heat steep; alt up to 40 min
   chintan: { tempC: 85, maxC: 93, minutes: 240 },
   paitan: { minutes: 360, blanchMin: 5 }, // blanch: a quick dip until the surface turns white (research; owner approved 2026-11-30)
   pork: { blanchMin: 15, minutes: 480 }, // blanch 10-20 min, then rolling boil
   kombu: { tempC: 60, minutes: 60 },
-  shellfish: { afterOpenMin: 10, holdLowC: 80, holdHighC: 85 },
   niboshi: { soakMin: 30, simmerMin: 5 },
 } as const;
 

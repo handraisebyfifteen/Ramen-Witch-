@@ -55,7 +55,7 @@ describe('timeline', () => {
   });
   it('bone soups stop topping up at the half', () => {
     for (const soup of ['chicken_paitan', 'pork'] as const) {
-      const steps = buildTimeline(soup, { checkEveryH: 1 });
+      const steps = buildTimeline(soup);
       const stop = steps.findIndex((s) => s.key === 'stopTopping');
       const timed = steps.slice(0, stop).filter((s) => s.key === 'boilTopup').length;
       expect(timed * 60).toBe((soup === 'pork' ? 480 : 360) / 2);
@@ -76,7 +76,7 @@ describe('timeline', () => {
     }
   });
   it('minimal and standard hide detail steps', () => {
-    const s = buildTimeline('chicken_paitan', { checkEveryH: 1 });
+    const s = buildTimeline('chicken_paitan');
     expect(visibleSteps(s, 'full')).toHaveLength(s.length);
     expect(visibleSteps(s, 'minimal').length).toBeLessThan(s.length);
   });
@@ -233,6 +233,26 @@ describe('v3.3 cooking timeline options', () => {
     expect(alternative.map((x) => x.key)).toEqual(['kfHeat', 'kfThickAlt', 'kfStrain']);
     expect(totalTimerMin(alternative)).toBe(40);
   });
+  it('thin katsuobushi and shellfish go in first, then the heat goes off before the boil (owner, 2026-11-30)', () => {
+    const thin = buildTimeline('katsuobushi');
+    expect(thin.map((x) => x.key)).toEqual(['kfHeat', 'kfSteep', 'kfStrain']);
+    expect(thin.find((x) => x.timerMin)?.key).toBe('kfSteep');
+    const shell = buildTimeline('shellfish');
+    expect(shell.map((x) => x.key)).toEqual(['shCold', 'shOpen', 'shPull']);
+    expect(totalTimerMin(shell)).toBe(0);
+    for (const lang of ['ja', 'en'] as const) {
+      const steps = STRINGS[lang].steps;
+      // Into boiling water, not about 85°C (owner: 「沸騰した鍋に鰹入れるんだよ」).
+      const heat = steps.kfHeat.text(thin[0].params ?? {});
+      const order = lang === 'ja' ? ['湯を沸騰させ', 'かつお節を入れます', '再び沸騰する前に火を止めます'] : ['Bring the water to the boil', 'add the bonito flakes', 'Turn off the heat before it boils again'];
+      const at = order.map((x) => heat.indexOf(x));
+      expect(at.every((x) => x >= 0)).toBe(true);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(heat).not.toMatch(/85/);
+      expect(steps.shOpen.text({})).toContain(lang === 'ja' ? '引き上げて火を止めます' : 'lift the shellfish out and turn off the heat');
+      expect(steps.shOpen.text({})).not.toMatch(/80|85/);
+    }
+  });
   it('adds optional chicken prewarm and two-stage refrigerated niboshi', () => {
     const chicken = buildTimeline('chicken_chintan', { chintanPrewarm: true });
     expect(chicken[0].key).toBe('bonesSetup');
@@ -243,7 +263,7 @@ describe('v3.3 cooking timeline options', () => {
     expect(niboshi.find((x) => x.key === 'nbSecondHeat')?.timerMin).toBe(10);
   });
   it('uses the longest selected pork-part duration', () => {
-    const steps = buildTimeline('pork', { porkTotalMin: 12 * 60, checkEveryH: 1 });
+    const steps = buildTimeline('pork', { porkTotalMin: 12 * 60 });
     expect(steps.filter((x) => x.key === 'boilTopup' || x.key === 'boilReduce')).toHaveLength(12);
   });
 });

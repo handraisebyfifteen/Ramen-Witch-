@@ -17,8 +17,8 @@ describe('a team with no witch yet (owner, 2026-11-30)', () => {
     const t = STRINGS[lang];
     it(`${lang}: Plan asks for a witch and shows no batch yet`, () => {
       const html = renderToString(<PlanView t={t} state={empty()} go={() => {}} />);
-      expect(html).toContain(esc(t.csPickPrompt));
-      expect(html).toContain(esc(t.noWitchYet));
+      expect(html).toContain(esc(t.csNoTeam));
+      expect(html).toContain(esc(t.pickWitchFirst));
       expect(html).not.toContain(esc(t.comboNames.solo));
       expect(html).not.toContain(esc(t.finished));
       expect(html).not.toMatch(/aria-pressed="true"/);
@@ -26,9 +26,9 @@ describe('a team with no witch yet (owner, 2026-11-30)', () => {
     it(`${lang}: Cook and Bowl say to pick a witch first; nothing shows NaN`, () => {
       const s = empty();
       const cook = renderToString(<CookView t={t} state={s} />);
-      expect(cook).toContain(esc(t.noWitchCook));
+      expect(cook).toContain(esc(t.pickWitchOnPlan));
       const bowl = renderToString(<BowlView t={t} state={s} />);
-      expect(bowl).toContain(esc(t.noWitchBowl));
+      expect(bowl).toContain(esc(t.noWitchBroth));
       for (const html of [cook, bowl, renderToString(<TareView t={t} state={s} />), renderToString(<BookView t={t} state={s} />)]) {
         expect(html).not.toMatch(/NaN|undefined|Infinity/);
       }

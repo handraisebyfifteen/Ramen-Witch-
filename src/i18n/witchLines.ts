@@ -79,9 +79,8 @@ const ja: WitchLines = {
 
     // Shellfish (貝), the sensible one
     shCold: '冷たい水から始めます。豚骨さん、強火はまだです。',
-    shOpen: '殻が開いたらタップしてください。それから弱火です。',
-    shHold: '温度は画面の範囲で。沸かすと身が硬くなります。',
-    shPull: '引き上げて、こして、冷まして、冷蔵庫。普通にやれば大丈夫です。',
+    shOpen: '開いて沸いたら引き上げます。煮続けると身が硬くなります。',
+    shPull: 'こして、冷まして、冷蔵庫。普通にやれば大丈夫です。',
 
     // Niboshi (煮干し), contrary but right
     nbPrep: '頭とワタは取れ。面倒？ 知らないよ。苦くなるだけ。',
@@ -97,7 +96,7 @@ const ja: WitchLines = {
   niboshiWarning: '警告線だ。止めないよ。自分の舌で確かめな。',
   summonChant: (witch) => `${witch}: 魔法陣よ、回れ。タレよ、輝け。いでよ、ラーメン！`,
   selectLines: {
-    katsuobushi: 'あたしが仕切る。火を止めてから入れろ。いいな！',
+    katsuobushi: 'あたしが仕切る。沸いたら入れて、また沸く前に止めろ！',
     chicken: 'はーい出番！ 静かに煮れば澄む、ぐらぐらなら白く濁るよ！',
     pork: '骨は多いほど濃くなる！ 下ゆでしてから強火でいくぞー！',
     kombu: 'ふわぁ…呼んだ？ 沸く前に、わたしを出してねぇ…',
@@ -150,9 +149,8 @@ const en: WitchLines = {
 
     // Shellfish, the sensible one
     shCold: 'We start in cold water. Pork, the big flame can wait.',
-    shOpen: 'Shells open? Tap, please. Then lower the heat.',
-    shHold: 'Keep it in the range on screen. Boiling makes them tough.',
-    shPull: 'Lift out, strain, cool, refrigerate. Just do it normally.',
+    shOpen: 'Open and boiling? Lift them out. Boil on and they go tough.',
+    shPull: 'Strain, cool, refrigerate. Just do it normally.',
 
     // Niboshi, contrary but right
     nbPrep: 'Heads and guts off. Too much work? Not my problem. Bitter.',
@@ -168,7 +166,7 @@ const en: WitchLines = {
   niboshiWarning: 'That’s the warning line. I won’t stop you. Taste and decide.',
   summonChant: (witch) => `${witch}: Circle, turn. Tare, shine. Ramen, rise!`,
   selectLines: {
-    katsuobushi: 'I run this kitchen. Heat off, then the flakes go in. Got it?',
+    katsuobushi: 'Flakes in at the boil. Heat off before it boils again. Got it?',
     chicken: 'I’m in! Gentle simmer for clear, rolling boil for creamy!',
     pork: 'More bones, richer broth! Blanch first, then full blast!',
     kombu: '…Yawn. You called? Take me out before it boils…',
