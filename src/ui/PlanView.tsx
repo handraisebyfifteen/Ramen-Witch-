@@ -9,7 +9,7 @@ import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, va
 import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
 import { chickenPrepLeadMin, Witch6 } from '../engine/timeline';
-import { pickedWitches, WitchSelect } from './WitchSelect';
+import { pickedWitches, toggleWitchParts, WitchSelect } from './WitchSelect';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { Strings } from '../i18n/strings';
 import { update } from '../store/store';
@@ -48,23 +48,18 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
     const split = porkBoneKinds(porkBones, kg);
     return porkBones === 'pork-beef' ? ` (${t.porkBeefSplit(fmtWeightG(split.porkKg * 1000, units), fmtWeightG(split.beefKg * 1000, units))})` : '';
   };
-  const toggleWitch = (w: Witch6): boolean => {
-    const has = plan.parts.some((p) => witchOfSoup(p.soup) === w);
-    if (has) {
-      if (plan.parts.length <= 1) return false;
-      setPlan({ parts: plan.parts.filter((p) => witchOfSoup(p.soup) !== w) });
-    } else {
-      setPlan({ parts: [...plan.parts, { soup: w === 'chicken' ? 'chicken_chintan' : (w as SoupKey), share: 1 }] });
-    }
-    return true;
-  };
+  const toggleWitch = (w: Witch6) => setPlan({ parts: toggleWitchParts(plan.parts, w) });
 
   const setPart = (i: number, patch: Partial<{ soup: SoupKey; share: number }>) =>
     setPlan({ parts: plan.parts.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
 
+  const select = <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />;
+  // No witch picked: there is no broth to plan yet, so only the character select shows.
+  if (plan.parts.length === 0) return <section>{select}<p className="small">{t.pickWitchFirst}</p></section>;
+
   return (
     <section>
-      <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />
+      {select}
       {plan.parts.some((p) => witchOfSoup(p.soup) === 'chicken') && (
         <label>{t.chickenStyle}
           <select value={plan.parts.find((p) => witchOfSoup(p.soup) === 'chicken')?.soup} onChange={(e) => {

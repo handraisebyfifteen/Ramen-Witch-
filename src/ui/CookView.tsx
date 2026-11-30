@@ -72,6 +72,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
     return (
       <section>
         <h3>{t.pickSoup}</h3>
+        {combo.parts.length === 0 && <p className="small">{t.pickWitchOnPlan}</p>}
         {combo.parts.filter((p) => !(shared && p.soup === 'chicken_paitan')).map((p) => (
           <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null, everyH: null })}>
             {p.soup === 'pork' && shared ? t.sharedPotTitle : soupName(t, p.soup, plan.porkBones)}
