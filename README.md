@@ -16,7 +16,7 @@ Ramen Witch is a ramen broth simulator and cooking guide that runs in the browse
 - **Cook:** a step-by-step timeline with timers, ghost reminders and an extraction progress view. Three assist levels: Full, Standard and Minimal. Results feed proposed new values, which the owner approves.
 - **Tare magic circle:** salt core, sweet beads and umami crests, a strength frame, and an animated summon.
 - **Bowl:** Regular (0.8%-1.2%), Firm (1.2%-1.5%) or Strong (1.5%-2.0%). The expected salinity is shown as a range. Gold means the range fits the band; green appears only at the 2.0% warning line.
-- **Chashu:** pork, chicken and beef, braised, low-temperature or roasted. The heating time comes from the thickness and the regional heating rule you confirm.
+- **Chashu:** pork (cooked in the broth then in the tare, low-temperature or roasted) and roast beef (low-temperature or roasted). You weigh the meat; the heating time comes from the weight and the regional heating rule you confirm.
 - **Recipe Book:** tare, broth, oil, session, tool and chashu pages. Export as text or an image. Backup files you save yourself.
 - **Guests:** noodles, chashu, seasoned egg and nori arrive in Halloween costumes with topping tips.
 - Japanese and English, metric and US units, and a plain theme that removes the costume.

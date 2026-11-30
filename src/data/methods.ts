@@ -27,5 +27,10 @@ export const CLEAN_CHICKEN_MIN = 15;
  */
 export const EGG_BOIL_MIN = 7;
 export const EGG_STIR_MIN = { from: 1, to: 2 } as const;
-/** Thickness (cm) from which the braise asks for a thermometer check. Placeholder. */
-export const THICK_PIECE_CM = 3;
+/**
+ * Nibuta 行ってこい (owner, 2026-11-30): the pork cooks in a chintan pot for about an hour (「大体1時間くらいかな」),
+ * a guide, and the core is always measured. Not in a paitan: the rolling boil breaks the meat apart.
+ */
+export const NIBUTA_BROTH_MIN = 60;
+/** Then about 30 minutes in the 1:1:1 chashu tare, a guide (owner, 2026-11-30: 「タレで煮るのは30分くらいでいいよ」). */
+export const NIBUTA_TARE_MIN = 30;

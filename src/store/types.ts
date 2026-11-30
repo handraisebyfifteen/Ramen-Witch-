@@ -145,7 +145,9 @@ export interface ChashuPage {
   name: string;
   method: 'nibuta' | 'lowtemp' | 'yakibuta';
   shape: 'block' | 'roll';
-  thicknessCm: number;
+  /** Weight of the meat in g (owner, 2026-11-30). Pages saved before keep `thicknessCm` instead. */
+  massG?: number;
+  thicknessCm?: number;
   targetC: number | null;
   bathC: number | null;
   totalMin: number | null;

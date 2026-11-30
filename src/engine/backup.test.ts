@@ -173,6 +173,18 @@ describe('chashu pages in a backup (brief 8.3 and 8.4)', () => {
     expect(parseBackup(withChashu({ targetC: 75, bathC: 80 })).ok).toBe(false);
     expect(parseBackup(withChashu({ targetC: 62.8, bathC: 63.8 })).ok).toBe(true);
   });
+  it('keeps the weight of a page (owner, 2026-11-30) and still reads an older page with only a thickness', () => {
+    const r = parseBackup(withChashu({ massG: 500, thicknessCm: undefined }));
+    expect(r.ok && r.data.book.chashu[0]).toMatchObject({ massG: 500 });
+    expect(r.ok && 'thicknessCm' in r.data.book.chashu[0]).toBe(false);
+    const old = parseBackup(withChashu({ thicknessCm: 3 }));
+    expect(old.ok && old.data.book.chashu[0].thicknessCm).toBe(3);
+  });
+  it('rejects a page with neither a weight nor a thickness, or a weight out of range', () => {
+    expect(parseBackup(withChashu({ thicknessCm: undefined })).ok).toBe(false);
+    expect(parseBackup(withChashu({ thicknessCm: undefined, massG: -1 })).ok).toBe(false);
+    expect(parseBackup(withChashu({ thicknessCm: undefined, massG: 'heavy' })).ok).toBe(false);
+  });
   it('exportChashu prints no temperature below the minimum for a page already in storage', () => {
     const page = { id: '1', name: 'x', method: 'lowtemp', shape: 'block', thicknessCm: 3, targetC: 45, bathC: 46, totalMin: 100, note: '' } as const;
     for (const t of [STRINGS.en, STRINGS.ja]) {

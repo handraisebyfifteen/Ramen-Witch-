@@ -7,7 +7,7 @@ import {
   type Meat,
 } from '../data/meatRegions';
 import type { HeatLine, RegionId } from '../data/regions';
-import { heatingMinutes, regionLines, type Shape } from './chashu';
+import { heatingMinutesFromMass, regionLines, type Shape } from './chashu';
 
 export type { BeefStyle, Meat } from '../data/meatRegions';
 
@@ -88,7 +88,8 @@ export interface MeatWaterBathInput {
   meat: Meat;
   regionId?: string;
   shape: Shape;
-  thicknessCm: number;
+  /** Weight of the meat (owner, 2026-11-30: chashu goes by weight, not thickness). */
+  massG: number;
   beefStyle?: BeefStyle;
   beefPreparation?: Readonly<BeefPreparation>;
 }
@@ -103,6 +104,8 @@ export interface MeatWaterBathPlan {
   holdMinutes: number;
   heatingMinutes: number;
   totalMinutes: number;
+  /** Thickness (cm) of the assumed shape the heating time was read at. */
+  estimatedCm: number;
   thermometerRequired: true;
 }
 
@@ -112,10 +115,11 @@ export type MeatWaterBathResult =
 
 /**
  * Brief v3.3 sections 8.1, 8.3, 8.4 and 8.6: bath is target + 1°C and total is heat-up + hold.
- * Hold starts only after the core reaches the target. Out-of-table thickness is not calculated.
+ * Hold starts only after the core reaches the target. The heat-up comes from the weight (owner, 2026-11-30)
+ * through the assumed shape; a weight outside the table is not calculated.
  */
 export function meatWaterBathPlan(input: Readonly<MeatWaterBathInput>): MeatWaterBathResult {
-  const heat = heatingMinutes(input.shape, input.thicknessCm);
+  const heat = heatingMinutesFromMass(input.shape, input.massG);
   if (!heat.ok) return heat;
 
   const requestedStyle = input.beefStyle ?? 'full';
@@ -145,6 +149,7 @@ export function meatWaterBathPlan(input: Readonly<MeatWaterBathInput>): MeatWate
       holdMinutes,
       heatingMinutes: heat.minutes,
       totalMinutes: heat.minutes + holdMinutes,
+      estimatedCm: heat.cm,
       thermometerRequired: true,
     },
   };
