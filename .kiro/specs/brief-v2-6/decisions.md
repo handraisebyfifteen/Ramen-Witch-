@@ -379,7 +379,7 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - With it (Claude, so the figure reads): shio lines are 1.6px; each extract adds two circles across the centre from each other, the six between the petals first (13 = a six-fold rosette), then the six outer corners (19 = the Flower of Life).
 - The summon on a shio circle fires every circle again, centre first, then the six, then the twelve, and ends with one big burst from the centre. The figure's place, orientation and size do not change (owner, 2026-11-24); its circles are drawn again as fireworks, by the owner's choice here. The chant says 「花よ、咲け。」 instead of 「魔法陣よ、回れ。」 (owner approved, 2026-12-01).
 - The broth witches' crests grow the flower too (owner: 「塩はそだてていいよ」): with a broth picked, salt alone shows nine circles rather than the plain seven.
-- Still open: an enclosing circle when all nineteen are drawn.
+- No enclosing circle when all nineteen are drawn (owner: 「円をあえてなしにしよう」): the Flower of Life stays open, the nineteen circles alone.
 
 ## Summon show like a pachinko confirm (owner, 2026-12-01)
 - 「魔法陣の演出自体が弱いよね。もっと全体的に派手にパチンコの確定演出みたいな」. The summon (still 10 s, then the reveal) is now a show, for every tare:
