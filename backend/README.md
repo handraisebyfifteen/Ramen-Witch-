@@ -80,6 +80,6 @@ The owner accepted these on 2026-11-28 (`.kiro/specs/brief-v2-6/decisions.md`).
 - **Three Lambda functions, three roles.** Each role has only its own grants, and none has a managed policy.
 - **The image limit is 3,750,000 bytes** rather than 3.75 × 1024², so an image that Bedrock would refuse is never accepted.
 - **Crest is an enum** of the app's six `Crest` values (or null), not free text, so the UI never has to handle an unknown crest.
-- **Throttling:** 5 rps, burst 10 for the API (from the brief), and 1 rps, burst 2 for label reads, which cost money on every call. WAF allows 100 requests per IP per 5 minutes. All are settings in `infra/cdk.json`.
+- **Throttling:** 5 rps, burst 10 for the API (from the brief), and 1 rps, burst 2 for label reads, which cost money on every call. WAF allows 10 requests per IP per 5 minutes, and only one label read runs at a time (reserved concurrency 1): contest-sized, owner, 2026-12-02. All are settings in `infra/cdk.json`.
 - **Not done here:** API Gateway access logs, which need an account-wide CloudWatch role. The Lambda line already has the request ID, status and duration. Also no X-Ray, no S3, and no Bedrock invocation logging.
 - **Seed approval:** the 18 seed items are the app's built-in table (brief v3.0 §6.5) with `ownerApproved: true`. `density` and `saltFallbackPct` are null, because the brief has no per-ingredient values.
