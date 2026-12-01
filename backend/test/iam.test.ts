@@ -55,12 +55,15 @@ describe('IAM: each Lambda role has only the actions it needs', () => {
     expect(json(model.Condition.StringLike['bedrock:InferenceProfileArn'])).toContain(':inference-profile/jp.example.vision-model-v1:0');
   });
 
-  it('the shipped cdk.json settings (Kimi K3.1, us profile) pass and grant only that model', () => {
+  it('the shipped cdk.json settings (Kimi K3.1, us profile, contest limits) pass and grant only that model', () => {
     const shipped = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../infra/cdk.json'), 'utf8')).context;
     const config = readConfig((k) => shipped[k]);
     expect(config).toMatchObject({
       bedrockModelId: 'us.moonshotai.kimi-k3.1',
       bedrockRequestFields: { reasoning: { effort: 'low' } },
+      // Contest-sized (owner, 2026-12-02): 10 requests per IP per 5 minutes, one label read at a time.
+      wafRateLimitPer5Min: 10,
+      analyzeReservedConcurrency: 1,
     });
     const { resources } = synth({ bedrockModelId: shipped.bedrockModelId, bedrockRequestFields: shipped.bedrockRequestFields });
     const bedrock = statementsFor(resources, 'Analyze').filter((s) => s.Action === 'bedrock:InvokeModel');

@@ -101,7 +101,7 @@ Open `backend/infra/cdk.json` in a text editor and edit the `context` block at t
 | `throttleRateLimit`, `throttleBurstLimit` | API-wide limit: 5 requests per second, bursts of 10. |
 | `analyzeRateLimit`, `analyzeBurstLimit` | Label reads only: 1 per second, bursts of 2. Every read is a paid model call. |
 | `wafRateLimitPer5Min` | Requests one IP address may make in 5 minutes before it gets "rate limited": 10, the lowest AWS WAF allows (owner, 2026-12-02: the app is for the contest only, so a few judges). The browser remembers the CORS check for 10 minutes, so one person can still read about 8 labels in 5 minutes. Raise it if the app gets real users. |
-| `analyzeReservedConcurrency` | `0` (off). See "Usage limits" below before changing it. |
+| `analyzeReservedConcurrency` | Already `1`: only one label read runs at a time (owner, 2026-12-02, for the contest). It needs an account whose Lambda concurrency total is above 10; see "Usage limits" below. Set `0` to turn it off. |
 
 Check that everything is in order. Neither command contacts AWS:
 
@@ -226,8 +226,10 @@ So a month with 100 label reads costs about **$10–11**: about $6 for the WAF a
 **Usage limits, and why they matter.** The label endpoint is public: anyone who finds the URL can call it, and every call is a paid model call. The limits cap how fast money can be spent. They do not cap the total.
 
 - Label reads are limited to 1 per second (burst 2) across all users, and each IP address to 10 requests per 5 minutes. A user who goes over gets `429 rate_limited`, and the app falls back to manual entry.
-- Worst case at 1 read per second all day: 86,400 reads, about **$3,800 a day** at Kimi K3.1 prices. A single IP address alone could reach about 2,600 reads a day, about $115.
-- To lower the ceiling, set `analyzeReservedConcurrency` to `1`, then redeploy. Only one read then runs at a time. A read takes roughly 5–10 seconds (the log's `durationMs` shows yours), so that allows about 8,600–17,000 reads a day, about $400–750. Don't set reserved concurrency on a new AWS account: new accounts have a total of only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value".
+- Without a concurrency limit, the worst case at 1 read per second all day is 86,400 reads, about **$3,800 a day** at Kimi K3.1 prices. A single IP address alone could reach about 2,600 reads a day, about $115.
+- `analyzeReservedConcurrency` is set to `1`, so only one read runs at a time. A read takes roughly 5–10 seconds (the log's `durationMs` shows yours), which caps it at about 8,600–17,000 reads a day, about **$400–750**. The budget stop below ends even that once the month's cost passes the budget.
+- The cost of this cap: if two people read a label at the same moment, the second gets HTTP 500 (`internal_error`; Lambda turned the call away, and API Gateway reports that as a 500). The app says the server could not take the photo and offers manual entry; trying again a few seconds later works. For a few judges, that is rare.
+- Reserved concurrency needs an account whose Lambda concurrency total is above 10. New AWS accounts have only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value". Ask for more under **Service Quotas → AWS Lambda → Concurrent executions** (this account's went from 10 to 1000 on 2026-12-02), or set `0` and redeploy.
 
 ### Set a budget alarm (do this now)
 
