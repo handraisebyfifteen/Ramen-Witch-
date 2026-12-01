@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { EGG_BOIL_MIN, EGG_STIR_MIN } from '../data/methods';
+import { EGG_BOIL_MIN, EGG_SOAK, EGG_STIR_MIN } from '../data/methods';
 import { Strings } from '../i18n/strings';
 import { GroupImage } from './art';
 import { CountdownTimer } from './shared';
@@ -42,7 +42,6 @@ const ACCENT: Record<Guest, string> = { chashu: '#d8cfea', egg: '#e8892b', nori:
 
 /** The guests as a roster screen: a stage for the guest in focus and a row of tiles. */
 export function GuestsView({ t, costume }: { t: Strings; costume: boolean }) {
-  const [pkgMin, setPkgMin] = useState(3);
   const [focus, setFocus] = useState<Guest>('chashu');
   const g = t.guests;
   const Art = ART[focus];
@@ -62,19 +61,17 @@ export function GuestsView({ t, costume }: { t: Strings; costume: boolean }) {
             <p className="cs-tip">{g[focus].tip}</p>
           </div>
         </div>
-        {/* Both timers stay mounted, so a running one keeps counting while another guest is in focus. */}
+        {/* The egg timer stays mounted, so a running one keeps counting while another guest is in focus. */}
         <div className="card" hidden={focus !== 'egg'}>
           <p className="small">{t.eggBoil}: {EGG_BOIL_MIN} {t.minutes}</p>
           <ol className="small egg-steps">
             <li>{t.eggSteps.lower}</li>
             <li>{t.eggSteps.stir(EGG_STIR_MIN.from, EGG_STIR_MIN.to)}</li>
             <li>{t.eggSteps.cool(EGG_BOIL_MIN)}</li>
+            <li>{t.eggSteps.soak(EGG_SOAK.tare, EGG_SOAK.water, EGG_SOAK.saltPct.from, EGG_SOAK.saltPct.to)}</li>
           </ol>
+          <p className="small">{t.eggSteps.soakTare}</p>
           <CountdownTimer t={t} minutes={EGG_BOIL_MIN} />
-        </div>
-        <div className="card" hidden={focus !== 'noodles'}>
-          <label>{t.packageMin}<input type="number" min={0.5} step={0.5} value={pkgMin} onChange={(e) => setPkgMin(Math.max(0.5, +e.target.value))} /></label>
-          <CountdownTimer key={pkgMin} t={t} minutes={pkgMin} />
         </div>
         <div className="cs-grid guest-grid" role="group" aria-label={t.guestsTitle}>
           {GUESTS.map((k) => {
