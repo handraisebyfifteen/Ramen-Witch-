@@ -34,7 +34,7 @@ Use an IAM user for deploying, not the root account.
 aws configure
 # AWS Access Key ID:     paste from the console
 # AWS Secret Access Key: paste from the console
-# Default region name:   ap-northeast-1     (Tokyo)
+# Default region name:   us-east-2          (Ohio)
 # Default output format: json
 
 aws sts get-caller-identity   # shows your account number: it works
@@ -46,21 +46,21 @@ The key is saved in `~/.aws/credentials` on your Mac only. Never paste it into t
 
 The model is a setting in `backend/infra/cdk.json`, not part of the code. It is already set to the owner's choice (2026-11-28): **Claude Sonnet 5.5**, Anthropic's current mid-size model, through the inference profile `global.anthropic.claude-sonnet-5-5`. It reads images and supports Structured Outputs, which the backend needs.
 
-**Where the photo is processed.** In Tokyo, Claude Sonnet 5.5 is offered only through a `global.` profile, so Bedrock may run each read in any AWS commercial Region, not only in Japan. There is no `jp.` profile for this model. Bedrock keeps no copy of the photo or the answer as long as invocation logging stays off (section 7). If photos must be processed in Japan, pick a model that has a `jp.` profile, such as Claude Opus 5.5 (`jp.anthropic.claude-opus-5-5`, roughly twice the price per read), and remove `bedrockRequestFields` (step 4).
+**Where the photo is processed.** The backend runs in **us-east-2 (Ohio)** (owner, 2026-12-01). There, Claude Sonnet 5.5 is offered through two profiles: `global.anthropic.claude-sonnet-5-5`, which may run each read in any AWS commercial Region, and `us.anthropic.claude-sonnet-5-5`, which keeps reads in US Regions. `cdk.json` uses the `global.` one. Bedrock keeps no copy of the photo or the answer as long as invocation logging stays off (section 7). If reads must stay in the US, set `bedrockModelId` to `us.anthropic.claude-sonnet-5-5` (step 4). It is the same model, so `bedrockRequestFields` stays as it is.
 
 Check that the profile is available to your account:
 
 ```sh
-aws bedrock get-inference-profile --region ap-northeast-1 \
+aws bedrock get-inference-profile --region us-east-2 \
   --inference-profile-identifier global.anthropic.claude-sonnet-5-5 \
   --query "[inferenceProfileId, status]" --output text
 # global.anthropic.claude-sonnet-5-5   ACTIVE
 ```
 
-To see the other options later (`jp.` profiles stay in Japan, `global.` ones may not):
+To see the other options later (`us.` profiles stay in the US, `global.` ones may not):
 
 ```sh
-aws bedrock list-inference-profiles --region ap-northeast-1 \
+aws bedrock list-inference-profiles --region us-east-2 \
   --query "inferenceProfileSummaries[].[inferenceProfileId, inferenceProfileName]" --output table
 ```
 
@@ -117,8 +117,8 @@ npm run deploy
 CDK lists the IAM changes and asks `Do you wish to deploy these changes (y/n)?`. Type `y`. The first deploy takes a few minutes. At the end it prints **Outputs**. Keep them:
 
 ```
-RamenWitchBackend.LabelApiUrl      = https://abc123.execute-api.ap-northeast-1.amazonaws.com
-RamenWitchBackend.AnalyzeEndpoint  = https://abc123.execute-api.ap-northeast-1.amazonaws.com/v1/labels/analyze
+RamenWitchBackend.LabelApiUrl      = https://abc123.execute-api.us-east-2.amazonaws.com
+RamenWitchBackend.AnalyzeEndpoint  = https://abc123.execute-api.us-east-2.amazonaws.com/v1/labels/analyze
 RamenWitchBackend.CatalogTableName = RamenWitchBackend-IngredientCatalog...
 ```
 
@@ -129,10 +129,10 @@ To see them again later: `aws cloudformation describe-stacks --stack-name RamenW
 Bedrock can keep a copy of every request and answer. For Converse, that copy includes the **image** and the label text. Ramen Witch promises that photos are never stored or logged, so invocation logging must stay **off** in this account and Region. The stack never turns it on. Check that nobody else has:
 
 ```sh
-aws bedrock get-model-invocation-logging-configuration --region ap-northeast-1
+aws bedrock get-model-invocation-logging-configuration --region us-east-2
 ```
 
-No output, or `{}`, means it is off. If it shows a `loggingConfig`, it is on for every app in this account and Region. Turn it off with `aws bedrock delete-model-invocation-logging-configuration --region ap-northeast-1`, or deploy Ramen Witch to an account or Region where it can stay off. Don't keep it on with image delivery excluded: the text log would still hold the label's contents.
+No output, or `{}`, means it is off. If it shows a `loggingConfig`, it is on for every app in this account and Region. Turn it off with `aws bedrock delete-model-invocation-logging-configuration --region us-east-2`, or deploy Ramen Witch to an account or Region where it can stay off. Don't keep it on with image delivery excluded: the text log would still hold the label's contents.
 
 ## 8. Load the ingredient catalog
 
@@ -148,7 +148,7 @@ The seed is checked first: it must match the schema, and no item may contain a b
 ## 9. Try it
 
 ```sh
-API=https://abc123.execute-api.ap-northeast-1.amazonaws.com    # your LabelApiUrl
+API=https://abc123.execute-api.us-east-2.amazonaws.com    # your LabelApiUrl
 
 curl -s "$API/v1/catalog" | head -c 400; echo
 ```
@@ -172,7 +172,7 @@ The browser needs only the API base URL, the `LabelApiUrl` output, with no trail
 **On your Mac**, create a file named `.env.local` in the repository root, the folder above `backend/`:
 
 ```
-VITE_LABEL_API_URL=https://abc123.execute-api.ap-northeast-1.amazonaws.com
+VITE_LABEL_API_URL=https://abc123.execute-api.us-east-2.amazonaws.com
 ```
 
 Restart `npm run dev`. `.env.local` is ignored by git.
@@ -200,7 +200,7 @@ Prices change; check [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) 
 | Model price per million tokens (input / output) | Typical, 100 reads | Worst case, 100 reads (8,000-token answers) |
 |---|---|---|
 | $2.00 / $10.00 (**Claude Sonnet 5.5, `global.` profile: the configured model**. From a third-party price list in Nov 2026; confirm on the AWS page) | **$2.30** | $8.80 |
-| $0.11 / $0.55 (Claude Haiku 5.5 through a `jp.` profile, for comparison) | $0.13 | $0.48 |
+| $0.11 / $0.55 (Claude Haiku 5.5, for comparison: the price seen for its Tokyo `jp.` profile; check the us-east-2 price) | $0.13 | $0.48 |
 
 **Everything else**
 
@@ -258,7 +258,7 @@ By design, the log never contains the photo, the label text, ingredient names or
 | errorName | Meaning and fix |
 |---|---|
 | `AccessDeniedException` | The model isn't enabled yet: send "hello" in the Playground as your admin user (step 3), because that first call subscribes the account. Or `bedrockModelId` names a profile your Region doesn't offer. |
-| `ValidationException` | Often "on-demand throughput isn't supported": use the model's inference profile ID (`global.…` or `jp.…`) instead of its plain ID. It can also mean that `bedrockRequestFields` doesn't suit the model (for example `between_tools` with a model other than Claude Sonnet 5.5), or that the model doesn't support images or Structured Outputs. |
+| `ValidationException` | Often "on-demand throughput isn't supported": use the model's inference profile ID (`global.…` or `us.…`) instead of its plain ID. It can also mean that `bedrockRequestFields` doesn't suit the model (for example `between_tools` with a model other than Claude Sonnet 5.5), or that the model doesn't support images or Structured Outputs. |
 | `MissingModelId`, `BadRequestFields` (status 500) | The Lambda's settings are missing or malformed. `npm run synth` normally catches this; fix `cdk.json` and run `npm run deploy`. |
 | `ThrottlingException` | Bedrock's own per-account quota. Wait, or request a higher quota in Service Quotas. |
 | `ResourceNotFoundException` | The model ID is misspelled. |
@@ -281,7 +281,7 @@ This removes the API, the WAF, the Lambda functions, their logs and the catalog 
   aws cognito-idp delete-user-pool --user-pool-id <UserPoolId>
   ```
 
-- **The CDK bootstrap stack**, if no other CDK app uses this account and Region. Open S3 in the console, find the bucket `cdk-hnb659fds-assets-<account>-ap-northeast-1` and choose **Empty**, then run `aws cloudformation delete-stack --stack-name CDKToolkit`.
+- **The CDK bootstrap stack**, if no other CDK app uses this account and Region. Open S3 in the console, find the bucket `cdk-hnb659fds-assets-<account>-us-east-2` and choose **Empty**, then run `aws cloudformation delete-stack --stack-name CDKToolkit`.
 - **The budget** (Billing → Budgets), if you no longer want the emails.
 - **The deploy key:** IAM → Users → `ramen-witch-deployer` → Security credentials → deactivate and delete the access key, or delete the user.
 

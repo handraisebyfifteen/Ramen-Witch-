@@ -397,3 +397,8 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - the cooking steps added that day: blended niboshi (cover, blend, keep cold), the kombu cold soak, the long-boil top-up and the bone swap (prepare the new bones, swap them);
   - the empty screens: Cook, Records and Chashu;
   - the shio summon chant 「花よ、咲け。タレよ、輝け。いでよ、ラーメン！」.
+
+## AWS Region: us-east-2 (owner, 2026-12-01)
+- 「リージョンは us-east-2 で」: the backend is deployed to us-east-2 (Ohio), not Tokyo. `docs/deploy-aws.md` says us-east-2 throughout.
+- The model stays Claude Sonnet 5.5 through `global.anthropic.claude-sonnet-5-5`. us-east-2 also offers `us.anthropic.claude-sonnet-5-5`, which keeps reads in US Regions; switching is a one-line change in `backend/infra/cdk.json`.
+- First deploy uses the existing `trivia-deploy` IAM user (owner: stop and report on any permission error).
