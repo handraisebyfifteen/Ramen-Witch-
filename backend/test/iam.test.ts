@@ -55,20 +55,21 @@ describe('IAM: each Lambda role has only the actions it needs', () => {
     expect(json(model.Condition.StringLike['bedrock:InferenceProfileArn'])).toContain(':inference-profile/jp.example.vision-model-v1:0');
   });
 
-  it('the shipped cdk.json settings (Claude Sonnet 5.5, global profile) pass and grant only that model', () => {
+  it('the shipped cdk.json settings (Kimi K3.1, us profile) pass and grant only that model', () => {
     const shipped = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../infra/cdk.json'), 'utf8')).context;
     const config = readConfig((k) => shipped[k]);
     expect(config).toMatchObject({
-      bedrockModelId: 'global.anthropic.claude-sonnet-5-5',
-      bedrockRequestFields: { thinking: { type: 'between_tools' } },
+      bedrockModelId: 'us.moonshotai.kimi-k3.1',
+      bedrockRequestFields: { reasoning: { effort: 'low' } },
     });
     const { resources } = synth({ bedrockModelId: shipped.bedrockModelId, bedrockRequestFields: shipped.bedrockRequestFields });
     const bedrock = statementsFor(resources, 'Analyze').filter((s) => s.Action === 'bedrock:InvokeModel');
     expect(bedrock).toHaveLength(2);
-    expect(json(bedrock[0].Resource)).toContain(':inference-profile/global.anthropic.claude-sonnet-5-5');
-    expect(json(bedrock[1].Resource)).toContain(':bedrock:*::foundation-model/anthropic.claude-sonnet-5-5');
-    expect(json(bedrock[1].Resource)).toContain(':bedrock:::foundation-model/anthropic.claude-sonnet-5-5');
-    expect(json(bedrock[1].Condition.StringLike['bedrock:InferenceProfileArn'])).toContain(':inference-profile/global.anthropic.claude-sonnet-5-5');
+    expect(json(bedrock[0].Resource)).toContain(':inference-profile/us.moonshotai.kimi-k3.1');
+    expect(json(bedrock[1].Resource)).toContain(':bedrock:*::foundation-model/moonshotai.kimi-k3.1');
+    // A us. profile stays in US Regions: no Region-less (global) model ARN.
+    expect(json(bedrock[1].Resource)).not.toContain(':bedrock:::foundation-model/');
+    expect(json(bedrock[1].Condition.StringLike['bedrock:InferenceProfileArn'])).toContain(':inference-profile/us.moonshotai.kimi-k3.1');
   });
 
   it('with a global profile, the Region-less model ARN is included too', () => {
@@ -247,7 +248,7 @@ describe('deploy settings are checked at synth time', () => {
     });
   });
   it('model-specific fields are checked', () => {
-    expect(() => readConfig(get({ bedrockRequestFields: '{"temperature":0}' }))).toThrow(/may only set thinking and output_config/);
+    expect(() => readConfig(get({ bedrockRequestFields: '{"temperature":0}' }))).toThrow(/may only set thinking, output_config, reasoning/);
     expect(() => readConfig(get({ bedrockRequestFields: 'between_tools' }))).toThrow(/JSON object/);
     expect(readConfig(get({ bedrockRequestFields: '{"thinking":{"type":"between_tools"}}' })).bedrockRequestFields).toEqual({ thinking: { type: 'between_tools' } });
   });

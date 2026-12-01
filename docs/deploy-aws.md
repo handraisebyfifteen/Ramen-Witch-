@@ -42,19 +42,31 @@ aws sts get-caller-identity   # shows your account number: it works
 
 The key is saved in `~/.aws/credentials` on your Mac only. Never paste it into the app, a chat, an issue, or any file in this repository. The browser never needs AWS keys: it only knows the API URL.
 
-## 3. The Bedrock model, and turning it on
+## 3. The Bedrock model
 
-The model is a setting in `backend/infra/cdk.json`, not part of the code. It is already set to the owner's choice (2026-11-28): **Claude Sonnet 5.5**, Anthropic's current mid-size model, through the inference profile `global.anthropic.claude-sonnet-5-5`. It reads images and supports Structured Outputs, which the backend needs.
+The model is a setting in `backend/infra/cdk.json`, not part of the code. It is set to the owner's choice (2026-12-02): **Kimi K3.1** (Moonshot AI) through the inference profile `us.moonshotai.kimi-k3.1`, with its reasoning effort set to low. It reads images and supports Structured Outputs, which the backend needs.
 
-**Where the photo is processed.** The backend runs in **us-east-2 (Ohio)** (owner, 2026-12-01). There, Claude Sonnet 5.5 is offered through two profiles: `global.anthropic.claude-sonnet-5-5`, which may run each read in any AWS commercial Region, and `us.anthropic.claude-sonnet-5-5`, which keeps reads in US Regions. `cdk.json` uses the `global.` one. Bedrock keeps no copy of the photo or the answer as long as invocation logging stays off (section 7). If reads must stay in the US, set `bedrockModelId` to `us.anthropic.claude-sonnet-5-5` (step 4). It is the same model, so `bedrockRequestFields` stays as it is.
+**Why not Claude.** The first choice was Claude Sonnet 5.5. On 2026-12-01 every model billed through AWS Marketplace (Anthropic, OpenAI and xAI) answered `AccessDeniedException: … is not available for this account` in the deploy account, while models sold by AWS directly worked. The owner then picked Kimi K3.1 from a test of the models the account can use: two Japanese labels (9 and 26 ingredients), read through the backend's own prompt and checks.
+
+| Model | 9 ingredients | 26 ingredients |
+|---|---|---|
+| **Kimi K3.1, reasoning effort low** | 3/3 correct, 5–6 s | 4/4 correct, 8–10 s |
+| Kimi K3.1, default reasoning | correct, 14 s | correct, 24–30 s: too close to API Gateway's 29 s |
+| Kimi K2.5 | correct, 10 s | unstable: 2 items in 5 s, or all 26 in 47 s |
+| Qwen3-VL 235B | correct, 13 s | 0 ingredients, 3 times out of 3 |
+| Ministral 3 14B | correct, 7 s | misread (ホタテ, 酒精) |
+| Mistral Large 3, Gemma 3 27B | misread or missed the salt | – |
+| Nova Lite/Pro, Nova 2 Lite, Llama 4, Pixtral Large | no Structured Outputs | – |
+
+**Where the photo is processed.** The backend runs in **us-east-2 (Ohio)** (owner, 2026-12-01). The `us.` profile keeps every read in US Regions. Bedrock keeps no copy of the photo or the answer as long as invocation logging stays off (section 7).
 
 Check that the profile is available to your account:
 
 ```sh
 aws bedrock get-inference-profile --region us-east-2 \
-  --inference-profile-identifier global.anthropic.claude-sonnet-5-5 \
+  --inference-profile-identifier us.moonshotai.kimi-k3.1 \
   --query "[inferenceProfileId, status]" --output text
-# global.anthropic.claude-sonnet-5-5   ACTIVE
+# us.moonshotai.kimi-k3.1   ACTIVE
 ```
 
 To see the other options later (`us.` profiles stay in the US, `global.` ones may not):
@@ -64,11 +76,9 @@ aws bedrock list-inference-profiles --region us-east-2 \
   --query "inferenceProfileSummaries[].[inferenceProfileId, inferenceProfileName]" --output table
 ```
 
-**Turn it on.** In the console, open **Amazon Bedrock → Playgrounds → Chat**, choose **Claude Sonnet 5.5**, and send "hello". Do this before the app's first read:
+Kimi K3.1 is sold by AWS directly, so there is no subscription step: the app's first read just works.
 
-- The first call subscribes your account to the model through AWS Marketplace, which needs your admin rights. The Lambda's role is not allowed to subscribe, so if the app goes first, its reads fail with `AccessDeniedException`.
-- Claude Sonnet 5.5 asks for no use-case form. Only Anthropic models older than Claude Opus 4.7 do.
-- Anthropic models are billed through AWS Marketplace. The charges are on your normal AWS bill, listed under the model provider rather than under "Amazon Bedrock".
+**If you switch to an Anthropic, OpenAI or xAI model later.** These are billed through AWS Marketplace. In the console, open Amazon Bedrock, choose the model in the playground and send "hello" before the app's first read: that first call subscribes the account and needs admin rights, which the Lambda's role does not have. If even that answers "not available for this account", the account is not allowed to buy Marketplace models; ask AWS Support (an "Account and billing" case is free).
 
 ## 4. Configure the backend
 
@@ -84,8 +94,8 @@ Open `backend/infra/cdk.json` in a text editor and edit the `context` block at t
 
 | Setting | What to put |
 |---|---|
-| `bedrockModelId` | Already `global.anthropic.claude-sonnet-5-5` (step 3). Change it only to use another model. Deploy stops with a message if it is empty. |
-| `bedrockRequestFields` | Settings only this model understands, sent with every read. Already `{ "thinking": { "type": "between_tools" } }`: Claude Sonnet 5.5 answers without thinking first. Reading a label is transcription, so this keeps reads fast (API Gateway waits only 29 seconds) and cheap. **Other models reject this value.** When you change `bedrockModelId`, delete this line, then test a read (section 9). |
+| `bedrockModelId` | Already `us.moonshotai.kimi-k3.1` (step 3). Change it only to use another model. Deploy stops with a message if it is empty. |
+| `bedrockRequestFields` | Settings only this model understands, sent with every read. Already `{ "reasoning": { "effort": "low" } }`: Kimi K3.1 thinks only briefly before answering. Reading a label is transcription, so this keeps reads fast (API Gateway waits only 29 seconds; with its default reasoning Kimi K3.1 needed 24–30 s for 26 ingredients) and cheap. Only `thinking`, `output_config` and `reasoning` are accepted. Other models may reject or ignore this value: when you change `bedrockModelId`, change or delete this line, then test a read (section 9). For Claude Sonnet 5.5 it was `{ "thinking": { "type": "between_tools" } }`. |
 | `allowedOrigins` | The web addresses allowed to call the API, comma-separated, with no paths. Already filled in: `https://handraisebyfifteen.github.io` (GitHub Pages) and `http://localhost:5173`, `http://localhost:4173` (`npm run dev` / `npm run preview`). Add your own domain if you move the app. |
 | `enableUserSync` | `false` (default) or `true` for sign-in and profile sync (section 11). |
 | `throttleRateLimit`, `throttleBurstLimit` | API-wide limit: 5 requests per second, bursts of 10. |
@@ -189,18 +199,16 @@ Set `"enableUserSync": true` in `cdk.json` and run `npm run deploy`. This adds a
 
 Prices change; check [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for your model before relying on these numbers.
 
-**Assumptions for one label read**
+**Assumptions for one label read** (measured with Kimi K3.1 on 2026-12-02, on a 1200 × 900 px label with 26 ingredients)
 
-- Photo resized by the app to about 1600 × 1200 px. For Claude models that is about ⌈1600/28⌉ × ⌈1200/28⌉ ≈ 2,500 image tokens; Amazon Nova counts a similar amount.
-- Instructions, catalog list and output schema: about 1,500 tokens. **Input ≈ 4,000 tokens.**
-- Answer for a label with about 15 ingredients: **output ≈ 1,500 tokens**. The answer is capped at 8,000 tokens. Thinking is off (`bedrockRequestFields`), so no thinking tokens are billed on top.
+- **Input ≈ 3,300 tokens**: about 650 for the photo and the request, and about 2,600 for the instructions, catalog list and output schema. Bedrock caches that second part on its own, so repeated reads within 30 minutes pay much less for it; the figures below ignore that.
+- **Output ≈ 2,000 tokens**: the answer plus the model's short reasoning (1,800–2,700 measured with reasoning effort low). The answer is capped at 8,000 tokens.
 
-**Model cost per 100 reads** = 100 × (4,000 × input price + 1,500 × output price) ÷ 1,000,000
+**Model cost per 100 reads** = 100 × (3,300 × input price + 2,000 × output price) ÷ 1,000,000
 
 | Model price per million tokens (input / output) | Typical, 100 reads | Worst case, 100 reads (8,000-token answers) |
 |---|---|---|
-| $2.00 / $10.00 (**Claude Sonnet 5.5, `global.` profile: the configured model**. From a third-party price list in Nov 2026; confirm on the AWS page) | **$2.30** | $8.80 |
-| $0.11 / $0.55 (Claude Haiku 5.5, for comparison: the price seen for its Tokyo `jp.` profile; check the us-east-2 price) | $0.13 | $0.48 |
+| $3.30 / $16.50 (**Kimi K3.1, `us.` profile: the configured model**. The AWS price list had no Kimi K3.1 entry on 2026-12-02; this is Kimi K3's us-east-2 price there. Confirm on the AWS page) | **$4.40** | $14.30 |
 
 **Everything else**
 
@@ -213,13 +221,13 @@ Prices change; check [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) 
 | **AWS WAF: fixed, whether or not anyone uses the app** | **$5 web ACL + $1 rule = $6/month** until 31 Jan 2027; from 1 Feb 2027 AWS charges about $7.30/month per protected resource instead, plus $0.60 per million requests |
 | Cognito, only if sync is on | free up to 10,000 monthly active users |
 
-So a month with 100 label reads costs about **$8–9**: about $6 for the WAF and $2.30 for the model.
+So a month with 100 label reads costs about **$10–11**: about $6 for the WAF and $4.40 for the model.
 
 **Usage limits, and why they matter.** The label endpoint is public: anyone who finds the URL can call it, and every call is a paid model call. The limits cap how fast money can be spent. They do not cap the total.
 
 - Label reads are limited to 1 per second (burst 2) across all users, and each IP address to 100 requests per 5 minutes. A user who goes over gets `429 rate_limited`, and the app falls back to manual entry.
-- Worst case at 1 read per second all day: 86,400 reads, about **$2,000 a day** at Claude Sonnet 5.5 prices. A single IP address alone could reach a third of that.
-- To lower the ceiling, set `analyzeReservedConcurrency` to `1`, then redeploy. Only one read then runs at a time. A read takes roughly 10 seconds (the log's `durationMs` shows yours), so that allows about 8,600 reads a day, about $200. Don't set reserved concurrency on a new AWS account: new accounts have a total of only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value".
+- Worst case at 1 read per second all day: 86,400 reads, about **$3,800 a day** at Kimi K3.1 prices. A single IP address alone could reach a third of that.
+- To lower the ceiling, set `analyzeReservedConcurrency` to `1`, then redeploy. Only one read then runs at a time. A read takes roughly 5–10 seconds (the log's `durationMs` shows yours), so that allows about 8,600–17,000 reads a day, about $400–750. Don't set reserved concurrency on a new AWS account: new accounts have a total of only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value".
 
 ### Set a budget alarm (do this now)
 
@@ -241,7 +249,7 @@ So:
 1. Before the deadline, deploy, connect GitHub Pages (section 10) and read a real label from the published app.
 2. Before recording the demo video, read one label first. The first read of a day can end in 504 while Bedrock prepares the schema (section 9).
 3. Don't run `npm run destroy` until judging has ended.
-4. Plan for about two months of running costs: the WAF is about $12 for December and January, plus about $0.023 per read. Set the budget alarm to cover that, for example 30 USD a month.
+4. Plan for about two months of running costs: the WAF is about $12 for December and January, plus about $0.044 per read. Set the budget alarm to cover that, for example 30 USD a month.
 
 If a read fails or takes too long while a judge is trying it, the app falls back to manual entry, so the app stays usable.
 
@@ -250,15 +258,15 @@ If a read fails or takes too long while a judge is trying it, the app falls back
 Logs: console → **CloudWatch → Log groups**, then the group whose name starts with **`RamenWitchBackend-AnalyzeLogs`** (`CatalogLogs` and `ProfilesLogs` belong to the other routes). Each request is one line, like this:
 
 ```json
-{"requestId":"…","route":"POST /v1/labels/analyze","status":422,"durationMs":3120,"modelId":"global.anthropic.claude-sonnet-5-5","errorName":"AccessDeniedException"}
+{"requestId":"…","route":"POST /v1/labels/analyze","status":422,"durationMs":3120,"modelId":"us.moonshotai.kimi-k3.1","errorName":"ThrottlingException"}
 ```
 
 By design, the log never contains the photo, the label text, ingredient names or numbers. `errorName` is the only clue:
 
 | errorName | Meaning and fix |
 |---|---|
-| `AccessDeniedException` | The model isn't enabled yet: send "hello" in the Playground as your admin user (step 3), because that first call subscribes the account. Or `bedrockModelId` names a profile your Region doesn't offer. |
-| `ValidationException` | Often "on-demand throughput isn't supported": use the model's inference profile ID (`global.…` or `us.…`) instead of its plain ID. It can also mean that `bedrockRequestFields` doesn't suit the model (for example `between_tools` with a model other than Claude Sonnet 5.5), or that the model doesn't support images or Structured Outputs. |
+| `AccessDeniedException` | With a Marketplace-billed model (Anthropic, OpenAI, xAI): the model isn't enabled yet. Send "hello" in the playground as your admin user (step 3), because that first call subscribes the account; if that says "not available for this account", ask AWS Support. Or `bedrockModelId` names a profile your Region doesn't offer. |
+| `ValidationException` | Often "on-demand throughput isn't supported": use the model's inference profile ID (`global.…` or `us.…`) instead of its plain ID. It can also mean that `bedrockRequestFields` doesn't suit the model (for example `thinking: between_tools`, which only Claude Sonnet 5.5 takes), or that the model doesn't support images or Structured Outputs. |
 | `MissingModelId`, `BadRequestFields` (status 500) | The Lambda's settings are missing or malformed. `npm run synth` normally catches this; fix `cdk.json` and run `npm run deploy`. |
 | `ThrottlingException` | Bedrock's own per-account quota. Wait, or request a higher quota in Service Quotas. |
 | `ResourceNotFoundException` | The model ID is misspelled. |

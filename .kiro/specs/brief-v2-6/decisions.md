@@ -402,3 +402,9 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - 「リージョンは us-east-2 で」: the backend is deployed to us-east-2 (Ohio), not Tokyo. `docs/deploy-aws.md` says us-east-2 throughout.
 - The model stays Claude Sonnet 5.5 through `global.anthropic.claude-sonnet-5-5`. us-east-2 also offers `us.anthropic.claude-sonnet-5-5`, which keeps reads in US Regions; switching is a one-line change in `backend/infra/cdk.json`.
 - First deploy uses the existing `trivia-deploy` IAM user (owner: stop and report on any permission error).
+
+## Label-reading model: Kimi K3.1 (owner, 2026-12-02)
+- Claude could not be used: in the deploy account every Marketplace-billed model (Claude Sonnet/Opus/Haiku 5.5, GPT, Grok) answered `AccessDeniedException: … is not available for this account`, through both `global.` and `us.` profiles. Models sold by AWS directly worked. Asked whether to switch to Opus (「だったらOpusにする？」): Opus was blocked the same way.
+- The owner: 「変な話イメージを調べるだけだからそれに適したモデル使えばいいんじゃない？」. Claude tested the models the account can use on two Japanese labels (白だし with 9 ingredients, a ramen soup with 26 and a per-serving table) through the backend's own prompt, schema and checks. Results are in `docs/deploy-aws.md`, step 3. Only Kimi K3.1 read the 26-ingredient label fully every time, but at 24–30 s, at API Gateway's 29 s limit.
+- The owner: 「Kimi K3.1でいいじゃん」. Configured as `us.moonshotai.kimi-k3.1` with `bedrockRequestFields` `{"reasoning":{"effort":"low"}}` (the backend now accepts a `reasoning` field). With it: 3/3 correct on the 9-ingredient label in 5–6 s, 4/4 on the 26-ingredient one in 8–10 s. Not yet checked on photos of real labels.
+- Deployed to us-east-2 on 2026-12-02 with the `trivia-deploy` IAM user. API: `https://y6nmv5zbd0.execute-api.us-east-2.amazonaws.com`. Catalog seeded (23 items, version 2).
