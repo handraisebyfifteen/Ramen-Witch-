@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LabelPhotoProvider } from './BookView';
 import { TareType } from '../data/constants';
 import { exportTare, pageWaveRise, tarePageSalinity } from '../engine/exportText';
@@ -58,6 +58,26 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
   const builderRef = useRef<HTMLHeadingElement>(null);
   const available = availableTareIngredients(settings.useUmamiProducts);
   const circleRef = useRef<HTMLDivElement>(null);
+  // On a phone the chips sit below the circle. While the circle is off screen a small gauge floats above the tab bar,
+  // and poured chips fly to it, so every tap shows where the salt % went (owner, 2026-12-01: 「ちゃんと動いてない」).
+  const hudRef = useRef<HTMLDivElement>(null);
+  const [circleSeen, setCircleSeen] = useState(true);
+  useEffect(() => {
+    // The gauge shows once most of the circle has scrolled up under the app bar. Above the circle are the saved
+    // pages, which this gauge is not about, so it stays hidden there. A scroll listener, not an IntersectionObserver:
+    // a jump from below the circle to above it crosses no threshold and would leave the gauge stale.
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const r = circleRef.current?.getBoundingClientRect();
+      if (r) setCircleSeen(r.bottom - r.height * 0.35 > 72);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
+  }, []);
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [pulse, setPulse] = useState<{ key: number; color: string } | null>(null);
   const setRows = (ingredients: TareSlot[]) => setDraft({ ...draft, type: effectiveTareType(draft.type, ingredients), ingredients });
@@ -150,7 +170,7 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
     }
     const color = safeCircleColor(item.color);
     setPulse({ key: Date.now(), color });
-    const target = circleRef.current?.getBoundingClientRect();
+    const target = ((!circleSeen && hudRef.current) || circleRef.current)?.getBoundingClientRect();
     const chip = from?.getBoundingClientRect();
     if (target && chip && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       const id = Date.now() + Math.random();
@@ -206,7 +226,7 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
           <div ref={circleRef}>
             <MagicCircle page={draft} strength={settings.strength} pairedSoups={pairedSoups} t={t} costume={settings.theme === 'costume'}
               gauge={gauge} pulse={pulse}
-              canSummon={bowl.level === null && hasIngredients} onSummonComplete={() => useForBowl(save())} />
+              canSummon={bowl.level === null && hasIngredients} lockedByBowl={bowl.level !== null} onSummonComplete={() => useForBowl(save())} />
           </div>
           <div className={`gauge-readout ${gaugeState ?? ''}`} aria-live="polite">
             <b>{t.gaugeNow(nowPct.toFixed(2))}</b>
@@ -222,12 +242,6 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
           <p className="small">{t.sweetGuide}</p>
         </div>
         <div className="tare-side-panel">
-          <label>{t.name}<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-          <label>{t.type}
-            <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: effectiveTareType(e.target.value as TareType, draft.ingredients) })}>
-              {(['shoyu', 'shio', 'miso'] as const).map((key) => <option key={key} value={key}>{t[key]}</option>)}
-            </select>
-          </label>
           <PourPalette t={t} items={available} onPour={pour} />
           {!settings.useUmamiProducts && <p className="small">{t.noUmamiProductsNote}</p>}
           {draft.ingredients.map((row, index) => <TareIngredientEditor key={index} ingredient={row} tareType={effectiveTareType(draft.type, draft.ingredients)} t={t} lang={settings.lang}
@@ -245,11 +259,28 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
             onChange={(patch) => { if (patch.saltPct !== undefined) markLabel(index, false); setRow(index, patch); }}
             onReplace={(next) => replaceRow(index, next)} />)}
           <button type="button" onClick={() => setDraft({ ...draft, ingredients: [...draft.ingredients, emptyTareIngredient()] })}>{t.addRow}</button>
+          <div className="row tare-meta">
+            <label>{t.name}<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+            <label>{t.type}
+              <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: effectiveTareType(e.target.value as TareType, draft.ingredients) })}>
+                {(['shoyu', 'shio', 'miso'] as const).map((key) => <option key={key} value={key}>{t[key]}</option>)}
+              </select>
+            </label>
+          </div>
           <label>{t.finalWeight}<input type="number" min={0} value={draft.finalG ?? ''} onChange={(e) => setDraft({ ...draft, finalG: e.target.value === '' ? null : +e.target.value })} /></label>
-          <button onClick={() => { save(); }}>{editingId ? t.saveTareChanges : t.save}</button>
+          <button className="primary" onClick={() => { save(); }}>{editingId ? t.saveTareChanges : t.save}</button>
           {editingId && <button type="button" onClick={reset}>{t.cancelEdit}</button>}
         </div>
       </div>
+      {!circleSeen && (
+        <div ref={hudRef} className={`pour-hud ${gaugeState ?? ''}`} aria-hidden="true">
+          <MiniGauge key={pulse?.key} nowPct={nowPct} lowPct={gauge?.lowPct ?? null} highPct={gauge?.highPct ?? null} />
+          <span className="pour-hud-text">
+            <b>{t.gaugeNow(nowPct.toFixed(2))}</b>
+            {target.ok && <small>{t.gaugeRange(ceil1(target.lowPct), floor1(target.highPct))}</small>}
+          </span>
+        </div>
+      )}
       {flyers.map((f) => (
         <span key={f.id} className="pour-flyer" aria-hidden="true"
           style={{ left: f.x, top: f.y, background: f.color, '--dx': `${f.dx}px`, '--dy': `${f.dy}px` } as CSSProperties}>{f.label}</span>
@@ -259,6 +290,22 @@ function TareSection({ t, state, goBowl }: { t: Strings; state: AppState; goBowl
 }
 
 const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
+
+/** The floating gauge's ring: the same scale as the circle's target ring, small. */
+function MiniGauge({ nowPct, lowPct, highPct }: { nowPct: number; lowPct: number | null; highPct: number | null }) {
+  const r = 15;
+  const c = 2 * Math.PI * r;
+  const max = Math.max(20, (highPct ?? 0) * 1.5);
+  const len = (pct: number) => (Math.min(max, Math.max(0, pct)) / max) * c;
+  return (
+    <svg className="mini-gauge" viewBox="0 0 40 40" width="40" height="40">
+      <circle className="mini-track" cx="20" cy="20" r={r} />
+      {lowPct !== null && highPct !== null && <circle className="mini-zone" cx="20" cy="20" r={r} transform="rotate(-90 20 20)"
+        strokeDasharray={`${len(highPct) - len(lowPct)} ${c}`} strokeDashoffset={-len(lowPct)} />}
+      <circle className="mini-fill" cx="20" cy="20" r={r} transform="rotate(-90 20 20)" strokeDasharray={`${len(nowPct)} ${c}`} />
+    </svg>
+  );
+}
 
 /**
  * Owner, 2026-11-29: a miso tare is a blend. The lines under the circle for a miso core: nothing there to dissolve

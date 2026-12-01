@@ -357,3 +357,36 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
     - No source describes a swap for chicken paitan. It stays offered, as the owner chose; long chicken boils of 10 hours and about two days are reported.
   - Cook: a reminder to prepare the new bones the same way as the first comes one preparation before the swap (pork: the blanch or the steaming; chicken: that plus cleaning), then the swap step: lift out the old bones, put in the new ones, top up until they are just covered, back to a rolling boil. The timers run on to 24 hours at the length the cook picked.
   - The cooking record counts both batches of bones and proposes no change to the bones per liter.
+
+## Look and flow after the demo review (owner, 2026-12-01)
+- Claude reviewed the demo at phone width. The owner approved the five fixes (「１−５はやっていい」) and asked for a stronger look for the site (「サイト自身の見た目もっと変えてほしい」), with no template to follow.
+  1. Cook: the current step comes first, with the step's witch and her line, the timer as a ring and the next action as the gold button. Prep, oil, the method options and (after the first step) the katsuobushi cut fold under 下処理・油・方法. The pressure-cooker note stays in view.
+     - The step count and the step list use the same steps. Below Full assist the later hours of a long boil are not listed; they count as part of the step before them. The extraction progress shows once, beside the dish name.
+     - The witch's line shows at Standard assist too. Full assist still lists every step; Minimal is unchanged.
+  2. Navigation: a tab bar at the bottom with the cooking order (1 計画, 2 調理, 3 タレ, 4 丼) and その他, which opens チャーシュー, ゲスト, 記録 and 設定 with one line each.
+  3. Empty screens get a witch and a line (draft, owner review): the chicken on Cook before a broth is picked, the shellfish on Records with no record, the pork witch on Chashu before the region is set.
+  4. The Plan tab starts with one line on what the app does and the four steps, each a link to its tab.
+  5. 鶏、清湯 and 鶏、白湯 become 鶏清湯 and 鶏白湯 (English: Chicken chintan (clear), Chicken paitan (creamy)). The combo name shows once, on the team line; the summary card leads with the finished volume. The pot inputs fold under 鍋 with a one-line summary.
+- Other fixes from the review: an empty tare circle keeps the 召喚する label (disabled); 別のタレを召喚する前に、新しい丼を始めてください。 shows only while the bowl is locked. The Bowl tab has a heading, 丼を仕上げる.
+- The look keeps brief 12's colours (night navy and purple, soup gold, ghost white; green only for the 2.0% warning) and makes them deeper: a night page with a gold glow (stars and a crescent moon in the margins on wide screens), glassy cards, a rounded display face (Fredoka, SIL OFL 1.1, Latin only, bundled in src/ui/fonts with its licence; Japanese falls back to the system rounded gothic), and one gold primary button for the next action. The app bar has a mark (a bowl of gold broth under a crescent moon) and a tagline. The grimoire theme follows with parchment colours.
+- Tare tab, after the owner tried it (「タレのページちゃんと動いてないしなんか枠から出てたりする」):
+  - On a computer the builder used two columns that did not fit the 560px page column, so the fields ran out of the card. It is one column at every width now, and the circle keeps a small margin inside its card.
+  - On a phone the chips sit far below the circle, so a tap showed nothing where the cook was looking. The chips now come right after the circle, then the ingredient rows; name and type moved down beside Save. While the circle is scrolled up out of view, a small gauge floats above the tab bar with the tare's salt % and the target, and a tapped chip flies to it. It never shows above the circle, where the saved pages are. No green.
+
+## Shio core: the Flower of Life blooms instead of turning (owner, 2026-12-01)
+- Asked how the shio Flower of Life was doing (「塩のフラワーオブライフはどうなってるの？」). It was built (7 circles, two more per extract, 19 at most), but at the usual core size its 4px lines filled in to a gold lump, and the outer circles were added in a fixed order that grew a lump on one side.
+- The owner chose to change how it moves (「フラワーオブライフの演出変えようか。回すんじゃなくて」), first as circles opening out of the centre; that read as weak (「弱いね。花火みたいな感じは？ 円が一個ずつ咲いてくのもいい」), so **each circle goes up as a firework, one at a time**: a spark flies from the centre to the circle's place, bursts with sparks and falling glitter, and the ring opens in white and settles gold. An extract adds two circles, which go up one after the other; opening a page fires its circles in a quick run. The bursts are drawn at full size, outside the core's scale. **On a shio circle nothing turns**: the sweet ring and the extract crests stay still, at rest and during the summon. Shoyu and miso circles turn as before.
+- With it (Claude, so the figure reads): shio lines are 1.6px; each extract adds two circles across the centre from each other, the six between the petals first (13 = a six-fold rosette), then the six outer corners (19 = the Flower of Life).
+- The summon on a shio circle fires every circle again, centre first, then the six, then the twelve, and ends with one big burst from the centre. The figure's place, orientation and size do not change (owner, 2026-11-24); its circles are drawn again as fireworks, by the owner's choice here. The chant says 「花よ、咲け。」 instead of 「魔法陣よ、回れ。」 (draft, owner review).
+- Still open: an enclosing circle when all nineteen are drawn; whether the broth witches' crests should grow the flower (they do now, so with a broth picked, salt alone shows nine circles rather than the plain seven).
+
+## Summon show like a pachinko confirm (owner, 2026-12-01)
+- 「魔法陣の演出自体が弱いよね。もっと全体的に派手にパチンコの確定演出みたいな」. The summon (still 10 s, then the reveal) is now a show, for every tare:
+  - Lights out over the whole page except the circle; the page scrolls the circle to the middle.
+  - The caster cuts in: the broth witch large on a band in her colour, with the chant in big type.
+  - The outer ring climbs blue (「魔力充填」), red (「魔力全開！」), gold, with one tinted flash at each step; then rays pulse behind the circle and 「召喚成功！！」 slams in on a dark band and shakes.
+  - A tare on target (the gauge ring in its band; a saved page counts when its circle is complete) gets 「会心の一杯！！」: the ring and rays in a rainbow, the letters cycling its colours. The rainbow has no green (pink, red, orange, yellow, light blue, violet): green stays the 2.0% warning.
+  - At the reveal, confetti falls across the screen and keeps falling on the Bowl tab the summon opens. The phone vibrates at each step where it can.
+  - While building, the moment the tare lands on target the circle calls 「ジャスト！」.
+- Kept: the core never moves, turns, shakes or changes size (only the words shake); at most one flash every two seconds; with reduced motion none of this plays and the summon finishes at once.
+- Words: Claude first used pachinko words (チャンス！, 激アツ！！, 召喚確定！！, 虹色確定！！); the owner said they do not fit (「これは違うでしょ」) and picked the magic set: 魔力充填 → 魔力全開！ → 召喚成功！！, and 会心の一杯！！ on target (English: Charging, Full power!, Summoned!!, Perfect bowl!!). The owner on the show itself: 「演出は素晴らしい」. The target call while building stays ジャスト！ (Just right!).

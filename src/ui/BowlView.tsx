@@ -107,6 +107,7 @@ export function BowlView({ t, state, goTare }: { t: Strings; state: AppState; go
 
   return (
     <section>
+      <h2>{t.bowlTitle}</h2>
       <label>{t.strength}
         <select disabled={locked} value={strength} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, strength: e.target.value as Strength } }))}>
           {ALL_STRENGTHS.map((x) => <option key={x} value={x}>{t.strengths[x]} ({t.strengthBands[x]})</option>)}

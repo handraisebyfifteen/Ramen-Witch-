@@ -15,7 +15,7 @@ const en = {
   pressureNote: 'Pressure cooker: never fill above the maker\'s maximum line. Never open the lid while it is under pressure.',
   tip: 'Good broth means pulling everything out of the ingredients until they are spent. Want it richer? Put in more ingredients — the more you use, the richer the soup.',
   soups: {
-    chicken_chintan: 'Chicken, chintan (clear)', chicken_paitan: 'Chicken, paitan (creamy)', pork: 'Pork bones',
+    chicken_chintan: 'Chicken chintan (clear)', chicken_paitan: 'Chicken paitan (creamy)', pork: 'Pork bones',
     katsuobushi: 'Katsuobushi', niboshi: 'Niboshi', kombu: 'Kombu', shellfish: 'Shellfish',
   },
   tare: 'Tare (wand)', shoyu: 'Shoyu', shio: 'Shio', miso: 'Miso',
@@ -53,7 +53,7 @@ const ja: typeof en = {
   pressureNote: '圧力鍋: メーカーの最大線を超えて入れないでください。圧力がかかったまま蓋を開けないでください。',
   tip: 'いい出汁とは、素材が出がらしになるまで全部引き出すこと。もっと濃くしたい？ 素材を増やそう——使うほどスープは濃くなる。',
   soups: {
-    chicken_chintan: '鶏、清湯', chicken_paitan: '鶏、白湯', pork: '豚骨',
+    chicken_chintan: '鶏清湯', chicken_paitan: '鶏白湯', pork: '豚骨',
     katsuobushi: 'かつお節', niboshi: '煮干し', kombu: '昆布', shellfish: '貝',
   },
   tare: 'タレ(杖)', shoyu: '醤油', shio: '塩', miso: '味噌',

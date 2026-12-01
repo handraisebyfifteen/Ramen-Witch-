@@ -14,7 +14,9 @@ function lines(lang: (typeof LANGS)[number]): [string, string][] {
     ['leaderLine', w.leaderLine],
     ['niboshiWarning', w.niboshiWarning],
     ['summonChant', w.summonChant('')],
+    ['summonChantShio', w.summonChantShio('')],
     ...Object.entries(w.selectLines).map(([k, line]): [string, string] => [`selectLines.${k}`, line]),
+    ...Object.entries(w.emptyLines).map(([k, line]): [string, string] => [`emptyLines.${k}`, line]),
   ];
 }
 
@@ -47,8 +49,10 @@ describe('witch dialogue (draft, owner review)', () => {
       expect(t.niboshiWarning).toBe(w.niboshiWarning);
       expect(t.summonChant(t.witches.pork)).toBe(w.summonChant(t.witches.pork));
       expect(t.summonChant(t.witches.pork)).toContain(t.witches.pork);
+      expect(t.summonChantShio(t.witches.pork)).toBe(w.summonChantShio(t.witches.pork));
       expect(t.witchSelectLines).toBe(w.selectLines);
       expect(Object.keys(w.selectLines).sort()).toEqual(Object.keys(t.witches).sort());
+      expect(t.emptyLines).toBe(w.emptyLines);
     });
 
     it(`${lang}: no numbers in dialogue`, () => {

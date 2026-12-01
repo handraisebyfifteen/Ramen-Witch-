@@ -9,6 +9,7 @@ import { AppState, ChashuPage, TarePage } from '../store/types';
 import { cToF } from '../engine/units';
 import { parseLiquidRows } from '../engine/parseNumber';
 import { TareType } from '../data/constants';
+import { Say } from './art';
 
 type Method = ChashuPage['method'];
 /** Owner, 2026-11-30: the chashu screen offers pork and beef. Chicken is taken off (the method names are pork's). */
@@ -47,11 +48,13 @@ export function ChashuView({ t, state, initialMeat = 'pork', initialRoastConfirm
   if (settings.region === null) {
     return (
       <section>
+        <h2>{t.chashuTitle}</h2>
+        <Say witch="pork" t={t}>{t.emptyLines.chashu}</Say>
         <p>{t.confirmRegion}</p>
         <select value={pick} onChange={(e) => setPick(e.target.value as RegionId)}>
           {Object.keys(REGIONS).map((r) => <option key={r} value={r}>{t.regions[r]}</option>)}
         </select>
-        <button onClick={() => update((s) => ({ ...s, settings: { ...s.settings, region: pick } }))}>{t.confirm}</button>
+        <button className="primary" onClick={() => update((s) => ({ ...s, settings: { ...s.settings, region: pick } }))}>{t.confirm}</button>
       </section>
     );
   }

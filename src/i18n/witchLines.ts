@@ -31,8 +31,16 @@ export interface WitchLines {
   niboshiWarning: string;
   /** The broth witch's chant while the circle summons the bowl. */
   summonChant: (witch: string) => string;
+  /** The same chant for a shio circle, which blooms instead of turning (owner, 2026-12-01). */
+  summonChantShio: (witch: string) => string;
   /** What each witch says on the plan page's select screen when she is in focus. */
   selectLines: Record<Witch6, string>;
+  /**
+   * Empty screens (owner, 2026-12-01: a witch and one line instead of a bare form). Who speaks is fixed in the UI:
+   * the chicken on the Cook tab before a broth is picked, the shellfish on an empty Records tab, the pork witch on
+   * the Chashu tab before the region is set.
+   */
+  emptyLines: { cook: string; book: string; chashu: string };
 }
 
 const ja: WitchLines = {
@@ -100,6 +108,7 @@ const ja: WitchLines = {
   leaderLine: 'こせ！ 急いで冷ませ！ 冷蔵庫だ！ 出しっぱなしは許さんぞ！',
   niboshiWarning: '警告線だ。止めないよ。自分の舌で確かめな。',
   summonChant: (witch) => `${witch}: 魔法陣よ、回れ。タレよ、輝け。いでよ、ラーメン！`,
+  summonChantShio: (witch) => `${witch}: 花よ、咲け。タレよ、輝け。いでよ、ラーメン！`,
   selectLines: {
     katsuobushi: 'あたしが仕切る。沸いたら入れて、また沸く前に止めろ！',
     chicken: 'はーい出番！ 静かに煮れば澄む、ぐらぐらなら白く濁るよ！',
@@ -107,6 +116,11 @@ const ja: WitchLines = {
     kombu: 'ふわぁ…呼んだ？ 沸く前に、わたしを出してねぇ…',
     shellfish: '冷たい水から始めます。殻が開いたら、早めに引き上げます。',
     niboshi: '選んだの？ ふん。頭とワタは取れよ。苦くなるから。',
+  },
+  emptyLines: {
+    cook: 'どのだしから煮る？ 選んでくれたら、手順はぜんぶ任せて！',
+    book: '記録はまだありません。煮たら書き残すと、次の量が育ちます。',
+    chashu: 'チャーシューだー！ 地域を決めたら、安全な加熱を出すぞ！',
   },
 };
 
@@ -175,6 +189,7 @@ const en: WitchLines = {
   leaderLine: 'Strain! Cool fast! Fridge! Nobody leaves broth out!',
   niboshiWarning: 'That’s the warning line. I won’t stop you. Taste and decide.',
   summonChant: (witch) => `${witch}: Circle, turn. Tare, shine. Ramen, rise!`,
+  summonChantShio: (witch) => `${witch}: Flower, bloom. Tare, shine. Ramen, rise!`,
   selectLines: {
     katsuobushi: 'Flakes in at the boil. Heat off before it boils again. Got it?',
     chicken: 'I’m in! Gentle simmer for clear, rolling boil for creamy!',
@@ -182,6 +197,11 @@ const en: WitchLines = {
     kombu: '…Yawn. You called? Take me out before it boils…',
     shellfish: 'We start in cold water. Lift us out soon after the shells open.',
     niboshi: 'You picked me? Hmph. Heads and guts off, or it turns bitter.',
+  },
+  emptyLines: {
+    cook: 'Which broth first? Choose and I’ll guide every step!',
+    book: 'No records yet. Log each pot and your amounts will improve.',
+    chashu: 'Chashu time! Pick your region and I’ll show the safe heat!',
   },
 };
 

@@ -12,6 +12,7 @@ import { localDate } from '../engine/date';
 import { LabelCalculator, LabelPhotoSlot } from './LabelCalculator';
 import { LabelPhotoEntry } from './label/LabelPhotoEntry';
 import { ExportButtons } from './shared';
+import { Say } from './art';
 import { NumberField } from './NumberField';
 import { parseDecimal, parseSaltPct } from '../engine/parseNumber';
 
@@ -32,6 +33,7 @@ export function BookView({ t, state }: { t: Strings; state: AppState }) {
   return (
     <section>
       <h2>{t.bookTitle}</h2>
+      {book.sessions.length === 0 && <Say witch="shellfish" t={t}>{t.emptyLines.book}</Say>}
       <SoupSection t={t} book={book} />
       <details className="card" open>
         <summary>{t.sessionRecords}</summary>
