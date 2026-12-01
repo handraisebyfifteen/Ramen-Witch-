@@ -94,23 +94,25 @@ describe('item checks reject what must never be served', () => {
 });
 
 describe('GET /v1/catalog', () => {
-  const v2: CatalogItemV1 = { ...items[0], catalogVersion: 2, aliases: { ...items[0].aliases, en: [...items[0].aliases.en, 'fine salt'] } };
-  const withdrawn: CatalogItemV1 = { ...items[1], catalogVersion: 3, ownerApproved: false };
+  // The seed's own version moves as the seed grows; the edits below come after it.
+  const base = Math.max(...items.map((i) => i.catalogVersion));
+  const v2: CatalogItemV1 = { ...items[0], catalogVersion: base + 1, aliases: { ...items[0].aliases, en: [...items[0].aliases.en, 'fine salt'] } };
+  const withdrawn: CatalogItemV1 = { ...items[1], catalogVersion: base + 2, ownerApproved: false };
   const stored = [v2, withdrawn, ...items.slice(2)];
 
   it('returns every approved item for since=0, and nothing withdrawn', () => {
     const body = catalogResponse(stored, 0);
     expect(isCatalogDocument(body)).toBe(true);
-    expect(body.latestVersion).toBe(3);
+    expect(body.latestVersion).toBe(base + 2);
     expect(body.items).toHaveLength(items.length - 1);
     expect(body.items.some((i) => i.canonicalId === 'mineral-salt')).toBe(false);
     expect(body.removed).toEqual(['mineral-salt']);
   });
 
   it('returns only later changes for since=<version>', () => {
-    expect(catalogResponse(stored, 1)).toMatchObject({ latestVersion: 3, items: [v2], removed: ['mineral-salt'] });
-    expect(catalogResponse(stored, 2)).toMatchObject({ items: [], removed: ['mineral-salt'] });
-    expect(catalogResponse(stored, 3)).toMatchObject({ items: [], removed: [] });
+    expect(catalogResponse(stored, base)).toMatchObject({ latestVersion: base + 2, items: [v2], removed: ['mineral-salt'] });
+    expect(catalogResponse(stored, base + 1)).toMatchObject({ items: [], removed: ['mineral-salt'] });
+    expect(catalogResponse(stored, base + 2)).toMatchObject({ items: [], removed: [] });
   });
 
   it('never serves a stored item that fails the checks; it is reported as removed', () => {
@@ -124,10 +126,10 @@ describe('GET /v1/catalog', () => {
   const handler = createCatalogHandler({ store: { listAll: async () => stored }, allowedOrigins: [ORIGIN], log: () => {}, now: fakeNow() });
 
   it('serves the response with CORS and a short public cache', async () => {
-    const res = await handler(eventFor(undefined, { method: 'GET', query: { since: '1' } }), CONTEXT);
+    const res = await handler(eventFor(undefined, { method: 'GET', query: { since: String(base) } }), CONTEXT);
     expect(res.statusCode).toBe(200);
     expect(res.headers).toMatchObject({ 'Access-Control-Allow-Origin': ORIGIN, 'Cache-Control': 'public, max-age=300' });
-    expect(parseBody(res)).toMatchObject({ latestVersion: 3, removed: ['mineral-salt'] });
+    expect(parseBody(res)).toMatchObject({ latestVersion: base + 2, removed: ['mineral-salt'] });
     expect((await handler(eventFor(undefined, { method: 'GET' }), CONTEXT)).statusCode).toBe(200);
   });
 

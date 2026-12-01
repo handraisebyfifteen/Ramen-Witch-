@@ -5,10 +5,10 @@
  * Lambda starts.
  *
  * Only the keys below are accepted, so the setting can tune how much the model thinks but cannot
- * switch on other provider features. Each model accepts its own values; for example, Claude
- * Sonnet 5.5 takes {"thinking":{"type":"between_tools"}} and other models reject it.
+ * switch on other provider features. Each model accepts its own values; for example, Kimi K3.1
+ * takes {"reasoning":{"effort":"low"}} and Claude Sonnet 5.5 takes {"thinking":{"type":"between_tools"}}.
  */
-export const REQUEST_FIELD_KEYS = ['thinking', 'output_config'] as const;
+export const REQUEST_FIELD_KEYS = ['thinking', 'output_config', 'reasoning'] as const;
 
 const MAX_JSON_CHARS = 1000;
 
@@ -39,7 +39,7 @@ export function parseRequestFields(raw: unknown): RequestFields | undefined {
   if (json.length > MAX_JSON_CHARS) throw new Error(`"bedrockRequestFields" must be at most ${MAX_JSON_CHARS} characters of JSON.`);
   for (const [key, field] of Object.entries(value)) {
     if (!(REQUEST_FIELD_KEYS as readonly string[]).includes(key)) {
-      throw new Error(`"bedrockRequestFields" may only set ${REQUEST_FIELD_KEYS.join(' and ')}; got "${key}".`);
+      throw new Error(`"bedrockRequestFields" may only set ${REQUEST_FIELD_KEYS.join(', ')}; got "${key}".`);
     }
     if (!isPlainObject(field)) throw new Error(`"bedrockRequestFields.${key}" must be an object.`);
   }
