@@ -348,3 +348,37 @@ describe('v3.3 final-weight core share', () => {
     expect(reduced.outerRadius).toBe(ordinary.outerRadius);
   });
 });
+
+describe('shio Flower of Life grows evenly (owner, 2026-12-01)', () => {
+  const extracts = ['kombu', 'katsuobushi', 'dried mushrooms', 'niboshi', 'clam stock', 'sake'];
+  const stage = (n: number) => {
+    const core = resolve('shio', [ingredient('table salt'), ...extracts.slice(0, n).map((x) => ingredient(x))]).core;
+    if (core.type !== 'shio') throw new Error('not shio');
+    return core.circles;
+  };
+
+  it('every stage is balanced around the centre, so no side grows a lump', () => {
+    for (let n = 0; n <= extracts.length; n++) {
+      const circles = stage(n);
+      expect(circles.length).toBe(Math.min(SHIO_MAX_CIRCLES, SHIO_MIN_CIRCLES + 2 * n));
+      const cx = circles.reduce((s, c) => s + c.x, 0) / circles.length;
+      const cy = circles.reduce((s, c) => s + c.y, 0) / circles.length;
+      expect(cx).toBeCloseTo(CIRCLE_CENTER, 6);
+      expect(cy).toBeCloseTo(CIRCLE_CENTER, 6);
+    }
+  });
+
+  it('starts as the Seed of Life, is a six-fold rosette at thirteen and the Flower of Life at nineteen', () => {
+    const dist = (c: { x: number; y: number; radius: number }) => Math.hypot(c.x - CIRCLE_CENTER, c.y - CIRCLE_CENTER) / c.radius;
+    expect(stage(0).map((c) => c.ring)).toEqual([0, 1, 1, 1, 1, 1, 1]);
+    // Thirteen: the six outer ones all sit between petals, at the same distance.
+    const thirteen = stage(3).filter((c) => c.ring === 2).map(dist);
+    expect(thirteen).toHaveLength(6);
+    for (const d of thirteen) expect(d).toBeCloseTo(Math.sqrt(3), 6);
+    // Nineteen: the full hexagonal layout, twelve outer circles, each position once.
+    const all = stage(6);
+    expect(all).toHaveLength(19);
+    expect(new Set(all.map((c) => `${c.x.toFixed(3)},${c.y.toFixed(3)}`)).size).toBe(19);
+    expect(all.filter((c) => c.ring === 2)).toHaveLength(12);
+  });
+});

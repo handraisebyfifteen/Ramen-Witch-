@@ -1,7 +1,6 @@
 import { METHOD } from '../data/methods';
 import { PotType, POT_MAX_FILL, Richness } from '../data/constants';
 import { STRENGTH_BANDS } from '../data/strength';
-import { comboName } from '../engine/combo';
 import { expectedBrix, levelOf, suggestAfterThin } from '../engine/richness';
 import { boneSwapAtH, clampBowlMl, planFromState } from '../store/planFromState';
 import { fitsPot, maxFillMl, potCapacityMl } from '../engine/pot';
@@ -10,7 +9,9 @@ import { hasRichness, recommendedPerL, requiredPotVolumeL, SoupKey, TYPEABLE, va
 import { AmountUnit, gramsToUnitText, parseAmountToGrams } from '../engine/parseNumber';
 import { NumberField } from './NumberField';
 import { chickenPrepLeadMin, Witch6 } from '../engine/timeline';
-import { pickedWitches, toggleWitchParts, WitchSelect } from './WitchSelect';
+import { pickedWitches, toggleWitchParts, WITCH_ACCENT, WitchSelect } from './WitchSelect';
+import { Icon } from './icons';
+import type { CSSProperties } from 'react';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { Strings } from '../i18n/strings';
 import { update } from '../store/store';
@@ -26,7 +27,31 @@ export function setPlan(patch: Partial<PlanState>) {
   update((s) => ({ ...s, plan: { ...s.plan, ...patch } }));
 }
 
-export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (tab: 'cook') => void }) {
+type FlowTab = 'plan' | 'cook' | 'tare' | 'bowl';
+
+/** What the app does, in one line and four steps, at the top of the first screen (owner, 2026-12-01). */
+function Flow({ t, go }: { t: Strings; go: (tab: Exclude<FlowTab, 'plan'>) => void }) {
+  const label: Record<FlowTab, string> = { plan: t.tabPlan, cook: t.tabCook, tare: t.tabTare, bowl: t.tabBowl };
+  return (
+    <div className="flow">
+      <p className="flow-lead">{t.flowLead}</p>
+      <ol className="flow-steps">
+        {(['plan', 'cook', 'tare', 'bowl'] as const).map((k) => {
+          const body = <><Icon name={k} size={20} /><b>{label[k]}</b><small>{t.flowSteps[k]}</small></>;
+          return (
+            <li key={k}>
+              {k === 'plan'
+                ? <span className="flow-step on" aria-current="step">{body}</span>
+                : <button type="button" className="flow-step" onClick={() => go(k)}>{body}</button>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (tab: Exclude<FlowTab, 'plan'>) => void }) {
   const { plan, settings, book } = state;
   const units = settings.units;
   const bowlMl = clampBowlMl(plan.bowlMl);
@@ -56,10 +81,11 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
 
   const select = <WitchSelect t={t} costume={costume} picked={pickedWitches(plan.parts)} onToggle={toggleWitch} />;
   // No witch picked: there is no broth to plan yet, so only the character select shows.
-  if (plan.parts.length === 0) return <section>{select}<p className="small">{t.pickWitchFirst}</p></section>;
+  if (plan.parts.length === 0) return <section><Flow t={t} go={go} />{select}<p className="small">{t.pickWitchFirst}</p></section>;
 
   return (
     <section>
+      <Flow t={t} go={go} />
       {select}
       {plan.parts.some((p) => witchOfSoup(p.soup) === 'chicken') && (
         <label>{t.chickenStyle}
@@ -110,39 +136,42 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
       <label>{t.bowls}<input type="number" min={1} value={plan.bowls} onChange={(e) => setPlan({ bowls: +e.target.value })} /></label>
       <label>{t.brothPerBowl}<input type="number" min={300} max={400} step={10} value={plan.bowlMl} onChange={(e) => setPlan({ bowlMl: +e.target.value })} /></label>
 
-      {book.tools.pots.length > 0 && (
-        <label>{t.savedPots}
-          <select value="" onChange={(e) => {
-            const pot = book.tools.pots.find((x) => x.id === e.target.value);
-            if (pot) setPlan({ pot: { type: pot.type, diameter: pot.diameter, depth: pot.depth, makerLineMl: plan.pot.makerLineMl } });
-          }}>
-            <option value="">{t.manualPot}</option>
-            {book.tools.pots.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+      <details className="card fold">
+        <summary>{t.potTitle}<span className="fold-sub">{t.potSummary(t[plan.pot.type], plan.pot.diameter, plan.pot.depth)}</span></summary>
+        {book.tools.pots.length > 0 && (
+          <label>{t.savedPots}
+            <select value="" onChange={(e) => {
+              const pot = book.tools.pots.find((x) => x.id === e.target.value);
+              if (pot) setPlan({ pot: { type: pot.type, diameter: pot.diameter, depth: pot.depth, makerLineMl: plan.pot.makerLineMl } });
+            }}>
+              <option value="">{t.manualPot}</option>
+              {book.tools.pots.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        )}
+        <label>{t.potType}
+          <select value={plan.pot.type} onChange={(e) => setPlan({ pot: { ...plan.pot, type: e.target.value as PotType } })}>
+            {(Object.keys(POT_MAX_FILL) as PotType[]).map((p) => <option key={p} value={p}>{t[p]}</option>)}
           </select>
         </label>
-      )}
-      <label>{t.potType}
-        <select value={plan.pot.type} onChange={(e) => setPlan({ pot: { ...plan.pot, type: e.target.value as PotType } })}>
-          {(Object.keys(POT_MAX_FILL) as PotType[]).map((p) => <option key={p} value={p}>{t[p]}</option>)}
-        </select>
-      </label>
-      <label>{t.diameter}<input type="number" min={1} value={plan.pot.diameter} onChange={(e) => setPlan({ pot: { ...plan.pot, diameter: +e.target.value } })} /></label>
-      <label>{t.depth}<input type="number" min={1} value={plan.pot.depth} onChange={(e) => setPlan({ pot: { ...plan.pot, depth: +e.target.value } })} /></label>
-      {plan.pot.type === 'pressure' && (
-        <label>{t.makerLine}
-          <input type="number" min={0} value={plan.pot.makerLineMl ?? ''} onChange={(e) => setPlan({ pot: { ...plan.pot, makerLineMl: e.target.value === '' ? null : +e.target.value } })} />
-          <span className="small">{t.makerLineHint}</span>
-        </label>
-      )}
+        <label>{t.diameter}<input type="number" min={1} value={plan.pot.diameter} onChange={(e) => setPlan({ pot: { ...plan.pot, diameter: +e.target.value } })} /></label>
+        <label>{t.depth}<input type="number" min={1} value={plan.pot.depth} onChange={(e) => setPlan({ pot: { ...plan.pot, depth: +e.target.value } })} /></label>
+        {plan.pot.type === 'pressure' && (
+          <label>{t.makerLine}
+            <input type="number" min={0} value={plan.pot.makerLineMl ?? ''} onChange={(e) => setPlan({ pot: { ...plan.pot, makerLineMl: e.target.value === '' ? null : +e.target.value } })} />
+            <span className="small">{t.makerLineHint}</span>
+          </label>
+        )}
+      </details>
 
       <p className="core-message">{t.moreIsRicher}</p>
-      <div className="card">
-        <h3>{t.comboNames[comboName(plan.parts.length)]}</h3>
+      {/* The combo name is on the team line above; this card leads with the amount (owner, 2026-12-01). */}
+      <div className="card summary">
+        <p className="stat"><span>{t.finished}</span><b>{fmtVolumeL(finishedL, units)}</b></p>
         {combo.synergy === 'strong' && <p className="small">{t.synergyStrong}</p>}
         {combo.synergy === 'light' && <p className="small">{t.synergyLight}</p>}
         {hasAnimal && waCount > 0 && <p className="small">{t.animalWaSeparate}</p>}
         {waCount > 1 && <p className="small">{t.waDashiStock}</p>}
-        <p>{t.finished}: <b>{fmtVolumeL(finishedL, units)}</b></p>
         {/* Owner decision 2026-11-24: plain guidance, never green and never "use less shellfish". */}
         {noTareRoom && <div className="plain-note">
           <p>{t.noTarePlan}</p>
@@ -154,7 +183,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
       {shared && (() => {
         const fit = fitsPot(plan.pot.type, cap, shared.requiredPotVolumeL * 1000, plan.pot.makerLineMl);
         return (
-          <div className="card shared-pot">
+          <div className="card shared-pot part" style={{ '--accent': WITCH_ACCENT.pork } as CSSProperties}>
             <h3>{t.sharedPotTitle} ({fmtVolumeL(shared.finishedL, units)})</h3>
             <p>{shared.chickenInAfterMin > 0 ? t.chickenInAfter(t.fmtDuration(shared.chickenInAfterMin)) : t.chickenInAtStart}</p>
             <p className="small">{t.chickenTimeGuide}</p>
@@ -167,7 +196,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             <p className="small">{t.coverNote}</p>
             <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
               {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>
-            <button onClick={() => {
+            <button className="primary" onClick={() => {
               update((s) => ({ ...s, cook: { soup: 'pork', index: 0, timerStartedAt: null, everyH: null } }));
               go('cook');
             }}>{t.goCook}</button>
@@ -185,7 +214,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
         const need = requiredPotVolumeL(part.plan);
         const fit = fitsPot(plan.pot.type, cap, need * 1000, plan.pot.makerLineMl);
         return (
-          <div className="card" key={part.soup}>
+          <div className="card part" key={part.soup} style={{ '--accent': WITCH_ACCENT[witchOfSoup(part.soup)] } as CSSProperties}>
             <h3>{soupName(t, part.soup, porkBones)}{combo.parts.length > 1 ? ` (${fmtVolumeL(part.finishedL, units)})` : ''}</h3>
             <p>{ing.kind === 'bones' ? t.bones : ing.kind === 'shellfish' ? t.shellOn : t.dashiMat}:{' '}
               <b>{fmtWeightG(ing.kind === 'dashi' ? ing.g : ing.kg * 1000, units)}</b>{part.soup === 'pork' && ing.kind === 'bones' ? bonesText(ing.kg) : ''}</p>
@@ -227,7 +256,7 @@ export function PlanView({ t, state, go }: { t: Strings; state: AppState; go: (t
             {!inShared && <>
               {!blend && <p className="small">{fit.fits ? t.fits : fit.suggestion === 'two-batches' ? t.twoBatches : t.largerPot}
                 {' '}({fmtVolumeL(maxFillMl(plan.pot.type, cap, plan.pot.makerLineMl) / 1000, units)})</p>}
-              <button onClick={() => {
+              <button className="primary" onClick={() => {
                 update((s) => ({ ...s, cook: { soup: part.soup, index: 0, timerStartedAt: null, everyH: null } }));
                 go('cook');
               }}>{t.goCook}</button>

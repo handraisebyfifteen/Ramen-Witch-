@@ -71,6 +71,8 @@ export interface ExtractContribution {
 
 export interface ShioCircle extends Point {
   radius: number;
+  /** 0 the centre, 1 the Seed of Life's six, 2 the Flower of Life's outer twelve. The bloom and the summon light go ring by ring. */
+  ring: 0 | 1 | 2;
 }
 
 export type CoreFigure = 'upright-pentagram' | 'seed-flower' | 'triquetra';
@@ -188,9 +190,14 @@ function pentagramPoints(radius = 67): Point[] {
 const FIRST_RING_AXIAL: readonly (readonly [number, number])[] = [
   [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1],
 ];
+/**
+ * The outer twelve, in the order they are added. Each extract adds two, across the centre from each other, so every
+ * stage is symmetric (owner, 2026-12-01: the old order grew a lump on one side). The six between the petals come
+ * first, which makes thirteen circles a six-fold rosette; the six outer corners follow and close the Flower of Life.
+ */
 const SECOND_RING_AXIAL: readonly (readonly [number, number])[] = [
-  [2, 0], [1, 1], [0, 2], [-1, 2], [-2, 2], [-2, 1],
-  [-2, 0], [-1, -1], [0, -2], [1, -2], [2, -2], [2, -1],
+  [1, -2], [-1, 2], [2, -1], [-2, 1], [1, 1], [-1, -1],
+  [2, 0], [-2, 0], [2, -2], [-2, 2], [0, 2], [0, -2],
 ];
 
 function axialCenter(q: number, r: number, radius: number): Point {
@@ -202,10 +209,10 @@ function axialCenter(q: number, r: number, radius: number): Point {
 
 function shioCircles(count: number): ShioCircle[] {
   const radius = 31;
-  const positions: Point[] = [
-    { x: CIRCLE_CENTER, y: CIRCLE_CENTER },
-    ...FIRST_RING_AXIAL.map(([q, r]) => axialCenter(q, r, radius)),
-    ...SECOND_RING_AXIAL.map(([q, r]) => axialCenter(q, r, radius)),
+  const positions: (Point & { ring: ShioCircle['ring'] })[] = [
+    { x: CIRCLE_CENTER, y: CIRCLE_CENTER, ring: 0 },
+    ...FIRST_RING_AXIAL.map(([q, r]) => ({ ...axialCenter(q, r, radius), ring: 1 as const })),
+    ...SECOND_RING_AXIAL.map(([q, r]) => ({ ...axialCenter(q, r, radius), ring: 2 as const })),
   ];
   return positions.slice(0, count).map((point) => ({ ...point, radius }));
 }

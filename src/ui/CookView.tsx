@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { boneSwapAtH, planFromState, porkSwapTotalHours } from '../store/planFromState';
 import { BONE_SWAP } from '../data/methods';
 import { localDate } from '../engine/date';
-import { SoupKey, planBatchL } from '../engine/plan';
+import { SoupKey, planBatchL, witchOfSoup } from '../engine/plan';
 import { evaluateSession, proposeOverride } from '../engine/session';
 import { boilTimerChoices, buildTimeline, extractionProgress, TimelineOpts, visibleSteps } from '../engine/timeline';
 import { Strings } from '../i18n/strings';
 import { update, uid } from '../store/store';
 import { AppState, BodyNote, Session } from '../store/types';
 import { LEADER, Say, WitchImage } from './art';
+import { WITCH_ACCENT } from './WitchSelect';
 import { Cauldron, fmtClock, useNow } from './shared';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { KatsuCut } from './PlanView';
@@ -73,57 +74,69 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
   };
 
   if (!soup) {
+    const pots = combo.parts.filter((p) => !(shared && p.soup === 'chicken_paitan'));
     return (
-      <section>
-        <h3>{t.pickSoup}</h3>
+      <section className="cook">
+        <h2>{t.pickSoup}</h2>
+        <Say witch="chicken" t={t} costume={costume}>{t.emptyLines.cook}</Say>
         {combo.parts.length === 0 && <p className="small">{t.pickWitchOnPlan}</p>}
-        {combo.parts.filter((p) => !(shared && p.soup === 'chicken_paitan')).map((p) => (
-          <button key={p.soup} onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null, everyH: null })}>
-            {p.soup === 'pork' && shared ? t.sharedPotTitle : soupName(t, p.soup, plan.porkBones)}
-          </button>
-        ))}
+        <div className="pot-picks">
+          {pots.map((p) => {
+            const w = p.soup === 'pork' && shared ? 'pork' : witchOfSoup(p.soup);
+            return (
+              <button key={p.soup} type="button" className="pot-pick" style={{ '--accent': WITCH_ACCENT[w] } as CSSProperties}
+                onClick={() => setCook({ soup: p.soup, index: 0, timerStartedAt: null, everyH: null })}>
+                <WitchImage witch={w} t={t} mode="portrait" size={56} decorative />
+                <span>{p.soup === 'pork' && shared ? t.sharedPotTitle : soupName(t, p.soup, plan.porkBones)}</span>
+              </button>
+            );
+          })}
+        </div>
       </section>
     );
   }
 
   if (soup === 'chicken_paitan' && shared) {
     return (
-      <section>
-        <h3>{t.soups[soup]}</h3>
+      <section className="cook">
+        <h2>{t.soups[soup]}</h2>
         <p className="card">{t.chickenInPorkPot}</p>
-        <button onClick={() => setCook({ soup: 'pork', index: 0, timerStartedAt: null, everyH: null })}>{t.openPorkPot}</button>
+        <button className="primary" onClick={() => setCook({ soup: 'pork', index: 0, timerStartedAt: null, everyH: null })}>{t.openPorkPot}</button>
       </section>
     );
   }
 
   const partPlan = part?.plan ?? planBatchL(soup, plan.richness, finishedL, { overrides: book.overrides });
   const plannedL = part?.finishedL ?? finishedL;
+  // The count and the list use the same steps (owner, 2026-12-01: "Step 1 of 7" over a list of four read as a bug).
+  // Below Full assist the hidden steps are the later hours of a long boil; they count as part of the step before them.
   const shown = visibleSteps(steps, settings.assist);
+  const shownNow = shown.reduce((at, s, i) => (steps.indexOf(s) <= cook.index ? i : at), 0);
   const prep = soup === 'pork' ? t.bonePrep[plan.porkBones ?? 'pork'] : t.prepFacts[soup];
+  const doneAll = cook.index >= steps.length;
+  const pct = doneAll ? 1 : progress;
+  // Thin or thick flakes are picked before the first step; after that the choice sits with the notes.
+  const katsuFirst = soup === 'katsuobushi' && cook.index === 0 && !timerRunning;
+  const katsu = soup === 'katsuobushi' && (
+    <div className="card">
+      <KatsuCut t={t} thick={plan.thickCut} disabled={cook.index > 0 || timerRunning}
+        onChange={(thickCut) => update((s) => ({ ...s, plan: { ...s.plan, thickCut } }))} />
+    </div>
+  );
 
   return (
-    <section>
-      <h3>{sharedHere ? t.sharedPotTitle : soupName(t, soup, plan.porkBones)}</h3>
-      {prep && settings.assist !== 'minimal' && <p className="card small">{prep}</p>}
-      <div className="card"><h3>{t.oil}</h3>
-        {(soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') && <p>{t.todayOil}</p>}
-        <p className="small">{t.otherOilMethods}</p>
+    <section className="cook">
+      <div className="cook-head">
+        <h2>{sharedHere ? t.sharedPotTitle : soupName(t, soup, plan.porkBones)}</h2>
+        {!askTimers && <Cauldron progress={pct} label={t.progress} />}
       </div>
-      {plan.pot.type === 'pressure' && <p className="card" role="note">{t.pressureNote}</p>}
-      <AdvancedBatchOptions t={t} state={state} editable={false} />
-      {soup === 'katsuobushi' && (
-        <div className="card">
-          <KatsuCut t={t} thick={plan.thickCut} disabled={cook.index > 0 || timerRunning}
-            onChange={(thickCut) => update((s) => ({ ...s, plan: { ...s.plan, thickCut } }))} />
-        </div>
-      )}
+      {plan.pot.type === 'pressure' && <p className="card note" role="note">{t.pressureNote}</p>}
+      {katsuFirst && katsu}
       {askTimers ? <TimerAsk t={t} choices={timerChoices} onPick={(everyH) => setCook({ everyH })} /> : <>
-      <Cauldron progress={cook.index >= steps.length ? 1 : progress} label={t.progress} />
-      <p className="small">{t.progress}: {Math.round((cook.index >= steps.length ? 1 : progress) * 100)}%</p>
 
       {step ? (
-        <div className="card">
-          <p className="small">{t.stepOf(cook.index + 1, steps.length)}</p>
+        <div className="card step-card">
+          <p className="step-count">{t.stepOf(shownNow + 1, shown.length)}</p>
           {settings.assist === 'minimal' ? (
             <>
               <p className="big">{step.params?.tempC && step.params.maxC ? t.minimalHeat(step.params.tempC, step.params.maxC) : step.params?.tempC ? `${step.params.tempC}°C ` : ''}{step.timerMin ? ` ${step.timerMin} ${t.minutes}` : ''}</p>
@@ -131,22 +144,18 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
             </>
           ) : (
             <>
-              <p>{t.steps[step.key].text(step.params ?? {})}</p>
-              {settings.assist === 'full'
-                ? <Say witch={step.witch} t={t} costume={costume}>{t.steps[step.key].line}</Say>
-                : <WitchImage witch={step.witch} t={t} costume={costume} mode="figure" size={72} />}
+              <p className="step-text">{t.steps[step.key].text(step.params ?? {})}</p>
+              {/* The step's witch says her line at Standard too (owner, 2026-12-01); Full adds every step to the list. */}
+              <Say witch={step.witch} t={t} costume={costume}>{t.steps[step.key].line}</Say>
             </>
           )}
           {step.ghost && (
             <p className="ghost"><span className="deco">👻 </span>{step.ghost === 'topup' ? t.ghostTopup : t.ghostHeat}</p>
           )}
           {step.timerMin ? (
-            <>
-              <p className="big">{t.timerLeft}: {fmtClock(timerRunning ? leftSec : timerSec)}</p>
-              {!timerRunning && <button onClick={() => setCook({ timerStartedAt: Date.now() })}>{t.startTimer}</button>}
-              {timerOver && <p>{t.timerDone}</p>}
-            </>
+            <TimerRing t={t} leftSec={timerRunning ? leftSec : timerSec} totalSec={timerSec} over={timerOver} />
           ) : null}
+          {step.timerMin && !timerRunning ? <button className="primary" onClick={() => setCook({ timerStartedAt: Date.now() })}>{t.startTimer}</button> : null}
           {askingEarly ? (
             <div className="confirm-early" role="alertdialog" aria-label={t.done}>
               <p>{timerRunning ? t.doneEarlyAsk(fmtClock(leftSec)) : t.doneEarlyNotStarted}</p>
@@ -156,7 +165,7 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
               </div>
             </div>
           ) : (
-            <button onClick={finishStep}>{step.timerMin ? t.done : t.next}</button>
+            <button className={!step.timerMin || timerOver ? 'primary' : undefined} onClick={finishStep}>{step.timerMin ? t.done : t.next}</button>
           )}
         </div>
       ) : (
@@ -167,17 +176,44 @@ export function CookView({ t, state }: { t: Strings; state: AppState }) {
       )}
 
       {step && settings.assist !== 'minimal' && (
-        <ol className="small">
-          {shown.map((s) => (
-            <li key={s.id} className={steps.indexOf(s) < cook.index ? 'doneStep' : steps.indexOf(s) === cook.index ? 'nowStep' : ''}>
+        <ol className="route">
+          {shown.map((s, i) => (
+            <li key={s.id} className={i < shownNow ? 'doneStep' : i === shownNow ? 'nowStep' : ''}>
               {t.steps[s.key].text(s.params ?? {})}
             </li>
           ))}
         </ol>
       )}
       </>}
-      <button onClick={() => { setEarlyFor(null); setCook({ soup: null, index: 0, timerStartedAt: null, everyH: null }); }}>{t.resetCook}</button>
+
+      <details className="card fold">
+        <summary>{t.cookNotes}</summary>
+        {prep && settings.assist !== 'minimal' && <p className="small">{prep}</p>}
+        <h4>{t.oil}</h4>
+        {(soup === 'chicken_chintan' || soup === 'chicken_paitan' || soup === 'pork') && <p>{t.todayOil}</p>}
+        <p className="small">{t.otherOilMethods}</p>
+        {!katsuFirst && katsu}
+        <AdvancedBatchOptions t={t} state={state} editable={false} />
+      </details>
+      <button className="quiet" onClick={() => { setEarlyFor(null); setCook({ soup: null, index: 0, timerStartedAt: null, everyH: null }); }}>{t.resetCook}</button>
     </section>
+  );
+}
+
+/** The step timer as a ring that empties as the time runs out. */
+function TimerRing({ t, leftSec, totalSec, over }: { t: Strings; leftSec: number; totalSec: number; over: boolean }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const frac = totalSec > 0 ? Math.min(1, Math.max(0, leftSec / totalSec)) : 0;
+  return (
+    <div className={`timer ${over ? 'over' : ''}`}>
+      <svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
+        <circle className="timer-track" cx="60" cy="60" r={r} />
+        <circle className="timer-fill" cx="60" cy="60" r={r} transform="rotate(-90 60 60)" strokeDasharray={`${frac * c} ${c}`} />
+      </svg>
+      <p className="timer-read"><small>{t.timerLeft}</small><b>{fmtClock(leftSec)}</b></p>
+      {over && <p className="timer-done">{t.timerDone}</p>}
+    </div>
   );
 }
 
