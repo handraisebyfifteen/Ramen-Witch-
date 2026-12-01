@@ -37,6 +37,15 @@ export const CLEAN_CHICKEN_MIN = 15;
 export const EGG_BOIL_MIN = 7;
 export const EGG_STIR_MIN = { from: 1, to: 2 } as const;
 /**
+ * After peeling, the egg soaks in the tare cut with water for half a day (owner, 2026-12-01:
+ * 「皮を剥き終わったらタレと水３：１（水が３）に半日つける」). The ratio is a baseline, later 1 to 4
+ * (「目安は１：３なんだけど基準としてなんだよね。１：３でもないね１：４にしようか」), then 1 to 5 (「したら１：５か」).
+ * The liquid's recommended salt is
+ * 0.6-1.2%, light, yet you can taste it (「推奨塩分濃度は.6%ー1,2%だけど意外と味を感じる程度の液につけるイメージ」).
+ * In the refrigerator is Claude's addition.
+ */
+export const EGG_SOAK = { tare: 1, water: 5, saltPct: { from: 0.6, to: 1.2 } } as const;
+/**
  * Nibuta 行ってこい (owner, 2026-11-30): the pork cooks in a chintan pot for about an hour (「大体1時間くらいかな」),
  * a guide, and the core is always measured. Not in a paitan: the rolling boil breaks the meat apart.
  */

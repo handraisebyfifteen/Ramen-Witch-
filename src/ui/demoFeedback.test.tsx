@@ -4,6 +4,7 @@ import { STRINGS } from '../i18n/strings';
 import { defaultState } from '../store/store';
 import { TARE_INGREDIENTS } from '../data/tareIngredients';
 import { buildTimeline } from '../engine/timeline';
+import { EGG_SOAK } from '../data/methods';
 import { AdvancedBatchOptions } from './AdvancedBatchOptions';
 import { BowlView } from './BowlView';
 import { TareView } from './TareView';
@@ -73,12 +74,12 @@ describe('plan page: character select', () => {
 });
 
 describe('guests: roster screen', () => {
-  it('shows one guest on stage and keeps both timers mounted', () => {
+  it('shows one guest on stage and keeps the egg timer mounted', () => {
     const t = STRINGS.ja;
     const html = renderToString(<GuestsView t={t} costume />);
     expect(html).toContain(t.guests.chashu.name);
     expect((html.match(/<button type="button" aria-pressed/g) ?? []).length).toBe(4);
-    expect((html.match(/<div class="card" hidden="">/g) ?? []).length).toBe(2);
+    expect((html.match(/<div class="card" hidden="">/g) ?? []).length).toBe(1);
   });
   it('the chashu guest talks about a block first', () => {
     expect(STRINGS.ja.guests.chashu.tip).toMatch(/基本ブロック/);
@@ -102,6 +103,45 @@ describe('seasoned egg: boiling water, 7 minutes (owner, 2026-11-30)', () => {
     expect(STRINGS.ja.eggBoil).toMatch(/熱湯/);
     expect(STRINGS.ja.eggSteps.lower).toMatch(/静かに.*割れないように/);
     expect(STRINGS.ja.eggSteps.stir(1, 2)).toBe('最初の1〜2分は、黄身が真ん中に来るようにゆっくり混ぜます。');
+  });
+});
+
+describe('seasoned egg: the soak after peeling (owner, 2026-12-01)', () => {
+  it('is 1 tare to 5 water as a baseline, 0.6-1.2% salt recommended', () => {
+    expect(EGG_SOAK).toEqual({ tare: 1, water: 5, saltPct: { from: 0.6, to: 1.2 } });
+  });
+  for (const lang of ['en', 'ja'] as const) {
+    it(`${lang}: the soak is the last step, after the peel, and the tare note follows`, () => {
+      const t = STRINGS[lang];
+      const html = renderToString(<GuestsView t={t} costume />);
+      const soak = esc(t.eggSteps.soak(1, 5, 0.6, 1.2));
+      expect(html).toContain(soak);
+      expect(html.indexOf(soak)).toBeGreaterThan(html.indexOf(esc(t.eggSteps.cool(7))));
+      expect(html).toContain(esc(t.eggSteps.soakTare));
+    });
+  }
+  it('the Japanese says tare 1 to water 5 as a baseline, half a day, in the refrigerator, 0.6-1.2%', () => {
+    expect(STRINGS.ja.eggSteps.soak(1, 5, 0.6, 1.2)).toBe('殻をむいたら、タレ1：水5を基準にした漬け汁に、冷蔵庫で半日漬けます。漬け汁の塩分は0.6〜1.2%がおすすめ。なめると意外と味を感じる程度です。');
+    expect(STRINGS.en.eggSteps.soak(1, 5, 0.6, 1.2)).toMatch(/1 part tare to 5 parts water as a baseline\. 0\.6-1\.2% salt/);
+  });
+  it('either tare works; shoyu colors the egg, shio hardly does', () => {
+    expect(STRINGS.ja.eggSteps.soakTare).toMatch(/ラーメンのタレでもチャーシューのタレでも.*醤油ダレなら色がつき.*塩ダレだと色はあまり変わりません/);
+    expect(STRINGS.en.eggSteps.soakTare).toMatch(/bowl tare or the chashu tare.*shoyu tare colors.*shio tare hardly/);
+  });
+});
+
+describe('noodles: no boil timer (owner, 2026-12-01)', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    it(`${lang}: the guests page has no package-time box and one timer, the egg's`, () => {
+      const t = STRINGS[lang];
+      const html = renderToString(<GuestsView t={t} costume />);
+      expect(html).not.toMatch(/type="number"/);
+      expect((html.match(/<b class="big">/g) ?? []).length).toBe(1);
+    });
+  }
+  it('the noodle tip still says to boil by the package time', () => {
+    expect(STRINGS.ja.guests.noodles.tip).toMatch(/袋の表示どおりにゆで/);
+    expect(STRINGS.en.guests.noodles.tip).toMatch(/by the package time/);
   });
 });
 

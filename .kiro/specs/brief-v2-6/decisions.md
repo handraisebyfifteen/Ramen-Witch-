@@ -309,6 +309,16 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - The empty team is the one in "Character select: the team can be empty". The test that nothing shows NaN with no witch was kept.
   - The thin-cut label follows "Katsuobushi and shellfish": 薄削り: 沸騰した湯に入れ、再び沸く前に火を止めて2分, not 約85°Cの湯で2分.
 
+## Seasoned egg: the soak (owner, 2026-12-01)
+- After peeling, the egg soaks in the tare cut with water for half a day (owner: 「皮を剥き終わったらタレと水３：１（水が３）に半日つける」). It is the fourth step on the egg card, after cool and peel; the tip says so too. `EGG_SOAK` in `src/data/methods.ts`. No timer: half a day is too long for the page's countdown.
+- Which tare: the bowl (ramen) tare or the chashu tare; either works (「ラーメンだれでいいけど、醤油だと色はつく。塩はあんまり変わらないね。そういえば どっちでもいいよ」, then 「チャーシュー（ダレ）でもいい」). A line under the steps says so, and that a shoyu tare colors the egg while a shio tare hardly changes its color.
+- Salt: the liquid's recommended salt is 0.6-1.2%, light, yet you can taste it (「推奨塩分濃度は.6%ー1,2%だけど意外と味を感じる程度の液につけるイメージ」).
+- Ratio: Claude pointed out that 1:3 puts the chashu tare (about 4.8%) at about 1.2%, but a 10-16% bowl tare at about 2.5-4%. The owner kept the ratio as a baseline, not a calculation, and moved it to 1 tare to 4 water (「目安は１：３なんだけど基準としてなんだよね。１：３でもないね１：４にしようか」). Claude showed that 1:4 puts the chashu tare at about 1.0% and a 10-16% bowl tare at about 2-3.2%; the owner then chose 1 tare to 5 water (「したら１：５か」). At 1:5 the chashu tare comes to about 0.8%, a 10% bowl tare to about 1.7% and a 16% one to about 2.7%. The card shows the baseline and the recommended salt side by side; it does not work the water out from a tare page.
+- Claude's addition: the soak is in the refrigerator, as with the niboshi's overnight soak.
+
+## Noodles: no boil timer (owner, 2026-12-01)
+- The noodle card's package-time box and countdown are gone (「麺の茹で時間のタイマーはいらないんじゃない？」). This replaces brief 9 (麺: 袋の表示から茹でタイマーを見せる). The noodle tip stays: store-bought dried noodles, boiled by the package time, and the baking-soda spaghetti fallback.
+
 ## Niboshi: blended and unstrained (owner, 2026-12-01)
 - Besides the clear broth (simmer and strain), niboshi can be blended (owner: 「頭と腑とって水に一晩つけたやつをそれごとブレンダーに入れて粉砕してスープを作る」). The Plan tab's method options pick 煮出してこす or 粉砕してこさない; clear stays the default.
   - Steps: heads and guts off; water just to cover (「基本ヒタヒタになるまで」), overnight in the refrigerator; blend it all with the soaking water; no straining (「越さない」); no heat until it is served (「加熱のタイミングは最後の提供前でも成り立つ」). The last step keeps it in the refrigerator and combines it with chilled broth (「冷やして合わせる。スープはなんでもいい」); the owner's own example is 3 animal broth to 1 niboshi, which matches brief 5's 3 : 1 hint. No step has a timer.
