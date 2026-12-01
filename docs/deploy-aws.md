@@ -100,7 +100,7 @@ Open `backend/infra/cdk.json` in a text editor and edit the `context` block at t
 | `enableUserSync` | `false` (default) or `true` for sign-in and profile sync (section 11). |
 | `throttleRateLimit`, `throttleBurstLimit` | API-wide limit: 5 requests per second, bursts of 10. |
 | `analyzeRateLimit`, `analyzeBurstLimit` | Label reads only: 1 per second, bursts of 2. Every read is a paid model call. |
-| `wafRateLimitPer5Min` | Requests one IP address may make in 5 minutes before it gets "rate limited": 100. |
+| `wafRateLimitPer5Min` | Requests one IP address may make in 5 minutes before it gets "rate limited": 10, the lowest AWS WAF allows (owner, 2026-12-02: the app is for the contest only, so a few judges). The browser remembers the CORS check for 10 minutes, so one person can still read about 8 labels in 5 minutes. Raise it if the app gets real users. |
 | `analyzeReservedConcurrency` | `0` (off). See "Usage limits" below before changing it. |
 
 Check that everything is in order. Neither command contacts AWS:
@@ -225,8 +225,8 @@ So a month with 100 label reads costs about **$10–11**: about $6 for the WAF a
 
 **Usage limits, and why they matter.** The label endpoint is public: anyone who finds the URL can call it, and every call is a paid model call. The limits cap how fast money can be spent. They do not cap the total.
 
-- Label reads are limited to 1 per second (burst 2) across all users, and each IP address to 100 requests per 5 minutes. A user who goes over gets `429 rate_limited`, and the app falls back to manual entry.
-- Worst case at 1 read per second all day: 86,400 reads, about **$3,800 a day** at Kimi K3.1 prices. A single IP address alone could reach a third of that.
+- Label reads are limited to 1 per second (burst 2) across all users, and each IP address to 10 requests per 5 minutes. A user who goes over gets `429 rate_limited`, and the app falls back to manual entry.
+- Worst case at 1 read per second all day: 86,400 reads, about **$3,800 a day** at Kimi K3.1 prices. A single IP address alone could reach about 2,600 reads a day, about $115.
 - To lower the ceiling, set `analyzeReservedConcurrency` to `1`, then redeploy. Only one read then runs at a time. A read takes roughly 5–10 seconds (the log's `durationMs` shows yours), so that allows about 8,600–17,000 reads a day, about $400–750. Don't set reserved concurrency on a new AWS account: new accounts have a total of only 10, and deploy then fails with "decreases account's UnreservedConcurrentExecution below its minimum value".
 
 ### Set a budget alarm (do this now)
@@ -236,6 +236,25 @@ So a month with 100 label reads costs about **$10–11**: about $6 for the WAF a
 3. Create it. AWS emails you when spending reaches 85% and 100% of the budget, and when the forecast goes over it.
 
 A budget only warns you: it doesn't stop anything, and model charges can appear many hours late. If you get an unexpected alert, run `npm run destroy` (section 14) or lower the limits right away.
+
+### Stop label reads when the budget is used up
+
+A budget can also act. This one takes the label reader's right to call Bedrock away once the month's actual cost passes the budget. The app then falls back to manual entry; everything else keeps working. Set up on 2026-12-02 for the contest, on the account's existing 30 USD monthly budget:
+
+- IAM policy `RamenWitchStopLabelReads`: denies `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`.
+- IAM role `RamenWitchBudgetStopRole`: AWS Budgets assumes it. It may only attach or detach that one policy, and only on the label reader's role (`RamenWitchBackend-AnalyzeRole…`, see `aws cloudformation describe-stack-resources --stack-name RamenWitchBackend`).
+- A budget action on the budget: at 100% of actual cost, apply `RamenWitchStopLabelReads` to that role, automatically, and email the budget's subscriber.
+
+It does not stop exactly at the budget: cost data reaches Budgets hours late, so reads go on for a while after the line is crossed. The per-IP limit and the read limits above keep that overshoot small.
+
+To turn reads back on after it fired (for example once the cause is fixed, or in a new month): console → **Budgets** → the budget → **Actions** → the action → **Reverse**, or detach the policy:
+
+```sh
+aws iam detach-role-policy --role-name <AnalyzeRole name> \
+  --policy-arn arn:aws:iam::<account>:policy/RamenWitchStopLabelReads
+```
+
+If a deploy ever replaces the label reader's role (its name changes), edit the action to name the new role and update the role's permission to match.
 
 ### For Kiroween: keep it running through judging
 
@@ -290,6 +309,7 @@ This removes the API, the WAF, the Lambda functions, their logs and the catalog 
   ```
 
 - **The CDK bootstrap stack**, if no other CDK app uses this account and Region. Open S3 in the console, find the bucket `cdk-hnb659fds-assets-<account>-us-east-2` and choose **Empty**, then run `aws cloudformation delete-stack --stack-name CDKToolkit`.
+- **The budget stop**: delete the budget action (Budgets → the budget → Actions), then `aws iam delete-role-policy --role-name RamenWitchBudgetStopRole --policy-name AttachStopPolicyToLabelReader`, `aws iam delete-role --role-name RamenWitchBudgetStopRole` and `aws iam delete-policy --policy-arn arn:aws:iam::<account>:policy/RamenWitchStopLabelReads`.
 - **The budget** (Billing → Budgets), if you no longer want the emails.
 - **The deploy key:** IAM → Users → `ramen-witch-deployer` → Security credentials → deactivate and delete the access key, or delete the user.
 

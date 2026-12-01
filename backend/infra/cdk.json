@@ -17,7 +17,7 @@
     "throttleBurstLimit": 10,
     "analyzeRateLimit": 1,
     "analyzeBurstLimit": 2,
-    "wafRateLimitPer5Min": 100,
+    "wafRateLimitPer5Min": 10,
     "analyzeReservedConcurrency": 0,
     "@aws-cdk/aws-apigateway:authorizerChangeDeploymentLogicalId": true,
     "@aws-cdk/aws-apigateway:disableCloudWatchRole": true,

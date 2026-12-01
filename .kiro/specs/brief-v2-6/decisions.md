@@ -408,3 +408,11 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - The owner: 「変な話イメージを調べるだけだからそれに適したモデル使えばいいんじゃない？」. Claude tested the models the account can use on two Japanese labels (白だし with 9 ingredients, a ramen soup with 26 and a per-serving table) through the backend's own prompt, schema and checks. Results are in `docs/deploy-aws.md`, step 3. Only Kimi K3.1 read the 26-ingredient label fully every time, but at 24–30 s, at API Gateway's 29 s limit.
 - The owner: 「Kimi K3.1でいいじゃん」. Configured as `us.moonshotai.kimi-k3.1` with `bedrockRequestFields` `{"reasoning":{"effort":"low"}}` (the backend now accepts a `reasoning` field). With it: 3/3 correct on the 9-ingredient label in 5–6 s, 4/4 on the 26-ingredient one in 8–10 s. Not yet checked on photos of real labels.
 - Deployed to us-east-2 on 2026-12-02 with the `trivia-deploy` IAM user. API: `https://y6nmv5zbd0.execute-api.us-east-2.amazonaws.com`. Catalog seeded (23 items, version 2).
+
+## Contest-sized limits on the label reader (owner, 2026-12-02)
+- 「これはまだコンペ出品専門だからね」: the app is for the contest only, so the backend is sized for a few judges.
+- The owner asked why a 30 USD budget still allowed thousands a day (「＄３０制限なのに…いみがわかんない」): a budget only emails; it stops nothing. The owner approved (「いいよ」):
+  - WAF: 10 requests per IP per 5 minutes (was 100), the lowest WAF allows. About 8 label reads per person per 5 minutes, since the browser keeps the CORS check for 10 minutes.
+  - A budget action on the existing 30 USD monthly budget: at 100% actual cost it attaches `RamenWitchStopLabelReads` (deny Bedrock invoke) to the label reader's role. Reads then fall back to manual entry. Created with the CLI, outside the CDK stack; `docs/deploy-aws.md` says how to reverse and remove it.
+  - Lambda concurrent executions: an increase from 10 to 1000 was requested in us-east-2 (the account's 10 is shared with trivia). Once granted, `analyzeReservedConcurrency` goes to 1.
+- After judging, delete the stack and the budget stop (`docs/deploy-aws.md`, section 14).
