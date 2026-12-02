@@ -5,3 +5,8 @@ channel = "stable-25_05"
 
 [agent]
 expertMode = true
+
+[deployment]
+deploymentTarget = "static"
+build = ["sh", "-c", "VITE_LABEL_API_URL=https://y6nmv5zbd0.execute-api.us-east-2.amazonaws.com npm run build"]
+publicDir = "dist"
