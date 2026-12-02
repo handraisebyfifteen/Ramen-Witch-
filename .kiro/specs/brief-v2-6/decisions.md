@@ -417,3 +417,10 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Lambda concurrent executions: an increase from 10 to 1000 was requested in us-east-2 (the account's 10 is shared with trivia). Granted on 2026-12-02 (the request shows CASE_CLOSED; the account limit reads 1000). `analyzeReservedConcurrency` is now 1 and deployed: one label read at a time, about $400–750 a day at most instead of about $3,800.
   - Checked live after deploy: a single read returns 200. Two reads at the same moment: the first returns 200, the second HTTP 500 `internal_error` (a Lambda throttle), which the app shows as "the server could not take the photo" and then offers manual entry.
 - After judging, delete the stack and the budget stop (`docs/deploy-aws.md`, section 14).
+
+## App domain: ramenwitch.com (owner, 2026-12-02)
+- The owner registered `ramenwitch.com` at Name.com and asked for the app to be served there (「１、２やってください」, with ③ approved).
+- DNS (owner, in Name.com): four A records for the apex to GitHub Pages (185.199.108–111.153) and `www` as a CNAME to `handraisebyfifteen.github.io`.
+- GitHub Pages: custom domain `ramenwitch.com`, HTTPS enforced once the certificate is issued. The `github.io` address then redirects to it.
+- Backend: `allowedOrigins` adds `https://ramenwitch.com` and `https://www.ramenwitch.com`. `https://handraisebyfifteen.github.io` stays, so the app keeps working until the domain is live.
+- App data lives in each browser per site, so anything saved on the `github.io` address does not carry over to `ramenwitch.com`.
