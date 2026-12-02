@@ -11,7 +11,7 @@
   "context": {
     "bedrockModelId": "us.moonshotai.kimi-k3.1",
     "bedrockRequestFields": { "reasoning": { "effort": "low" } },
-    "allowedOrigins": "https://handraisebyfifteen.github.io,http://localhost:5173,http://localhost:4173",
+    "allowedOrigins": "https://ramenwitch.com,https://www.ramenwitch.com,https://handraisebyfifteen.github.io,http://localhost:5173,http://localhost:4173",
     "enableUserSync": false,
     "throttleRateLimit": 5,
     "throttleBurstLimit": 10,

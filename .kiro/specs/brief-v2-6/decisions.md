@@ -417,3 +417,10 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
   - Lambda concurrent executions: an increase from 10 to 1000 was requested in us-east-2 (the account's 10 is shared with trivia). Granted on 2026-12-02 (the request shows CASE_CLOSED; the account limit reads 1000). `analyzeReservedConcurrency` is now 1 and deployed: one label read at a time, about $400–750 a day at most instead of about $3,800.
   - Checked live after deploy: a single read returns 200. Two reads at the same moment: the first returns 200, the second HTTP 500 `internal_error` (a Lambda throttle), which the app shows as "the server could not take the photo" and then offers manual entry.
 - After judging, delete the stack and the budget stop (`docs/deploy-aws.md`, section 14).
+
+## App domain: ramenwitch.com (owner, 2026-12-02)
+- The owner bought `ramenwitch.com` through Replit (Name.com is the registrar behind it) and asked for the app to be served there (「１、２やってください」, with ③ approved). The app stays on GitHub Pages; Replit only holds the domain.
+- DNS (owner, in Replit: the project's Domains → ramenwitch.com → Manage): Replit's A record (34.111.179.208) removed; four A records for the apex to GitHub Pages (185.199.108–111.153) and `www` as a CNAME to `handraisebyfifteen.github.io`. Replit's `replit-verify` and `_dmarc` TXT records stay. The Replit project is not published; if it ever is, Replit may point the domain back at itself.
+- Live on 2026-12-02: custom domain set 18:38 JST, certificate for `ramenwitch.com` and `www.ramenwitch.com` issued 18:39, HTTPS enforced. `http://`, `www` and the `github.io` address all redirect to `https://ramenwitch.com/`.
+- Backend: `allowedOrigins` adds `https://ramenwitch.com` and `https://www.ramenwitch.com`. `https://handraisebyfifteen.github.io` stays, so the app keeps working until the domain is live.
+- App data lives in each browser per site, so anything saved on the `github.io` address does not carry over to `ramenwitch.com`.
