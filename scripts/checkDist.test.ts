@@ -41,9 +41,17 @@ describe('checkDist', () => {
     writeFileSync(join(b.dist, 'sw.js'), "const BUILD_ID = '__BUILD_ID__';".replace('__BUILD_ID__', 'x'));
     expect(checkDist(b.dist, b.art)).toEqual([]);
   });
-  it('fails when the images pass 600 KB', () => {
+  it('fails when either set of witch images passes 600 KB, and counts the sets apart', () => {
     const a = setup();
     writeFileSync(join(a.dist, 'assets', 'big.webp'), Buffer.alloc(601 * 1024));
-    expect(checkDist(a.dist, a.art).join()).toMatch(/over/);
+    expect(checkDist(a.dist, a.art).join()).toMatch(/costume witch images .* over/);
+    const b = setup();
+    writeFileSync(join(b.dist, 'assets', 'big-plain-x1.webp'), Buffer.alloc(601 * 1024));
+    expect(checkDist(b.dist, b.art).join()).toMatch(/plain witch images .* over/);
+    const c = setup();
+    writeFileSync(join(c.dist, 'assets', 'half.webp'), Buffer.alloc(500 * 1024));
+    writeFileSync(join(c.dist, 'assets', 'half-plain-x1.webp'), Buffer.alloc(500 * 1024));
+    expect(checkDist(c.dist, c.art)).toEqual([]);
   });
+
 });

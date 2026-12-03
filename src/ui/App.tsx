@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STRINGS } from '../i18n/strings';
 import { useAppState } from '../store/store';
+import { ArtTheme } from './art';
 import { BookView } from './BookView';
 import { BowlView } from './BowlView';
 import { ChashuView } from './ChashuView';
@@ -49,6 +50,7 @@ export function App() {
   const extraOn = EXTRA.includes(tab);
 
   return (
+    <ArtTheme.Provider value={theme}>
     <div className="app">
       <header className="appbar">
         <LogoMark />
@@ -97,5 +99,6 @@ export function App() {
         </button>
       </nav>
     </div>
+    </ArtTheme.Provider>
   );
 }

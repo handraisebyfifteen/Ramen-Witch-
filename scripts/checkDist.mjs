@@ -35,8 +35,15 @@ export function checkDist(distDir, artDir) {
     if (/\/(original|cutout)\//.test(f) || /roster\./.test(f)) problems.push(`dist contains a banned path: ${f}`);
   }
 
-  const imgBytes = files.filter((f) => f.endsWith('.webp')).reduce((s, f) => s + statSync(f).size, 0);
-  if (imgBytes > WITCH_IMAGE_LIMIT) problems.push(`witch images are ${imgBytes} bytes, over ${WITCH_IMAGE_LIMIT}`);
+  // Two sets of witch art: the Halloween set (costume theme) and the everyday set, named *-plain (grimoire theme).
+  // A visitor loads only the set of their theme (the service worker caches images as they are used, it does not
+  // download them ahead), so each set has its own limit.
+  const webp = files.filter((f) => f.endsWith('.webp'));
+  const sets = { costume: webp.filter((f) => !/-plain-/.test(f)), plain: webp.filter((f) => /-plain-/.test(f)) };
+  for (const [name, list] of Object.entries(sets)) {
+    const bytes = list.reduce((s, f) => s + statSync(f).size, 0);
+    if (bytes > WITCH_IMAGE_LIMIT) problems.push(`${name} witch images are ${bytes} bytes, over ${WITCH_IMAGE_LIMIT}`);
+  }
   return problems;
 }
 
