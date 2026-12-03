@@ -240,7 +240,7 @@ const en2 = {
   thickCut: 'Thick-cut flakes', gPerL: 'g/L',
   katsuCut: 'Bonito flakes', katsuCuts: { thin: (min: number) => `Thin flakes: into boiling water, heat off before it boils again, ${min} minutes`, thick: (min: number) => `Thick-cut: ${min} minutes on low heat, then heat off until it cools` },
   perPart: 'Per witch', useThisPot: 'Pot', savedPots: 'Saved pots', manualPot: 'Enter a pot',
-  goCook: 'Cook this', groupAlt: 'The six ingredient witches in a night kitchen', pickWitches: 'Pick your witches', chickenStyle: 'Chicken broth style',
+  goCook: 'Cook this', groupAlt: 'The six ingredient witches in a night kitchen', groupAltPlain: 'The six ingredient witches around a glowing cauldron', pickWitches: 'Pick your witches', chickenStyle: 'Chicken broth style',
   witchShort: { katsuobushi: 'Katsuo', chicken: 'Chicken', pork: 'Pork', kombu: 'Kombu', shellfish: 'Shell', niboshi: 'Niboshi' } as Record<Witch6, string>,
   // Brief section 4 (personality, extraction, umami type); the role names come from the owner's roster sheet.
   witchProfiles: {
@@ -611,7 +611,7 @@ const ja2: typeof en2 = {
   thickCut: '厚削り', gPerL: 'g/L',
   katsuCut: 'かつお節の削り', katsuCuts: { thin: (min) => `薄削り: 沸騰した湯に入れ、再び沸く前に火を止めて${min}分`, thick: (min) => `厚削り: 弱火で${min}分、火を止めて冷めるまで` },
   perPart: '魔女ごと', useThisPot: '鍋', savedPots: '保存した鍋', manualPot: '鍋を入力',
-  goCook: 'この計画で調理', groupAlt: '夜の台所に集まった6人の食材の魔女', pickWitches: '魔女を選ぶ', chickenStyle: '鶏のだしの種類',
+  goCook: 'この計画で調理', groupAlt: '夜の台所に集まった6人の食材の魔女', groupAltPlain: '光る大鍋を囲む6人の食材の魔女', pickWitches: '魔女を選ぶ', chickenStyle: '鶏のだしの種類',
   witchShort: { katsuobushi: 'かつお節', chicken: '鶏', pork: '豚', kombu: '昆布', shellfish: '貝', niboshi: '煮干し' },
   witchProfiles: {
     katsuobushi: { role: '仕切り役', extract: '沸騰した湯に入れ、再び沸く前に火を止める', umami: 'イノシン酸' },

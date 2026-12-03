@@ -424,3 +424,10 @@ These decisions extend brief v3.0 section 6.4 and replace the "sweetener icons u
 - Live on 2026-12-02: custom domain set 18:38 JST, certificate for `ramenwitch.com` and `www.ramenwitch.com` issued 18:39, HTTPS enforced. `http://`, `www` and the `github.io` address all redirect to `https://ramenwitch.com/`.
 - Backend: `allowedOrigins` adds `https://ramenwitch.com` and `https://www.ramenwitch.com`. `https://handraisebyfifteen.github.io` stays, so the app keeps working until the domain is live.
 - App data lives in each browser per site, so anything saved on the `github.io` address does not carry over to `ramenwitch.com`.
+
+## Everyday witch art for the grimoire theme (owner, 2026-12-03)
+- The owner supplied a non-Halloween version of the six witches and a group picture (「これがハロウィンじゃないヴァージョン」).
+- The grimoire theme (settings "plain") now shows this everyday set. The costume theme keeps the Halloween set. Until now both themes showed the Halloween set (decision of 2026-11-29: the witches are the characters, so they appear in both themes).
+- The everyday group picture (the six around a glowing cauldron, no pumpkins) shows in the grimoire theme on the Guests tab, where the Halloween group picture shows in the costume theme. This updates the 2026-11-29 line that the group picture is costume-only. The costumed guests and the ghost stay costume-only.
+- Files: `art/witches/{original,cutout,web}/<witch>-plain.*` and `group-plain.*`, made the same way as the first set. The dist image limit (600 KB) now applies per set, since a visitor loads only the set of their theme.
+
