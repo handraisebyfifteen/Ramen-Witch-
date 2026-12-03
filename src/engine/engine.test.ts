@@ -340,6 +340,8 @@ describe('v3 audit regressions', () => {
 });
 
 describe('adjacent salinity scan (review item 27)', () => {
+  // A brute-force scan (about 1.4 s on a laptop). GitHub's runners vary and once took over 5 s,
+  // vitest's default, so this one test gets a longer limit instead of a coarser step.
   it('first cast and total tare never grow from h to h + 0.002', () => {
     for (const strength of ALL_STRENGTHS) for (const level of ALL_SALT_LEVELS)
       for (const T of [8, 12, 16, 20]) for (const B of [300, 350, 400])
@@ -357,5 +359,5 @@ describe('adjacent salinity scan (review item 27)', () => {
           expect(b.first).toBeLessThanOrEqual(a!.first);
           expect(b.total).toBeLessThanOrEqual(a!.total);
         }
-  });
+  }, 30_000);
 });
